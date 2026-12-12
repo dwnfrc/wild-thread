@@ -151,8 +151,8 @@ docker inspect --format '{{json .State.Health}}' wild-thread | jq
 
 バックアップの中身と置き場所はこの章が正。データの置き場所（`DATA_DIR`）の中身は ADR-023。この章は共有のサーバーのもの。ローカルでは、コメントの正はリポジトリの中のファイル（ADR-025）で、git の履歴がバックアップになる。作業用の SQLite（`.wild-thread/.local/`）は、消えてもファイルから作り直せる。
 
-- **中身**：SQLite の写し（`VACUUM INTO` で、書き込み中でも整った写しを取る）、`screenshots/`、`secret`（`BETTER_AUTH_SECRET` を環境変数で渡しているときは、ファイルがないので含まない）
-- **置き場所**：`DATA_DIR/backups/<日時>/`（配布イメージでは `/data/backups/<日時>/`、開発では `data/backups/<日時>/`）。ボリュームが壊れたときに備え、ボリュームの外にも写す
+- **中身**：SQLite の写し（`VACUUM INTO` で、書き込み中でも整った写しを取る）、`screenshots/`（スクリーンショットがなければ空のフォルダ。戻す手順が写すため）、`secret`（`BETTER_AUTH_SECRET` を環境変数で渡しているときは、ファイルがないので含まない）
+- **置き場所**：`DATA_DIR/backups/<日時>/`（配布イメージでは `/data/backups/<日時>/`、開発では `data/backups/<日時>/`）。`<日時>` は UTC の `20261212T063000Z` の形。セッション、パスワードのハッシュ、`secret` を含むので、フォルダと SQLite の写しは作った人だけが読める（`docker cp` で写したあとも同じ）。ボリュームが壊れたときに備え、ボリュームの外にも写す
 - **取り方**：開発は `make backup`。配布イメージは下のコマンド
 
 ```bash
@@ -161,16 +161,22 @@ docker exec wild-thread bun run backup
 mkdir -p ./wild-thread-backups
 docker cp wild-thread:/data/backups/. ./wild-thread-backups/
 
-# 復元（止めてから戻す。古い WAL のファイルが残っていると、戻した DB に古い変更が当たるので消す）
+# 復元（止めてから戻す。古い WAL のファイルが残っていると、戻した DB に古い変更が当たるので消す。
+# <日時> を打ち間違えると空のフォルダがつながるので、写しがあるのを確かめてから消す。
+# 写しは docker cp を打った人だけが読めるので root で読み、戻したファイルの持ち主を /data の持ち主にそろえる）
 docker stop wild-thread
-docker run --rm -v wild-thread-data:/data -v "$PWD/wild-thread-backups/<日時>:/restore" --entrypoint sh \
+docker run --rm --user 0 -v wild-thread-data:/data -v "$PWD/wild-thread-backups/<日時>:/restore" --entrypoint sh \
   ghcr.io/<owner>/wild-thread:<バージョン> -c '
     set -e
+    test -f /restore/wild-thread.sqlite
     rm -f /data/wild-thread.sqlite-wal /data/wild-thread.sqlite-shm
     cp /restore/wild-thread.sqlite /data/wild-thread.sqlite
     if [ -f /restore/secret ]; then cp /restore/secret /data/secret; fi
     rm -rf /data/screenshots
-    cp -r /restore/screenshots /data/screenshots'
+    cp -r /restore/screenshots /data/screenshots
+    owner=$(stat -c %u:%g /data)
+    chown -R "$owner" /data/wild-thread.sqlite /data/screenshots
+    if [ -f /data/secret ]; then chown "$owner" /data/secret; fi'
 docker start wild-thread
 ```
 

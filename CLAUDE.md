@@ -56,6 +56,7 @@
 - `make db-seed`: DB を作り直してデモデータを入れる
 - `make db-seed-local`: `data-local/` を作り直して、ローカルのデモデータをコメントのファイルとして入れる
 - `make db-studio`: Drizzle Studio
+- `make db-studio-local`: `data-local/` の SQLite を Drizzle Studio で開く
 - `make ext-build`: 拡張機能をビルド
 - `make ext-zip`: 拡張機能の配布用の zip
 - `make image`: 配布用の Docker イメージ

@@ -955,7 +955,7 @@ MVP は手元の Docker で動かすので、外部のサービスは使わな�
 | ログ | 標準出力に JSON 1行。項目は `time`、`level`、`requestId`、`procedure`（手続き名かパス）、`userId`、`status`（HTTP）、`code`、`reason`、`durationMs`。エラーはスタックトレースつき。パスワード、トークン、コードは出さない。出す量は `LOG_LEVEL`（`03_dev-setup.md` の環境変数） |
 | ローカルの同期 | 取り込んだファイルの数を INFO、形の合わないファイルをパスと理由つきで WARN に出す |
 | 位置の復元の結果 | `thread.reportAnchors` のたびに、`event: "anchors.reported"`、`pagePath`、`found`、`lost` の数を INFO で出す |
-| ヘルスチェック | `GET /healthz`。DB に `select 1` を投げ、`{ "ok": true }` を返す。Docker の `HEALTHCHECK` に使い、コンテナの中から `http://localhost:4310/healthz` を呼ぶ（ローカルの `Host` の確認を通すため） |
+| ヘルスチェック | `GET /healthz`。DB の表を1つ読み（`select 1 from project limit 1`）、`{ "ok": true }` を返す。DB に問い合わせられないときは 503 と `{ "ok": false }` を返し、ERROR のログを出す。Docker の `HEALTHCHECK` に使い、コンテナの中から `http://localhost:4310/healthz` を呼ぶ（ローカルの `Host` の確認を通すため） |
 | ページ上の画面のエラー | ブラウザのコンソールに `[wild-thread]` を頭に付けて出す。対象のページのエラー監視を汚さないよう、例外は外に投げない |
 | バックアップ | `apps/server` のバックアップのスクリプト（SQLite の `VACUUM INTO` で整った写しを取る）。中身と手順は `05_operation-runbook.md` の5章 |
 

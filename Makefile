@@ -8,6 +8,9 @@ export HOST_GID := $(shell id -g)
 COMPOSE := docker compose
 RUN := $(COMPOSE) run --rm --no-deps dev
 E2E := $(COMPOSE) --profile e2e run --rm --no-deps e2e
+# docs/03_dev-setup.md, section 8 (make dev-local).
+LOCAL_ENV := WILD_THREAD_MODE=local DATA_DIR=./data-local
+DRIZZLE_CONFIG := --config apps/server/drizzle.config.ts
 
 # Start the dev container if it is not running and stop it afterwards; leave it alone when `make dev` already runs it.
 define with_dev_running
@@ -17,7 +20,8 @@ define with_dev_running
 	$(COMPOSE) exec -T dev bun scripts/wait-ready.ts && $(1)
 endef
 
-.PHONY: setup dev dev-local down shell build test e2e visual lint format ext-build ext-zip image doc-lint
+.PHONY: setup dev dev-local down shell build test e2e visual lint format ext-build ext-zip image doc-lint \
+  db-generate db-migrate db-seed db-seed-local db-studio db-studio-local backup
 
 setup:
 	@test -f .env || cp .env.example .env
@@ -25,13 +29,14 @@ setup:
 	$(COMPOSE) --profile e2e build e2e
 	$(RUN) bun install
 	$(RUN) npx --no -- wxt prepare apps/extension
+	WILD_THREAD_MODE=shared $(RUN) bun apps/server/src/db/seed.ts --if-missing
 	git config core.hooksPath .githooks
 
 dev:
 	$(COMPOSE) up dev
 
 dev-local:
-	WILD_THREAD_MODE=local DATA_DIR=./data-local $(COMPOSE) up dev
+	$(LOCAL_ENV) $(COMPOSE) up dev
 
 down:
 	$(COMPOSE) --profile e2e down
@@ -74,3 +79,31 @@ image:
 
 doc-lint:
 	scripts/doc-lint.sh --docs
+
+db-generate:
+	$(RUN) npx --no -- drizzle-kit generate $(DRIZZLE_CONFIG)
+
+db-migrate:
+	$(RUN) bun apps/server/src/db/migrate.ts
+
+db-seed:
+	WILD_THREAD_MODE=shared $(RUN) bun apps/server/src/db/seed.ts
+
+db-seed-local:
+	$(LOCAL_ENV) $(RUN) bun apps/server/src/db/seed.ts
+
+# Studio listens inside the container, so bind it to all interfaces there and publish the port on 127.0.0.1 only.
+# The URL Studio prints carries host=0.0.0.0, which the browser cannot reach; the plain URL uses 127.0.0.1.
+STUDIO := $(COMPOSE) run --rm --no-deps -p 127.0.0.1:4983:4983 dev \
+  npx --no -- drizzle-kit studio $(DRIZZLE_CONFIG) --host 0.0.0.0 --port 4983
+
+db-studio:
+	@echo "Open https://local.drizzle.studio once Studio is up."
+	$(STUDIO)
+
+db-studio-local:
+	@echo "Open https://local.drizzle.studio once Studio is up."
+	$(LOCAL_ENV) $(STUDIO)
+
+backup:
+	$(RUN) bun apps/server/src/backup.ts

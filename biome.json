@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!docs", "!**/.output", "!**/.wxt", "!**/dist"]
+    "includes": ["**", "!docs", "!**/.output", "!**/.wxt", "!**/dist", "!apps/server/drizzle"]
   },
   "formatter": {
     "indentStyle": "space",

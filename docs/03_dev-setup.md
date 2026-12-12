@@ -26,6 +26,7 @@
 | oRPC（`@orpc/server`、`@orpc/contract`、`@orpc/client`） | 1.17 | API |
 | Zod | 4.6 | 入力の検証 |
 | Drizzle ORM / drizzle-kit | 0.45 / 0.31 | DB とマイグレーション |
+| `@libsql/client` | 0.18 | Drizzle Studio（`make db-studio`）が SQLite を開く。開発だけで使い、サーバーには入れない |
 | Better Auth | 1.7 | 認証 |
 | Solid（`solid-js`、`@solidjs/web`） | 2.0 | 画面 |
 | `@solidjs/vite-plugin` | 3.0 | Solid 2 の JSX の変換 |
@@ -182,6 +183,8 @@ wild-thread/
 | `SEED_PASSWORD` | デモデータのユーザーのパスワード。開発だけで使う | `wild-thread-demo` |
 | `PUBLIC_PORT`、`HOST_SITE_PORT` | 開発で開くポート（管理画面と API、架空の対象ページ）。コンテナの中も同じ番号で待ち受ける。ほかと重なるときに変え、`PUBLIC_URL` も合わせる | `4310`、`4320` |
 
+`WILD_THREAD_MODE`、`LOG_LEVEL` に表にない値を、`PORT`、`HOST_SITE_PORT` に 1〜65535 の整数でない値を渡すと、サーバーとシードは起動せずに理由をログに出す。空のときは既定値を使う。
+
 ---
 
 ## 4. SQLite の扱い
@@ -225,7 +228,7 @@ make visual
 
 | ターゲット | 説明 |
 |-----------|------|
-| `make setup` | 初回セットアップ（イメージを作る、依存を入れる、`.env` を作る、DB を作ってデモデータを入れる） |
+| `make setup` | 初回セットアップ（イメージを作る、依存を入れる、`.env` を作る、DB がないときだけ DB を作ってデモデータを入れる。DB があれば残すので、依存を入れ直すためにやり直してよい） |
 | `make dev` | 開発サーバーを起動する（3章の URL） |
 | `make dev-local` | ローカルの動き方で開発サーバーを起動する。URL は `make dev` と同じ。データは `data-local/` に分ける（中身はリポジトリの `.wild-thread/` と同じ形。ADR-025） |
 | `make down` | コンテナを止める |
@@ -241,6 +244,7 @@ make visual
 | `make db-seed` | DB を作り直し、デモデータを入れる |
 | `make db-seed-local` | `data-local/` を作り直し、ローカルのデモデータをコメントのファイル（ADR-025）として入れる（この PC のオーナーは1人、ほかの人のコメントは名前だけ、サイトの URL は localhost） |
 | `make db-studio` | Drizzle Studio を開く（https://local.drizzle.studio、ポート 4983） |
+| `make db-studio-local` | `data-local/` の作業用の SQLite を Drizzle Studio で開く（URL は `make db-studio` と同じ） |
 | `make ext-build` | 拡張機能をビルドする |
 | `make ext-zip` | 拡張機能の配布用の zip を作る |
 | `make image` | 配布用の Docker イメージを作る |

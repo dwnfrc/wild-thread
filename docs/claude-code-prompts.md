@@ -59,7 +59,7 @@ docs/03_dev-setup.md のリポジトリ構成と、docs/02-01_system-design-doc.
 
 ## Step 2: DB スキーマとシード
 
-Status:
+Status: done 2026-12-12
 
 ```
 docs/02-01_system-design-doc.md の6章のスキーマを、そのまま apps/server/src/db/schema.ts に実装してください。
