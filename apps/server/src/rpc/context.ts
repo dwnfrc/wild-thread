@@ -3,6 +3,7 @@ import type { Auth } from "../auth/better-auth";
 import type { Config } from "../config";
 import type { Db } from "../db/client";
 import type { KeyedLock } from "../keyed-lock";
+import type { LocalSync } from "../local/sync";
 import type { Logger } from "../log";
 import type { RateLimiter } from "../rate-limit";
 
@@ -31,6 +32,8 @@ export type Services = {
   log: Logger;
   /** Better Auth; null in the local mode, which has no sign-in (ADR-024). */
   auth: Auth | null;
+  /** The local mode's comment files (ADR-025); null in the shared mode. Every write there goes through it. */
+  local: LocalSync | null;
   /** Current time; tests replace it. */
   now: () => Date;
   limits: {

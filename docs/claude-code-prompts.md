@@ -162,7 +162,7 @@ Origin のない POST と、Host を手元以外にした要求が 403 になる
 
 ## Step 5: ローカルの同期（リポジトリのファイル）
 
-Status:
+Status: done 2026-12-12
 
 ```
 docs/02-01_system-design-doc.md の ADR-025 と6章の「ローカルのコメントのファイル」、docs/design-spec.md の 6.12 に従って、

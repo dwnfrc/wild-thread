@@ -27,16 +27,39 @@ export async function readImportFile(file: File): Promise<ImportFile> {
 
 export type ImportResult = { added: number; updated: number };
 
+export type FreshComment = { id: string; authorName: string; body: string; createdAt: Date };
+
+/**
+ * The comments of a file's thread that are new here, with an ID, a name and a time filled in. A comment whose ID is
+ * in `known` (anywhere on the server, or earlier in the file) is already here; one without an ID is always new.
+ * Adds the IDs it returns to `known`.
+ */
+export function freshComments(
+  entry: ImportFile["threads"][number],
+  known: Set<string>,
+  ownerName: string,
+  at: Date,
+): FreshComment[] {
+  const fresh: FreshComment[] = [];
+  for (const c of entry.comments) {
+    if (c.id && known.has(c.id)) continue;
+    const id = c.id ?? Bun.randomUUIDv7("hex", at);
+    known.add(id);
+    fresh.push({
+      id,
+      authorName: c.authorName ?? ownerName,
+      body: c.body,
+      createdAt: c.createdAt ? new Date(c.createdAt) : at,
+    });
+  }
+  return fresh;
+}
+
 /**
  * Applies a file in one transaction, so a failure leaves the server as it was (design-spec 6.3). `added` counts
  * threads created; `updated` counts existing threads whose state changed or that gained comments.
  */
-export function importThreads(
-  db: Db,
-  file: ImportFile,
-  owner: { id: string | null; name: string },
-  at: Date,
-): ImportResult {
+export function importThreads(db: Db, file: ImportFile, owner: { id: string; name: string }, at: Date): ImportResult {
   const listed = file.threads.flatMap((thread) => thread.comments.flatMap((c) => (c.id ? [c.id] : [])));
   return db.transaction((tx) => {
     const known = new Set<string>();
@@ -58,20 +81,7 @@ export function importThreads(
     const added = new Set<string>();
     const updated = new Set<string>();
     for (const entry of file.threads) {
-      // A comment whose ID this server knows, in any thread or earlier in the file, is already here; one without an
-      // ID is always new.
-      const fresh: { id: string; authorName: string; body: string; createdAt: Date }[] = [];
-      for (const c of entry.comments) {
-        if (c.id && known.has(c.id)) continue;
-        const id = c.id ?? Bun.randomUUIDv7("hex", at);
-        known.add(id);
-        fresh.push({
-          id,
-          authorName: c.authorName ?? owner.name,
-          body: c.body,
-          createdAt: c.createdAt ? new Date(c.createdAt) : at,
-        });
-      }
+      const fresh = freshComments(entry, known, owner.name, at);
       const insertComments = (threadId: string) => {
         for (const c of fresh)
           tx.insert(t.comment)

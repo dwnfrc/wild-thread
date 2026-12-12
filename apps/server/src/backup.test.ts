@@ -14,7 +14,7 @@ const now = new Date("2026-12-12T06:30:00.123Z");
 async function seededConfig() {
   const config = testConfig("shared");
   const db = migratedDb(databasePath(config));
-  await seedDemoData(db, { mode: "shared", password: "pw-for-tests", hostSiteUrl: "http://localhost:4320" });
+  await seedDemoData(db, { password: "pw-for-tests", hostSiteUrl: "http://localhost:4320" });
   return { config, db };
 }
 

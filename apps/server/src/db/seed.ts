@@ -1,14 +1,37 @@
-// `make db-seed` and `make db-seed-local`: rebuild the database of WILD_THREAD_MODE and DATA_DIR and fill it with the
-// demo data. With --if-missing (used by `make setup`), a database that has a project is left alone, so that rerunning
-// the setup to reinstall dependencies keeps the data.
+// `make db-seed` and `make db-seed-local`: rebuild the data of WILD_THREAD_MODE and DATA_DIR and fill it with the
+// demo data. The local mode's demo threads are comment files (ADR-025), which the working SQLite then reads. With
+// --if-missing (used by `make setup`), data that is there is left alone, so that rerunning the setup to reinstall
+// dependencies keeps it: a database that has a project, or in the local mode, the comment files, which are the
+// repository's data whatever the working SQLite holds (it is empty after .local/ is removed or the repository cloned).
 import { randomBytes } from "node:crypto";
+import { lstatSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
 import { hashPassword } from "better-auth/crypto";
+import { eq } from "drizzle-orm";
 import { localOwnerEmail, newUserId } from "../auth/users";
 import { databasePath, loadConfig, type Mode, parsePort } from "../config";
-import { createLogger } from "../log";
+import {
+  assertDataDirMatchesMode,
+  commentFilePath,
+  commentFileText,
+  ensureGitignore,
+  eventFilePath,
+  eventFileText,
+  projectFilePath,
+  projectFileText,
+  screenshotsDir,
+  threadFilePath,
+  threadFileText,
+  threadsDir,
+  writeFileAtomic,
+} from "../local/files";
+import { LocalSync } from "../local/sync";
+import { createLogger, type Logger } from "../log";
 import { applyMigrations, type Db, openDatabase, repoMigrationsFolder } from "./client";
 import {
   type DemoPerson,
+  type DemoThread,
   type DemoUser,
   demoAnchorCheckedAt,
   demoCreatedAt,
@@ -20,9 +43,9 @@ import {
 } from "./demo-data";
 import * as t from "./schema";
 
+/** The shared mode's demo data; the local mode's is seedLocalDemoData. */
 export type SeedOptions = {
-  mode: Mode;
-  /** Password of every demo user in the shared mode (SEED_PASSWORD). */
+  /** Password of every demo user (SEED_PASSWORD). */
   password: string;
   /** Origin of fixtures/host-site, added to the site URLs in development. */
   hostSiteUrl: string;
@@ -53,8 +76,9 @@ type DemoUserRow = {
   passwordHash: string | null;
 };
 
-async function demoUserRows(options: SeedOptions): Promise<DemoUserRow[]> {
-  const shared = options.mode === "shared";
+/** All three demo users with their password; the local mode has the owner alone, with no password (ADR-024). */
+async function demoUserRows(mode: Mode, password: string | null): Promise<DemoUserRow[]> {
+  const shared = mode === "shared";
   const people = (Object.entries(demoUsers) as [DemoPerson, DemoUser][]).filter(
     ([, u]) => shared || u.role === "owner",
   );
@@ -70,14 +94,14 @@ async function demoUserRows(options: SeedOptions): Promise<DemoUserRow[]> {
         updatedAt: at(u.createdAt),
       },
       // Hashed the way Better Auth's email and password sign-up does, so that sign-in verifies it.
-      passwordHash: shared ? await hashPassword(options.password) : null,
+      passwordHash: shared && password !== null ? await hashPassword(password) : null,
     })),
   );
 }
 
-/** Expects a migrated, empty database. */
+/** The shared mode's demo data. Expects a migrated, empty database. */
 export async function seedDemoData(db: Db, options: SeedOptions): Promise<void> {
-  insertDemoData(db, options, await demoUserRows(options));
+  insertDemoData(db, options, await demoUserRows("shared", options.password));
 }
 
 /**
@@ -85,10 +109,111 @@ export async function seedDemoData(db: Db, options: SeedOptions): Promise<void> 
  * library cannot fail after the old data is gone.
  */
 export async function rebuildWithDemoData(db: Db, options: SeedOptions): Promise<void> {
-  const users = await demoUserRows(options);
+  const users = await demoUserRows("shared", options.password);
   resetDatabase(db);
   applyMigrations(db, repoMigrationsFolder);
   insertDemoData(db, options, users);
+}
+
+/** Times the files carry, in the form the server writes. */
+const iso = (value: string) => new Date(value).toISOString();
+
+/** Writes the demo threads as comment files (design-spec 8): as this PC's owner (加藤) and others' files would be. */
+async function writeDemoFiles(dataDir: string): Promise<{ id: string; demo: DemoThread }[]> {
+  const written: { id: string; demo: DemoThread }[] = [];
+  for (const d of demoThreads) {
+    const [first, ...replies] = d.comments.map((c) => ({ ...c, id: Bun.randomUUIDv7("hex", at(c.at)) }));
+    if (!first) throw new Error(`demo thread on ${d.pagePath} has no comments`);
+    const id = Bun.randomUUIDv7("hex", at(first.at));
+    for (const c of [first, ...replies]) {
+      await writeFileAtomic(
+        join(dataDir, commentFilePath(id, c.id)),
+        commentFileText({ id: c.id, authorName: demoUsers[c.by].name, body: c.body, createdAt: iso(c.at) }),
+      );
+    }
+    if (d.resolved) {
+      const eventId = Bun.randomUUIDv7("hex", at(d.resolved.at));
+      await writeFileAtomic(
+        join(dataDir, eventFilePath(id, eventId)),
+        eventFileText({ id: eventId, type: "resolved", byName: demoUsers[d.resolved.by].name, at: iso(d.resolved.at) }),
+      );
+    }
+    // thread.json last, as the server writes a thread (ADR-025).
+    await writeFileAtomic(
+      join(dataDir, threadFilePath(id)),
+      threadFileText({
+        id,
+        pagePath: d.pagePath,
+        anchor: { version: 1, ...d.anchor },
+        pageVersion: null,
+        firstCommentId: first.id,
+        createdAt: iso(first.at),
+      }),
+    );
+    written.push({ id, demo: d });
+  }
+  return written;
+}
+
+/**
+ * The local mode's demo data (design-spec 8): replaces the comment files in DATA_DIR with the demo threads, sets up
+ * this PC's owner (加藤) and the site URLs in the working SQLite, and reads the files into it. Expects a migrated,
+ * empty database.
+ */
+export async function seedLocalDemoData(db: Db, dataDir: string, hostSiteUrl: string, log: Logger): Promise<void> {
+  for (const rel of [threadsDir, screenshotsDir, projectFilePath]) {
+    await rm(join(dataDir, rel), { recursive: true, force: true });
+  }
+  await ensureGitignore(dataDir);
+  await writeFileAtomic(join(dataDir, projectFilePath), projectFileText(demoProjectName));
+  const threads = await writeDemoFiles(dataDir);
+
+  const [owner] = await demoUserRows("local", null);
+  if (!owner) throw new Error("the demo data has no owner");
+  db.transaction((tx) => {
+    tx.insert(t.project)
+      .values({
+        id: 1,
+        name: demoProjectName,
+        mode: "local",
+        createdAt: at(demoCreatedAt),
+        updatedAt: at(demoCreatedAt),
+      })
+      .run();
+    for (const url of new Set([...demoLocalSiteUrls, hostSiteUrl])) {
+      tx.insert(t.projectUrl)
+        .values({ projectId: 1, url, createdAt: at(demoCreatedAt) })
+        .run();
+    }
+    tx.insert(t.user).values(owner.row).run();
+  });
+
+  await new LocalSync({ db, log, dataDir }).scan();
+  // Where the anchors were found is this PC's own record, kept in SQLite only (ADR-025).
+  db.transaction((tx) => {
+    for (const { id, demo } of threads) {
+      tx.update(t.thread)
+        .set({
+          anchorStatus: demo.anchorStatus,
+          anchorCheckedAt: at(demoAnchorCheckedAt),
+          lostAt: demo.lostAt ? at(demo.lostAt) : null,
+        })
+        .where(eq(t.thread.id, id))
+        .run();
+    }
+  });
+}
+
+/** `make db-seed-local`: rebuilds the working SQLite in place and the comment files from the demo data. */
+export async function rebuildLocalWithDemoData(db: Db, dataDir: string, hostSiteUrl: string, log: Logger) {
+  resetDatabase(db);
+  applyMigrations(db, repoMigrationsFolder);
+  await seedLocalDemoData(db, dataDir, hostSiteUrl, log);
+}
+
+/** Whether DATA_DIR holds the local mode's comment files. */
+function hasLocalFiles(dataDir: string): boolean {
+  return [projectFilePath, threadsDir].some((name) => lstatSync(join(dataDir, name), { throwIfNoEntry: false }));
 }
 
 /** Whether the database holds a project, set up or seeded. Inserts are one transaction, so a project means a full seed. */
@@ -97,25 +222,24 @@ export function hasProject(db: Db): boolean {
   return table !== null && db.$client.query("SELECT 1 FROM project LIMIT 1").get() !== null;
 }
 
+/** The shared mode's demo data: three accounts, invite links, and the threads with their authors' accounts. */
 function insertDemoData(db: Db, options: SeedOptions, users: DemoUserRow[]): void {
-  const shared = options.mode === "shared";
-  // In the local mode, rows carry names only, even the owner's own (ADR-025).
   const ids = new Map(users.map((u) => [u.key, u.row.id]));
-  const userId = (person: DemoPerson) => (shared ? (ids.get(person) ?? null) : null);
+  const userId = (person: DemoPerson) => ids.get(person) ?? null;
 
   db.transaction((tx) => {
     tx.insert(t.project)
       .values({
         id: 1,
         name: demoProjectName,
-        mode: options.mode,
+        mode: "shared",
         createdAt: at(demoCreatedAt),
         updatedAt: at(demoCreatedAt),
       })
       .run();
 
     // A Set, because HOST_SITE_PORT may be one of the demo ports.
-    for (const url of new Set([...(shared ? demoSiteUrls : demoLocalSiteUrls), options.hostSiteUrl])) {
+    for (const url of new Set([...demoSiteUrls, options.hostSiteUrl])) {
       tx.insert(t.projectUrl)
         .values({ projectId: 1, url, createdAt: at(demoCreatedAt) })
         .run();
@@ -137,12 +261,10 @@ function insertDemoData(db: Db, options: SeedOptions, users: DemoUserRow[]): voi
         .run();
     }
 
-    if (shared) {
-      for (const role of ["member", "guest"] as const) {
-        tx.insert(t.inviteLink)
-          .values({ projectId: 1, role, token: randomBytes(32).toString("base64url"), createdAt: at(demoCreatedAt) })
-          .run();
-      }
+    for (const role of ["member", "guest"] as const) {
+      tx.insert(t.inviteLink)
+        .values({ projectId: 1, role, token: randomBytes(32).toString("base64url"), createdAt: at(demoCreatedAt) })
+        .run();
     }
 
     for (const d of demoThreads) {
@@ -202,18 +324,30 @@ if (import.meta.main) {
   const config = loadConfig();
   const log = createLogger(config.logLevel);
   const hostSitePort = parsePort("HOST_SITE_PORT", process.env.HOST_SITE_PORT, 4320);
+  const hostSiteUrl = `http://localhost:${hostSitePort}`;
+  // Like the server's start-up: a shared seed must not land in a repository's .wild-thread, nor a local one in data/.
+  // The local .gitignore comes before the working SQLite, so that git never offers .local/ for a commit (ADR-025).
+  assertDataDirMatchesMode(config);
+  if (config.mode === "local") await ensureGitignore(config.dataDir);
   const path = databasePath(config);
   // A database without a project is one the dev server or Drizzle Studio created, or a seed that did not finish.
   const db = openDatabase(path);
   try {
-    if (args.includes("--if-missing") && hasProject(db)) {
-      log.info({ event: "db.seed_skipped", reason: "database has a project", path });
+    const kept = !args.includes("--if-missing")
+      ? null
+      : hasProject(db)
+        ? "database has a project"
+        : config.mode === "local" && hasLocalFiles(config.dataDir)
+          ? "DATA_DIR has comment files"
+          : null;
+    if (kept) {
+      log.info({ event: "db.seed_skipped", reason: kept, path });
     } else {
-      await rebuildWithDemoData(db, {
-        mode: config.mode,
-        password: process.env.SEED_PASSWORD || "wild-thread-demo",
-        hostSiteUrl: `http://localhost:${hostSitePort}`,
-      });
+      if (config.mode === "local") {
+        await rebuildLocalWithDemoData(db, config.dataDir, hostSiteUrl, log);
+      } else {
+        await rebuildWithDemoData(db, { password: process.env.SEED_PASSWORD || "wild-thread-demo", hostSiteUrl });
+      }
       log.info({ event: "db.seeded", mode: config.mode, path });
     }
   } finally {

@@ -3,6 +3,8 @@ import { createApp } from "./app";
 import { startLoginCodeSweeper } from "./auth/login-codes";
 import { databasePath, loadConfig } from "./config";
 import { applyMigrations, openDatabase } from "./db/client";
+import { assertDataDirMatchesMode, ensureGitignore, removeTempFiles } from "./local/files";
+import { LocalSync } from "./local/sync";
 import { createLogger } from "./log";
 import { assertProjectMode } from "./mode";
 import { loadAuthSecret } from "./secret";
@@ -17,6 +19,11 @@ let log = createLogger("info");
 try {
   const config = loadConfig();
   log = createLogger(config.logLevel);
+  assertDataDirMatchesMode(config);
+  const tempFiles = await removeTempFiles(config.dataDir);
+  if (tempFiles > 0) log.info({ event: "data.temp_files_removed", files: tempFiles });
+  // Before the working SQLite appears in .local/, so that git never offers it for a commit (ADR-025).
+  if (config.mode === "local") await ensureGitignore(config.dataDir);
   const path = databasePath(config);
   const db = openDatabase(path);
   const applied = applyMigrations(db, migrationsFolder);
@@ -25,8 +32,11 @@ try {
 
   const shared = config.mode === "shared";
   const secret = shared ? loadAuthSecret(config) : null;
+  const local = shared ? null : new LocalSync({ db, log, dataDir: config.dataDir });
+  // The first scan finishes before the server listens, so that the first request already sees the files.
+  await local?.start();
   // Listen on 0.0.0.0 because the container port is published; publishing to 127.0.0.1 is what keeps other machines out (ADR-024).
-  createApp({ db, log, config, secret, adminDir }).listen({ hostname: "0.0.0.0", port: config.port });
+  createApp({ db, log, config, secret, local, adminDir }).listen({ hostname: "0.0.0.0", port: config.port });
   if (shared) startLoginCodeSweeper(db, log);
   log.info({ event: "server.started", port: config.port, mode: config.mode });
 } catch (error) {

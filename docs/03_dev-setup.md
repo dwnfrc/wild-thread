@@ -243,7 +243,7 @@ make visual
 | `make db-generate` | マイグレーションを作る |
 | `make db-migrate` | マイグレーションを当てる |
 | `make db-seed` | DB を作り直し、デモデータを入れる |
-| `make db-seed-local` | `data-local/` を作り直し、ローカルのデモデータをコメントのファイル（ADR-025）として入れる（この PC のオーナーは1人、ほかの人のコメントは名前だけ、サイトの URL は localhost） |
+| `make db-seed-local` | `data-local/` を作り直し、ローカルのデモデータをコメントのファイル（ADR-025）として入れる（この PC のオーナーは1人、コメントはどれも書いた人の名前だけ、サイトの URL は localhost） |
 | `make db-studio` | Drizzle Studio を開く（https://local.drizzle.studio、ポート 4983） |
 | `make db-studio-local` | `data-local/` の作業用の SQLite を Drizzle Studio で開く（URL は `make db-studio` と同じ） |
 | `make ext-build` | 拡張機能をビルドする |

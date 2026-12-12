@@ -60,8 +60,10 @@ export const project = {
     return { name: row.name, urls, invites, members };
   }),
 
-  rename: impl.project.rename.use(ownerOnly).handler(({ input, context: { db, now } }) => {
-    db.update(t.project).set({ name: input.name, updatedAt: now() }).where(eq(t.project.id, projectId)).run();
+  /** The local mode writes project.json first (ADR-025). */
+  rename: impl.project.rename.use(ownerOnly).handler(async ({ input, context: { db, local, now } }) => {
+    if (local) await local.rename(input.name, now());
+    else db.update(t.project).set({ name: input.name, updatedAt: now() }).where(eq(t.project.id, projectId)).run();
     return { name: input.name };
   }),
 

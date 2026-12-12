@@ -1,5 +1,6 @@
 // The local mode (ADR-024): no sign-in, the owner for every request, and requests from this PC only.
 import { describe, expect, test } from "bun:test";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { plainErrorOf, reasonOf, rejection, rpcErrorOf, useApiTestResources, webp } from "./api-test-support";
@@ -61,11 +62,14 @@ describe("はじめる（auth.setupLocal）", () => {
     expect(await reasonOf(api.admin.auth.setupLocal({ projectName: "別", name: "佐藤" }))).toBe("ALREADY_SET_UP");
   });
 
-  test("プロジェクトがすでにあれば、その名前のままにし、渡した projectName は使わない", async () => {
+  test("リポジトリに project.json があれば、その名前ではじめ、渡した projectName は使わない", async () => {
     const api = startLocal({ setUp: false });
-    api.db.insert(t.project).values({ id: 1, name: "先にある", mode: "local" }).run();
+    const projectJson = '{ "format": "wild-thread/v1", "name": "先にある" }';
+    writeFileSync(join(api.config.dataDir, "project.json"), projectJson);
+    expect(await api.admin.site.check()).toMatchObject({ needsSetup: true, projectName: "先にある" });
     await api.admin.auth.setupLocal({ projectName: "別", name: "佐藤" });
     expect(api.db.select({ name: t.project.name }).from(t.project).get()).toEqual({ name: "先にある" });
+    expect(readFileSync(join(api.config.dataDir, "project.json"), "utf8")).toBe(projectJson);
   });
 });
 

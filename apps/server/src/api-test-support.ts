@@ -15,6 +15,8 @@ import { applyMigrations, type Db, openDatabase, repoMigrationsFolder } from "./
 import { demoUsers } from "./db/demo-data";
 import * as t from "./db/schema";
 import { seedDemoData } from "./db/seed";
+import type { FileWriter } from "./local/files";
+import { LocalSync } from "./local/sync";
 import type { Authenticate } from "./rpc/context";
 import type { Router } from "./rpc/router";
 import { memoryLogger, testAuthSecret, useTestResources } from "./test-support";
@@ -65,7 +67,7 @@ export function useApiTestResources() {
     templateDir = mkdtempSync(join(tmpdir(), "wild-thread-template-"));
     template = openDatabase(join(templateDir, "wild-thread.sqlite"));
     applyMigrations(template, repoMigrationsFolder);
-    await seedDemoData(template, { mode: "shared", password: demoPassword, hostSiteUrl: "http://localhost:4320" });
+    await seedDemoData(template, { password: demoPassword, hostSiteUrl: "http://localhost:4320" });
     tokens = insertDemoSessions(template);
     const admin = join(templateDir, "admin");
     mkdirSync(join(admin, "assets"), { recursive: true });
@@ -90,6 +92,8 @@ export function useApiTestResources() {
       logLevel?: LogLevel;
       mode?: Config["mode"];
       config?: Partial<Config>;
+      /** The local mode's file writer, replaced to record or fail writes. */
+      files?: FileWriter;
     } = {},
   ) {
     const mode = options.mode ?? "shared";
@@ -101,11 +105,17 @@ export function useApiTestResources() {
     }
     const db = resources.migratedDb(path);
     const { log, lines } = memoryLogger(options.logLevel);
+    // Tests scan on demand (local.scan()) instead of every 3 seconds.
+    const local =
+      mode === "local"
+        ? new LocalSync({ db, log, dataDir: config.dataDir, now: options.now, files: options.files })
+        : null;
     const app = createApp({
       db,
       log,
       config,
       secret: mode === "shared" ? testAuthSecret : null,
+      local,
       adminDir: join(templateDir, "admin"),
       now: options.now,
       authenticate: options.authenticate,
@@ -169,7 +179,7 @@ export function useApiTestResources() {
       return row.id;
     };
 
-    return { app, db, config, lines, client, request, idOf, threadOn, signIn, cookieClient };
+    return { app, db, config, local, lines, client, request, idOf, threadOn, signIn, cookieClient };
   }
 
   return { start };

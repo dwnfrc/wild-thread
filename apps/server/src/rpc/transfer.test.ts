@@ -311,6 +311,19 @@ describe("transfer.importJson（design-spec 6.5 の規則）", () => {
       jsonFile({ format: "wild-thread/v2", threads: [] }),
       jsonFile({ format: "wild-thread/v1" }),
       jsonFile({ format: "wild-thread/v1", threads: [{ id: "1", pagePath: "/", status: "open", comments: [] }] }),
+      // A time the server could store but not give back: past the year 9999 once in UTC.
+      jsonFile({
+        format: "wild-thread/v1",
+        threads: [
+          {
+            id: "01a26a00-0000-7000-8000-000000000001",
+            pagePath: "/",
+            anchor: { version: 1, kind: "element", selector: "#a", text: "a", prefix: null, suffix: null },
+            status: "open",
+            comments: [{ body: "あふれる", createdAt: "9999-12-31T23:30:00-01:00" }],
+          },
+        ],
+      }),
     ];
     for (const file of invalid) {
       expect(await reasonOf(owner.transfer.importJson({ file }))).toBe("INVALID_IMPORT_FILE");

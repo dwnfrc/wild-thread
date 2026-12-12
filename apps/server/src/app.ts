@@ -9,6 +9,7 @@ import type { Config } from "./config";
 import { corsFor } from "./cors";
 import type { Db } from "./db/client";
 import { KeyedLock } from "./keyed-lock";
+import type { LocalSync } from "./local/sync";
 import { localRejection } from "./local-guard";
 import type { Logger } from "./log";
 import { RateLimiter } from "./rate-limit";
@@ -24,6 +25,8 @@ export type AppDeps = {
   config: Config;
   /** Better Auth's signing key in the shared mode (secret.ts); null in the local mode, which has no sign-in. */
   secret: string | null;
+  /** The local mode's comment files (ADR-025); null in the shared mode. Its scan is started by the caller. */
+  local: LocalSync | null;
   /** The admin's build (apps/admin/dist): index.html and assets/. */
   adminDir: string;
   /** Replaces how requests are authenticated; tests use it to make authentication fail on purpose. */
@@ -79,17 +82,20 @@ async function adminFile(adminDir: string, relative: string, headers: Record<str
   return isFile ? new Response(Bun.file(path), { headers }) : notFound();
 }
 
-export function createApp({ db, log, config, secret, adminDir, authenticate, now = () => new Date() }: AppDeps) {
+export function createApp({ db, log, config, secret, local, adminDir, authenticate, now = () => new Date() }: AppDeps) {
   let auth: Auth | null = null;
   if (config.mode === "shared") {
     if (!secret) throw new Error("the shared mode needs Better Auth's secret");
     auth = createAuth({ db, config, secret, log });
+  } else if (!local) {
+    throw new Error("the local mode needs its comment files (LocalSync)");
   }
   const services: Services = {
     db,
     log,
     config,
     auth,
+    local: config.mode === "local" ? local : null,
     now,
     limits: { comments: new RateLimiter(60, 60_000), signUp: new RateLimiter(10, 60_000) },
     screenshotLock: new KeyedLock(),

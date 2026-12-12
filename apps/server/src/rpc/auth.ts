@@ -72,11 +72,11 @@ function insertAccount(db: Queryable, account: NewAccount): AuthUser {
   return { id, name, email, role };
 }
 
-/** The one project row; mode is fixed here, when the server is set up (ADR-024). */
-function saveProject(db: Queryable, name: string, mode: "shared" | "local", at: Date): void {
+/** The one project row; mode is fixed here, when the server is set up (ADR-024). The local mode's is local/sync.ts. */
+function saveSharedProject(db: Queryable, name: string, at: Date): void {
   db.insert(t.project)
-    .values({ id: projectId, name, mode, createdAt: at, updatedAt: at })
-    .onConflictDoUpdate({ target: t.project.id, set: { name, mode, updatedAt: at } })
+    .values({ id: projectId, name, mode: "shared", createdAt: at, updatedAt: at })
+    .onConflictDoUpdate({ target: t.project.id, set: { name, mode: "shared", updatedAt: at } })
     .run();
 }
 
@@ -120,7 +120,7 @@ export const auth = {
       const at = context.now();
       const user = context.db.transaction((tx) => {
         if (hasAccounts(tx)) throw apiError("ALREADY_SET_UP", "this server is already set up");
-        saveProject(tx, input.projectName, "shared", at);
+        saveSharedProject(tx, input.projectName, at);
         return insertAccount(tx, { ...input, role: "owner", passwordHash, at });
       });
       await signIn(context, input.email, input.password);
@@ -174,21 +174,16 @@ export const auth = {
       return { token: session.token, expiresAt: session.expiresAt.toISOString(), user };
     }),
 
-  setupLocal: impl.auth.setupLocal.use(localOnly).handler(({ input, context: { db, now } }) => {
+  /**
+   * The project name comes from the repository's project.json when there is one; otherwise projectName is needed and
+   * goes into a new project.json. Every comment file is brought in before the owner is made (ADR-025).
+   */
+  setupLocal: impl.auth.setupLocal.use(localOnly).handler(async ({ input, context: { local, now } }) => {
+    if (!local) throw new Error("a local server runs without its comment files");
     const at = now();
-    const user = db.transaction((tx) => {
+    const user = await local.setUp(input.projectName, at, (tx) => {
       if (hasAccounts(tx)) throw apiError("ALREADY_SET_UP", "this server is already set up");
-      // A project that is already there keeps its name (02-01, section 5).
-      const name = projectRow(tx)?.name ?? input.projectName;
-      if (name === undefined) throw apiError("VALIDATION", "projectName: required while there is no project yet");
-      saveProject(tx, name, "local", at);
-      return insertAccount(tx, {
-        name: input.name,
-        email: localOwnerEmail,
-        role: "owner",
-        passwordHash: null,
-        at,
-      });
+      return insertAccount(tx, { name: input.name, email: localOwnerEmail, role: "owner", passwordHash: null, at });
     });
     return { user };
   }),

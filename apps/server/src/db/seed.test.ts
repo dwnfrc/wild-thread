@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { verifyPassword } from "better-auth/crypto";
 import { asc, desc, eq } from "drizzle-orm";
 import { localOwnerEmail } from "../auth/users";
 import { databasePath } from "../config";
-import { useTestResources } from "../test-support";
+import { memoryLogger, useTestResources } from "../test-support";
 import { applyMigrations, type Db, openDatabase, repoMigrationsFolder } from "./client";
 import * as t from "./schema";
-import { hasProject, resetDatabase, seedDemoData } from "./seed";
+import { hasProject, resetDatabase, seedDemoData, seedLocalDemoData } from "./seed";
 
 const { migratedDb, tempDataDir } = useTestResources();
 
@@ -16,9 +16,9 @@ const password = "test-seed-password";
 const hostSiteUrl = "http://localhost:4320";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-async function seeded(mode: "shared" | "local"): Promise<Db> {
+async function seeded(): Promise<Db> {
   const db = migratedDb(join(tempDataDir(), "wild-thread.sqlite"));
-  await seedDemoData(db, { mode, password, hostSiteUrl });
+  await seedDemoData(db, { password, hostSiteUrl });
   return db;
 }
 
@@ -28,7 +28,7 @@ function count(db: Db, table: string): number {
 
 describe("共有のデモデータ（design-spec 8章）", () => {
   test("件数", async () => {
-    const db = await seeded("shared");
+    const db = await seeded();
     expect(count(db, "project")).toBe(1);
     expect(count(db, "project_url")).toBe(4);
     expect(count(db, "user")).toBe(3);
@@ -41,7 +41,7 @@ describe("共有のデモデータ（design-spec 8章）", () => {
   });
 
   test("プロジェクト、サイトの URL（開発の架空の対象ページを含む）、招待リンク", async () => {
-    const db = await seeded("shared");
+    const db = await seeded();
     expect(db.select({ name: t.project.name, mode: t.project.mode }).from(t.project).all()).toEqual([
       { name: "サイトリニューアル", mode: "shared" },
     ]);
@@ -62,7 +62,7 @@ describe("共有のデモデータ（design-spec 8章）", () => {
   });
 
   test("ユーザーは Better Auth の形で、SEED_PASSWORD でログインできるハッシュを持つ", async () => {
-    const db = await seeded("shared");
+    const db = await seeded();
     const users = db.select().from(t.user).orderBy(asc(t.user.createdAt)).all();
     expect(users.map((u) => [u.name, u.email, u.role])).toEqual([
       ["加藤", "kato@example.com", "owner"],
@@ -81,7 +81,7 @@ describe("共有のデモデータ（design-spec 8章）", () => {
   });
 
   test("スレッドの状態、位置、最初のコメント、書いた人", async () => {
-    const db = await seeded("shared");
+    const db = await seeded();
     const users = new Map(
       db
         .select()
@@ -150,14 +150,44 @@ describe("共有のデモデータ（design-spec 8章）", () => {
 describe("開発の架空の対象ページの URL", () => {
   test("デモのサイトの URL と同じなら、二重に足さない", async () => {
     const db = migratedDb(join(tempDataDir(), "wild-thread.sqlite"));
-    await seedDemoData(db, { mode: "shared", password, hostSiteUrl: "http://localhost:5173" });
+    await seedDemoData(db, { password, hostSiteUrl: "http://localhost:5173" });
     expect(count(db, "project_url")).toBe(3);
   });
 });
 
-describe("ローカルのデモデータ", () => {
-  test("オーナー1人はパスワードなし、コメントは名前だけ、サイトの URL は localhost", async () => {
-    const db = await seeded("local");
+describe("ローカルのデモデータ（コメントのファイル）", () => {
+  test("同じスレッドをファイルに書き、作業用の SQLite はそれを読む。位置の復元の結果は SQLite にだけ置く", async () => {
+    const dataDir = tempDataDir();
+    const db = migratedDb(databasePath({ mode: "local", dataDir }));
+    await seedLocalDemoData(db, dataDir, hostSiteUrl, memoryLogger("error").log);
+    expect(JSON.parse(readFileSync(join(dataDir, "project.json"), "utf8"))).toEqual({
+      format: "wild-thread/v1",
+      name: "サイトリニューアル",
+    });
+    expect(readFileSync(join(dataDir, ".gitignore"), "utf8")).toBe(".local/\n*.tmp\n");
+    const threads = readdirSync(join(dataDir, "threads"));
+    expect(threads).toHaveLength(6);
+    const filesIn = (sub: string) =>
+      threads.flatMap((id) => {
+        const dir = join(dataDir, "threads", id, sub);
+        return existsSync(dir) ? readdirSync(dir) : [];
+      });
+    expect(filesIn("comments")).toHaveLength(11);
+    expect(filesIn("events")).toHaveLength(2);
+    expect(threads.every((id) => existsSync(join(dataDir, "threads", id, "thread.json")))).toBe(true);
+    expect(
+      db.$client
+        .query("SELECT status, anchor_status AS anchor, lost_at IS NOT NULL AS lost FROM thread ORDER BY created_at")
+        .all(),
+    ).toEqual([
+      { status: "resolved", anchor: "lost", lost: 1 },
+      { status: "resolved", anchor: "found", lost: 0 },
+      { status: "open", anchor: "lost", lost: 1 },
+      { status: "open", anchor: "found", lost: 0 },
+      { status: "open", anchor: "found", lost: 0 },
+      { status: "open", anchor: "found", lost: 0 },
+    ]);
+
     expect(db.select({ mode: t.project.mode }).from(t.project).all()).toEqual([{ mode: "local" }]);
     expect(db.select({ name: t.user.name, email: t.user.email, role: t.user.role }).from(t.user).all()).toEqual([
       { name: "加藤", email: localOwnerEmail, role: "owner" },
@@ -194,13 +224,13 @@ describe("ローカルのデモデータ", () => {
 
 describe("resetDatabase", () => {
   test("作り直すと同じ件数になり、連番も1から振り直す", async () => {
-    const db = await seeded("shared");
+    const db = await seeded();
     resetDatabase(db);
     expect(
       db.$client.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name <> 'sqlite_sequence'").all(),
     ).toEqual([]);
     applyMigrations(db, repoMigrationsFolder);
-    await seedDemoData(db, { mode: "shared", password, hostSiteUrl });
+    await seedDemoData(db, { password, hostSiteUrl });
     expect(count(db, "thread")).toBe(6);
     expect(count(db, "user")).toBe(3);
     expect(db.select({ id: t.projectUrl.id }).from(t.projectUrl).orderBy(asc(t.projectUrl.id)).all()).toEqual([
@@ -275,6 +305,38 @@ describe("seed.ts（make db-seed、make setup）", () => {
     expect(run(dataDir, "local").exitCode).toBe(0);
     expect(threadIds(databasePath({ mode: "local", dataDir }))).toHaveLength(6);
     expect(existsSync(join(dataDir, "wild-thread.sqlite"))).toBe(false);
+    expect(readFileSync(join(dataDir, ".gitignore"), "utf8")).toBe(".local/\n*.tmp\n");
+  });
+
+  test("ローカルの --if-missing は、コメントのファイルがあれば、作業用の SQLite が空でも残す", () => {
+    const dataDir = tempDataDir();
+    const projectJson = '{ "format": "wild-thread/v1", "name": "リポジトリの" }';
+    writeFileSync(join(dataDir, "project.json"), projectJson);
+    const kept = run(dataDir, "local", "--if-missing");
+    expect(kept.exitCode).toBe(0);
+    expect(kept.stdout.toString()).toContain("DATA_DIR has comment files");
+    expect(readFileSync(join(dataDir, "project.json"), "utf8")).toBe(projectJson);
+    expect(existsSync(join(dataDir, "threads"))).toBe(false);
+
+    const empty = tempDataDir();
+    expect(run(empty, "local", "--if-missing").exitCode).toBe(0);
+    expect(threadIds(databasePath({ mode: "local", dataDir: empty }))).toHaveLength(6);
+  });
+
+  test("動き方とデータの置き場が合わなければ、DB もファイルも作らずに失敗する", () => {
+    const local = tempDataDir();
+    writeFileSync(join(local, "secret"), "x");
+    const refusedLocal = run(local, "local");
+    expect(refusedLocal.exitCode).not.toBe(0);
+    expect(refusedLocal.stderr.toString()).toContain("holds a shared server's data");
+    expect(readdirSync(local)).toEqual(["secret"]);
+
+    const shared = tempDataDir();
+    writeFileSync(join(shared, "project.json"), "{}");
+    const refusedShared = run(shared, "shared");
+    expect(refusedShared.exitCode).not.toBe(0);
+    expect(refusedShared.stderr.toString()).toContain("holds the local mode's comment files");
+    expect(readdirSync(shared)).toEqual(["project.json"]);
   });
 
   test("知らない引数では何もせずに失敗する", () => {

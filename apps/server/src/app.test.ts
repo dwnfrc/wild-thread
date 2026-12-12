@@ -9,7 +9,7 @@ function app(close = false) {
   const { log, lines } = memoryLogger();
   const config = testConfig("shared");
   const db = migratedDb(databasePath(config));
-  const server = createApp({ db, log, config, secret: testAuthSecret, adminDir: config.dataDir });
+  const server = createApp({ db, log, config, secret: testAuthSecret, local: null, adminDir: config.dataDir });
   if (close) db.$client.close();
   return { server, lines };
 }

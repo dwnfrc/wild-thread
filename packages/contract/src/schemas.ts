@@ -29,8 +29,22 @@ export const PagePath = z
   .regex(/^[^\\]*$/, { error: 'must not contain "\\"' })
   .regex(noControl.pattern, { error: noControl.message });
 
-/** ISO 8601 with Z or an offset. Local times without an offset are ambiguous across PCs (ADR-025). */
-export const IsoDateTime = z.iso.datetime({ offset: true });
+/** The instants the server can store and give back: in UTC, years 0000 to 9999 (what toISOString writes). */
+const earliest = Date.parse("0000-01-01T00:00:00.000Z");
+const latest = Date.parse("9999-12-31T23:59:59.999Z");
+
+/**
+ * ISO 8601 with Z or an offset. Local times without an offset are ambiguous across PCs (ADR-025). An offset can carry
+ * a time past the years the regex allows ("9999-12-31T23:30:00-01:00" is in year 10000 in UTC); such a time would be
+ * stored and then fail every response that returns it, so it is refused here.
+ */
+export const IsoDateTime = z.iso.datetime({ offset: true }).refine(
+  (value) => {
+    const at = Date.parse(value);
+    return at >= earliest && at <= latest;
+  },
+  { error: "not a time between the years 0000 and 9999 in UTC" },
+);
 
 export const CommentBody = z.string().trim().min(1).max(5000);
 export const PersonName = z.string().trim().min(1).max(40);
