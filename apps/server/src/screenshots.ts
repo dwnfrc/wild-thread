@@ -45,12 +45,14 @@ export async function serveScreenshot(
   const requestId = Bun.randomUUIDv7();
   const startedAt = performance.now();
   const procedure = new URL(request.url).pathname;
-  const headers = { "X-Request-Id": requestId };
+  const headers = new Headers({ "X-Request-Id": requestId });
   let userId: string | null = null;
   try {
-    const user = await authenticate(request);
-    if (!user) throw apiError("NOT_SIGNED_IN", "sign in first");
-    userId = user.id;
+    const found = await authenticate(request);
+    if (!found) throw apiError("NOT_SIGNED_IN", "sign in first");
+    userId = found.user.id;
+    // The admin's first request of the day may be an <img>; its cookie gets the extended expiry like any other.
+    for (const cookie of found.setCookies) headers.append("Set-Cookie", cookie);
     const threadId = fileName.exec(file)?.[1];
     const row = threadId
       ? services.db
@@ -62,18 +64,14 @@ export async function serveScreenshot(
     // The file name comes from the checked ID; the column only says whether there is a screenshot.
     const image =
       threadId && row?.screenshotPath ? Bun.file(join(services.config.dataDir, screenshotPath(threadId))) : null;
-    const found = image !== null && (await image.exists());
-    logRequest(services.log, { requestId, procedure, userId, status: found ? 200 : 404, startedAt });
-    if (!found) return new Response("Not Found", { status: 404, headers });
-    return new Response(image, {
-      headers: {
-        ...headers,
-        "Content-Type": "image/webp",
-        "X-Content-Type-Options": "nosniff",
-        // The image shows the reviewed page, so shared caches must not keep it.
-        "Cache-Control": "private, no-cache",
-      },
-    });
+    const exists = image !== null && (await image.exists());
+    logRequest(services.log, { requestId, procedure, userId, status: exists ? 200 : 404, startedAt });
+    if (!exists) return new Response("Not Found", { status: 404, headers });
+    headers.set("Content-Type", "image/webp");
+    headers.set("X-Content-Type-Options", "nosniff");
+    // The image shows the reviewed page, so shared caches must not keep it.
+    headers.set("Cache-Control", "private, no-cache");
+    return new Response(image, { headers });
   } catch (thrown) {
     const error = toApiError(thrown, requestId);
     logRequest(services.log, { requestId, procedure, userId, status: error.status, startedAt, error });

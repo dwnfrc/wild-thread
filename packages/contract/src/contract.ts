@@ -5,12 +5,17 @@ import { apiErrors } from "./errors";
 import {
   Anchor,
   CommentBody,
+  Email,
   EntityId,
   ExportFile,
   InviteRole,
+  InviteToken,
+  IsoDateTime,
   Locale,
   PagePath,
   PageVersion,
+  Password,
+  PersonName,
   ProjectName,
   StatusFilter,
   Thread,
@@ -29,6 +34,7 @@ const Ok = z.object({ ok: z.literal(true) });
 const SiteUrl = z.object({ id: z.int().positive(), url: z.string() });
 const Invite = z.object({ role: InviteRole, url: z.string() });
 const ListFilter = { status: StatusFilter, pagePath: PagePath.optional() };
+const SignedUp = z.object({ user: User });
 
 export const contract = {
   site: {
@@ -42,6 +48,27 @@ export const contract = {
         siteUrls: z.array(z.string()),
       }),
     ),
+  },
+  auth: {
+    lookupInvite: base
+      .input(z.object({ token: InviteToken }))
+      .output(z.object({ projectName: z.string(), role: InviteRole })),
+    join: base
+      .input(z.object({ token: InviteToken, name: PersonName, email: Email, password: Password }))
+      .output(SignedUp),
+    setup: base
+      .input(z.object({ projectName: ProjectName, name: PersonName, email: Email, password: Password }))
+      .output(SignedUp),
+    me: base.output(SignedUp),
+    /** Called by the admin with its cookie session; returnTo is the page (or the extension's redirect URL) to go back to. */
+    createLoginCode: base
+      .input(z.object({ returnTo: z.url({ protocol: /^https?$/ }).max(2048) }))
+      .output(z.object({ redirectTo: z.string() })),
+    exchangeCode: base
+      .input(z.object({ code: z.string().min(1).max(200) }))
+      .output(z.object({ token: z.string(), expiresAt: IsoDateTime, user: User })),
+    /** projectName is needed when the repository has no project yet (ADR-024, ADR-025). */
+    setupLocal: base.input(z.object({ projectName: ProjectName.optional(), name: PersonName })).output(SignedUp),
   },
   project: {
     get: base.output(

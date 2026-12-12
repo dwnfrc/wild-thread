@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createApp } from "./app";
 import { databasePath } from "./config";
-import { memoryLogger, useTestResources } from "./test-support";
+import { memoryLogger, testAuthSecret, useTestResources } from "./test-support";
 
 const { migratedDb, testConfig } = useTestResources();
 
@@ -9,7 +9,7 @@ function app(close = false) {
   const { log, lines } = memoryLogger();
   const config = testConfig("shared");
   const db = migratedDb(databasePath(config));
-  const server = createApp({ db, log, config, authenticate: async () => null });
+  const server = createApp({ db, log, config, secret: testAuthSecret, adminDir: config.dataDir });
   if (close) db.$client.close();
   return { server, lines };
 }

@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { type InviteRole, normalizeSiteUrl } from "@wild-thread/contract";
+import { type InviteRole, localOriginOf, normalizeSiteUrl } from "@wild-thread/contract";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import type { Config } from "../config";
 import type { Db } from "../db/client";
 import * as t from "../db/schema";
-import { ownerOnly } from "./access";
+import { ownerOnly, sharedOnly } from "./access";
 import { apiError } from "./errors";
 import { impl } from "./impl";
 import { projectId } from "./threads";
@@ -37,7 +37,9 @@ function liveInvites(db: Db, now: Date): { role: InviteRole; token: string }[] {
 }
 
 export const project = {
+  /** The local mode has no invites and no members besides its owner (ADR-024). */
   get: impl.project.get.use(ownerOnly).handler(({ context: { db, config, now } }) => {
+    const local = config.mode === "local";
     const row = db.select({ name: t.project.name }).from(t.project).where(eq(t.project.id, projectId)).get();
     if (!row) throw new Error("project.get: the project row is missing");
     const urls = db
@@ -49,10 +51,12 @@ export const project = {
     const members = db
       .select({ id: t.user.id, name: t.user.name, email: t.user.email, role: t.user.role })
       .from(t.user)
-      .where(isNull(t.user.removedAt))
+      .where(local ? and(isNull(t.user.removedAt), eq(t.user.role, "owner")) : isNull(t.user.removedAt))
       .orderBy(asc(t.user.createdAt), asc(t.user.id))
       .all();
-    const invites = liveInvites(db, now()).map(({ role, token }) => ({ role, url: inviteUrl(config, token) }));
+    const invites = local
+      ? []
+      : liveInvites(db, now()).map(({ role, token }) => ({ role, url: inviteUrl(config, token) }));
     return { name: row.name, urls, invites, members };
   }),
 
@@ -61,9 +65,13 @@ export const project = {
     return { name: input.name };
   }),
 
-  addUrl: impl.project.addUrl.use(ownerOnly).handler(({ input, context: { db, now } }) => {
+  /** The local mode registers origins of this PC only; the list is for opening pages, not for trust (ADR-024). */
+  addUrl: impl.project.addUrl.use(ownerOnly).handler(({ input, context: { db, config, now } }) => {
     const url = normalizeSiteUrl(input.url);
     if (!url) throw apiError("INVALID_URL", "not an http(s) URL with * only in the first label of the hostname");
+    if (config.mode === "local" && localOriginOf(url) !== url) {
+      throw apiError("INVALID_URL", "a local server registers origins of this PC only");
+    }
     return db.transaction((tx) => {
       const taken = tx
         .select({ id: t.projectUrl.id })
@@ -87,41 +95,51 @@ export const project = {
     return { ok: true as const };
   }),
 
-  reissueInvite: impl.project.reissueInvite.use(ownerOnly).handler(({ input, context: { db, config, now } }) => {
-    const at = now();
-    const token = newInviteToken();
-    db.transaction((tx) => {
-      tx.update(t.inviteLink)
-        .set({ revokedAt: at })
-        .where(
-          and(eq(t.inviteLink.projectId, projectId), eq(t.inviteLink.role, input.role), isNull(t.inviteLink.revokedAt)),
-        )
-        .run();
-      tx.insert(t.inviteLink).values({ projectId, role: input.role, token, createdAt: at }).run();
-    });
-    return { role: input.role, url: inviteUrl(config, token) };
-  }),
+  reissueInvite: impl.project.reissueInvite
+    .use(sharedOnly)
+    .use(ownerOnly)
+    .handler(({ input, context: { db, config, now } }) => {
+      const at = now();
+      const token = newInviteToken();
+      db.transaction((tx) => {
+        tx.update(t.inviteLink)
+          .set({ revokedAt: at })
+          .where(
+            and(
+              eq(t.inviteLink.projectId, projectId),
+              eq(t.inviteLink.role, input.role),
+              isNull(t.inviteLink.revokedAt),
+            ),
+          )
+          .run();
+        tx.insert(t.inviteLink).values({ projectId, role: input.role, token, createdAt: at }).run();
+      });
+      return { role: input.role, url: inviteUrl(config, token) };
+    }),
 
   /**
    * Marks the person removed and ends their sessions and pending login codes; their comments stay
    * (design-spec 2.1). Removing someone already removed, or unknown, changes nothing.
    */
-  removeMember: impl.project.removeMember.use(ownerOnly).handler(({ input, context: { db, now } }) => {
-    db.transaction((tx) => {
-      const target = tx
-        .select({ role: t.user.role, removedAt: t.user.removedAt })
-        .from(t.user)
-        .where(eq(t.user.id, input.userId))
-        .get();
-      if (!target) return;
-      if (target.role === "owner") throw apiError("CANNOT_REMOVE_OWNER", "the owner cannot be removed");
-      if (!target.removedAt) {
-        const at = now();
-        tx.update(t.user).set({ removedAt: at, updatedAt: at }).where(eq(t.user.id, input.userId)).run();
-      }
-      tx.delete(t.session).where(eq(t.session.userId, input.userId)).run();
-      tx.delete(t.loginCode).where(eq(t.loginCode.userId, input.userId)).run();
-    });
-    return { ok: true as const };
-  }),
+  removeMember: impl.project.removeMember
+    .use(sharedOnly)
+    .use(ownerOnly)
+    .handler(({ input, context: { db, now } }) => {
+      db.transaction((tx) => {
+        const target = tx
+          .select({ role: t.user.role, removedAt: t.user.removedAt })
+          .from(t.user)
+          .where(eq(t.user.id, input.userId))
+          .get();
+        if (!target) return;
+        if (target.role === "owner") throw apiError("CANNOT_REMOVE_OWNER", "the owner cannot be removed");
+        if (!target.removedAt) {
+          const at = now();
+          tx.update(t.user).set({ removedAt: at, updatedAt: at }).where(eq(t.user.id, input.userId)).run();
+        }
+        tx.delete(t.session).where(eq(t.session.userId, input.userId)).run();
+        tx.delete(t.loginCode).where(eq(t.loginCode.userId, input.userId)).run();
+      });
+      return { ok: true as const };
+    }),
 };

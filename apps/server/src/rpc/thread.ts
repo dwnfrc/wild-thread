@@ -1,11 +1,22 @@
+import { localOriginOf } from "@wild-thread/contract";
 import { and, count, eq, inArray, isNull } from "drizzle-orm";
+import type { Config } from "../config";
 import type { Db } from "../db/client";
 import * as t from "../db/schema";
 import { isWebp, removeScreenshot, saveScreenshot, screenshotPath } from "../screenshots";
 import { anyRole, commentRateLimit, ownerOnly, ownerOrMember } from "./access";
 import { apiError } from "./errors";
 import { impl } from "./impl";
-import { findThread, findThreads, projectId, type ThreadWithComments, toComment, toSummary, toThread } from "./threads";
+import {
+  actorId,
+  findThread,
+  findThreads,
+  projectId,
+  type ThreadWithComments,
+  toComment,
+  toSummary,
+  toThread,
+} from "./threads";
 
 function mustFind(db: Db, id: string): ThreadWithComments {
   const found = findThread(db, id);
@@ -16,6 +27,17 @@ function mustFind(db: Db, id: string): ThreadWithComments {
 function summaryOf(db: Db, id: string) {
   const { row, comments } = mustFind(db, id);
   return toSummary(row, comments);
+}
+
+/**
+ * The local mode adds the page's origin to the site URLs, for opening pages from the comment list, when it is an
+ * origin of this PC other than the server itself (ADR-024). The site URLs decide nothing else there.
+ */
+function registerLocalOrigin(db: Db, config: Config, pageOrigin: string, at: Date): void {
+  if (config.mode !== "local") return;
+  const origin = localOriginOf(pageOrigin);
+  if (!origin || origin === config.publicOrigin) return;
+  db.insert(t.projectUrl).values({ projectId, url: origin, createdAt: at }).onConflictDoNothing().run();
 }
 
 export const thread = {
@@ -47,10 +69,11 @@ export const thread = {
   create: impl.thread.create
     .use(anyRole)
     .use(commentRateLimit)
-    .handler(({ input, context: { db, user, now } }) => {
+    .handler(({ input, context: { db, config, user, now } }) => {
       const at = now();
       const id = Bun.randomUUIDv7("hex", at);
       const commentId = Bun.randomUUIDv7("hex", at);
+      const author = actorId(config, user);
       db.transaction((tx) => {
         tx.insert(t.thread)
           .values({
@@ -67,7 +90,7 @@ export const thread = {
             pageVersion: input.pageVersion,
             status: "open",
             anchorStatus: "unchecked",
-            createdBy: user.id,
+            createdBy: author,
             createdAt: at,
             updatedAt: at,
           })
@@ -76,25 +99,29 @@ export const thread = {
           .values({
             id: commentId,
             threadId: id,
-            userId: user.id,
+            userId: author,
             authorName: user.name,
             body: input.body,
             createdAt: at,
           })
           .run();
       });
+      registerLocalOrigin(db, config, input.pageOrigin, at);
       const { row, comments } = mustFind(db, id);
       return { thread: toThread(row, comments) };
     }),
 
-  /** Only the person who wrote the thread's first comment may attach its screenshot (02-01, section 7). */
+  /**
+   * Only the person who wrote the thread's first comment may attach its screenshot (02-01, section 7). The local
+   * mode does not check: rows there carry names only, and its one owner is every caller.
+   */
   uploadScreenshot: impl.thread.uploadScreenshot
     .use(anyRole)
     .handler(async ({ input, context: { db, config, user, screenshotLock } }) => {
       // Under the lock, a delete of the thread cannot fall between the check and the write and leave the file behind.
       await screenshotLock.run(input.threadId, async () => {
         const { row } = mustFind(db, input.threadId);
-        if (row.createdBy !== user.id) {
+        if (config.mode !== "local" && row.createdBy !== user.id) {
           throw apiError("ROLE_REQUIRED", "only the thread's writer may attach its screenshot");
         }
         const bytes = new Uint8Array(await input.image.arrayBuffer());
@@ -112,13 +139,14 @@ export const thread = {
   reply: impl.thread.reply
     .use(anyRole)
     .use(commentRateLimit)
-    .handler(({ input, context: { db, user, now } }) => {
+    .handler(({ input, context: { db, config, user, now } }) => {
       const { row } = mustFind(db, input.threadId);
       const at = now();
       const id = Bun.randomUUIDv7("hex", at);
+      const author = actorId(config, user);
       db.transaction((tx) => {
         tx.insert(t.comment)
-          .values({ id, threadId: row.id, userId: user.id, authorName: user.name, body: input.body, createdAt: at })
+          .values({ id, threadId: row.id, userId: author, authorName: user.name, body: input.body, createdAt: at })
           .run();
         tx.update(t.thread).set({ updatedAt: at }).where(eq(t.thread.id, row.id)).run();
       });
@@ -129,10 +157,11 @@ export const thread = {
     }),
 
   /** Resolving a resolved thread changes nothing, so neither its resolver nor its update time moves. */
-  resolve: impl.thread.resolve.use(ownerOrMember).handler(({ input, context: { db, user, now } }) => {
+  resolve: impl.thread.resolve.use(ownerOrMember).handler(({ input, context: { db, config, user, now } }) => {
     const at = now();
+    const resolvedBy = actorId(config, user);
     db.update(t.thread)
-      .set({ status: "resolved", resolvedBy: user.id, resolvedByName: user.name, resolvedAt: at, updatedAt: at })
+      .set({ status: "resolved", resolvedBy, resolvedByName: user.name, resolvedAt: at, updatedAt: at })
       .where(and(eq(t.thread.id, input.threadId), eq(t.thread.status, "open")))
       .run();
     return { thread: summaryOf(db, input.threadId) };

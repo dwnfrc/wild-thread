@@ -6,7 +6,7 @@ import { ownerOnly } from "./access";
 import { impl } from "./impl";
 import { importThreads, readImportFile } from "./import";
 import { renderMarkdown } from "./markdown";
-import { findThreads, projectId, toThread } from "./threads";
+import { actorId, findThreads, projectId, toThread } from "./threads";
 
 /** Threads under the comment list's filter, grouped by page and oldest first, so that a reader can follow along. */
 const exported = (db: Db, filter: { status: "open" | "resolved" | "all"; pagePath?: string }) =>
@@ -40,8 +40,8 @@ export const transfer = {
     return { json };
   }),
 
-  importJson: impl.transfer.importJson.use(ownerOnly).handler(async ({ input, context: { db, user, now } }) => {
+  importJson: impl.transfer.importJson.use(ownerOnly).handler(async ({ input, context: { db, config, user, now } }) => {
     const file = await readImportFile(input.file);
-    return importThreads(db, file, user, now());
+    return importThreads(db, file, { id: actorId(config, user), name: user.name }, now());
   }),
 };

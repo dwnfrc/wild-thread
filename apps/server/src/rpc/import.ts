@@ -3,7 +3,6 @@ import { ImportFile } from "@wild-thread/contract";
 import { eq, inArray } from "drizzle-orm";
 import type { Db } from "../db/client";
 import * as t from "../db/schema";
-import type { AuthUser } from "./context";
 import { apiError } from "./errors";
 import { projectId } from "./threads";
 
@@ -32,7 +31,12 @@ export type ImportResult = { added: number; updated: number };
  * Applies a file in one transaction, so a failure leaves the server as it was (design-spec 6.3). `added` counts
  * threads created; `updated` counts existing threads whose state changed or that gained comments.
  */
-export function importThreads(db: Db, file: ImportFile, owner: AuthUser, at: Date): ImportResult {
+export function importThreads(
+  db: Db,
+  file: ImportFile,
+  owner: { id: string | null; name: string },
+  at: Date,
+): ImportResult {
   const listed = file.threads.flatMap((thread) => thread.comments.flatMap((c) => (c.id ? [c.id] : [])));
   return db.transaction((tx) => {
     const known = new Set<string>();

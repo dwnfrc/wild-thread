@@ -1,11 +1,19 @@
 // Reads threads with their comments and shapes them as the contract's Thread and ThreadSummary.
 import type { Comment, StatusFilter, Thread, ThreadSummary } from "@wild-thread/contract";
 import { and, asc, desc, eq, inArray, type SQL } from "drizzle-orm";
+import type { Config } from "../config";
 import type { Db } from "../db/client";
 import * as t from "../db/schema";
 
 /** One server holds one project (02-01, section 6). */
 export const projectId = 1;
+
+/**
+ * The account a row records as its author or resolver. The local mode records names only, its own included, so that
+ * rows written here and rows read from other people's files look alike (ADR-025).
+ */
+export const actorId = (config: Pick<Config, "mode">, user: { id: string }) =>
+  config.mode === "local" ? null : user.id;
 
 export type ThreadRow = typeof t.thread.$inferSelect;
 export type CommentRow = typeof t.comment.$inferSelect;

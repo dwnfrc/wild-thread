@@ -1,4 +1,5 @@
 // One JSON object per line on stdout (docs/02-01_system-design-doc.md, section 11).
+import { DrizzleQueryError } from "drizzle-orm";
 import type { LogLevel } from "./config";
 
 const rank: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
@@ -18,7 +19,14 @@ type Issue = { message?: unknown; path?: readonly unknown[] };
  */
 function serializeError(error: unknown, depth = 0): unknown {
   if (!(error instanceof Error)) return error;
-  const entry: Record<string, unknown> = { name: error.name, message: error.message, stack: error.stack };
+  let { message, stack } = error;
+  // drizzle puts the bound values of a failed query in its message (and so its stack); they can be a session token
+  // or a password hash. The query alone says what failed.
+  if (error instanceof DrizzleQueryError) {
+    message = `Failed query: ${error.query}`;
+    stack = stack?.replace(error.message, () => message);
+  }
+  const entry: Record<string, unknown> = { name: error.name, message, stack };
   if ("issues" in error && Array.isArray(error.issues)) {
     entry.issues = (error.issues as Issue[]).map((issue) => ({ path: issue.path, message: issue.message }));
   }

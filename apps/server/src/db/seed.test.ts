@@ -3,11 +3,12 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { verifyPassword } from "better-auth/crypto";
 import { asc, desc, eq } from "drizzle-orm";
+import { localOwnerEmail } from "../auth/users";
 import { databasePath } from "../config";
 import { useTestResources } from "../test-support";
 import { applyMigrations, type Db, openDatabase, repoMigrationsFolder } from "./client";
 import * as t from "./schema";
-import { hasProject, localOwnerEmail, resetDatabase, seedDemoData } from "./seed";
+import { hasProject, resetDatabase, seedDemoData } from "./seed";
 
 const { migratedDb, tempDataDir } = useTestResources();
 

@@ -1,13 +1,18 @@
-// CORS of the shared mode (02-01, section 7; ADR-020). Credentials are never allowed: the page side sends a bearer
-// token, and cookies belong to the admin on the server's own origin.
-import { matchSiteUrl } from "@wild-thread/contract";
+// CORS (02-01, section 7): the shared mode allows origins under the site URLs (ADR-020), the local mode origins of
+// this PC (ADR-024). Credentials are never allowed: the page side sends a bearer token, and cookies belong to the
+// admin on the server's own origin.
+import { localOriginOf, matchSiteUrl } from "@wild-thread/contract";
 import { asc } from "drizzle-orm";
+import type { Mode } from "./config";
 import type { Db } from "./db/client";
 import * as t from "./db/schema";
 import type { Logger } from "./log";
 
 export type CorsPolicy = {
-  /** "any": every origin (no credentials anyway). "site": origins under the site URLs. */
+  /**
+   * "any": every origin (no credentials anyway). "site": origins under the site URLs. The local mode reads both as
+   * the origins of this PC.
+   */
   allow: "any" | "site";
   methods: string;
 };
@@ -21,7 +26,7 @@ export function corsPolicyFor(pathname: string): CorsPolicy | null {
   return null;
 }
 
-export type CorsDeps = { db: Db; log: Logger; publicOrigin: string };
+export type CorsDeps = { db: Db; log: Logger; publicOrigin: string; mode: Mode };
 
 const siteUrls = (db: Db) =>
   db
@@ -33,7 +38,8 @@ const siteUrls = (db: Db) =>
 
 /**
  * The CORS headers for a request, and whether it is a preflight to answer at once. Requests without an Origin, from
- * the server's own origin, or from an extension's background (not subject to CORS, ADR-007) get none.
+ * the server's own origin, or from an extension's background (not subject to CORS, ADR-007) get none. In the local
+ * mode the paths open to every origin are open to this PC's origins only.
  */
 export function corsFor(
   request: Request,
@@ -48,11 +54,13 @@ export function corsFor(
   const preflight = request.method === "OPTIONS" && request.headers.has("access-control-request-method");
   const headers: Record<string, string> = {};
   let allowed: string | null = null;
-  if (policy.allow === "any") {
+  if (deps.mode === "shared" && policy.allow === "any") {
     allowed = "*";
   } else {
     headers.Vary = "Origin";
-    if (matchSiteUrl(origin, siteUrls(deps.db))) allowed = origin;
+    const ok =
+      deps.mode === "local" ? localOriginOf(origin) === origin : matchSiteUrl(origin, siteUrls(deps.db)) !== null;
+    if (ok) allowed = origin;
     else deps.log.warn({ event: "cors.rejected", origin, procedure: url.pathname });
   }
   if (allowed) {

@@ -24,6 +24,16 @@ export class RateLimiter {
     return true;
   }
 
+  /** Milliseconds until `key` may be counted again; 0 when it may be now. */
+  waitMs(key: string, now: number): number {
+    const since = now - this.windowMs;
+    const recent = (this.hits.get(key) ?? []).filter((at) => at > since);
+    if (recent.length < this.limit) return 0;
+    // Hits are kept oldest first; a slot opens when the hit `limit` places from the end leaves the window.
+    const opening = recent[recent.length - this.limit] ?? now;
+    return opening + this.windowMs - now;
+  }
+
   /** Drops keys with no hit in the window, at most once per window, so that keys of past clients do not pile up. */
   private sweep(now: number): void {
     if (now - this.lastSweep < this.windowMs) return;

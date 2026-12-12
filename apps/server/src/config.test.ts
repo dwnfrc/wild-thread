@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { resolve } from "node:path";
-import { databasePath, loadConfig, parsePort, parsePublicUrl } from "./config";
+import {
+  databasePath,
+  distributedExtensionIds,
+  loadConfig,
+  parseExtensionIds,
+  parsePort,
+  parsePublicUrl,
+  parseTrustedProxies,
+} from "./config";
 
 describe("loadConfig", () => {
   test("既定値は共有、./data、info", () => {
@@ -10,7 +18,15 @@ describe("loadConfig", () => {
       logLevel: "info",
       port: 4310,
       publicOrigin: "http://localhost:4310",
+      authSecret: null,
+      extensionIds: [...distributedExtensionIds],
+      trustedProxies: [],
     });
+  });
+
+  test("BETTER_AUTH_SECRET は空なら null（DATA_DIR/secret を使う）", () => {
+    expect(loadConfig({ BETTER_AUTH_SECRET: "" }).authSecret).toBeNull();
+    expect(loadConfig({ BETTER_AUTH_SECRET: "k".repeat(40) }).authSecret).toBe("k".repeat(40));
   });
 
   test("WILD_THREAD_MODE と LOG_LEVEL の決まっていない値は起動を止める", () => {
@@ -45,6 +61,36 @@ describe("parsePublicUrl", () => {
       "https://example.com/?a=1",
     ]) {
       expect(() => parsePublicUrl(bad, "http://localhost:4310")).toThrow("PUBLIC_URL");
+    }
+  });
+});
+
+describe("parseExtensionIds", () => {
+  test("空なら配布している拡張機能の ID、カンマ区切りで複数を受ける", () => {
+    expect(parseExtensionIds(undefined)).toEqual([...distributedExtensionIds]);
+    expect(parseExtensionIds(" ")).toEqual([...distributedExtensionIds]);
+    const a = "abcdefghijklmnopabcdefghijklmnop";
+    const b = "ponmlkjihgfedcbaponmlkjihgfedcba";
+    expect(parseExtensionIds(`${a}, ${b},`)).toEqual([a, b]);
+  });
+
+  test("拡張機能の ID の形（a〜p の32文字）でないものは起動を止める", () => {
+    for (const bad of ["abc", "ABCDEFGHIJKLMNOPABCDEFGHIJKLMNOP", "abcdefghijklmnopabcdefghijklmnoz"]) {
+      expect(() => parseExtensionIds(bad)).toThrow("EXTENSION_IDS");
+    }
+  });
+});
+
+describe("parseTrustedProxies", () => {
+  test("IP アドレスと CIDR を受け、空なら信頼するプロキシはない", () => {
+    expect(parseTrustedProxies(undefined)).toEqual([]);
+    expect(parseTrustedProxies("")).toEqual([]);
+    expect(parseTrustedProxies("172.17.0.1, 10.0.0.0/8,fd00::/8")).toEqual(["172.17.0.1", "10.0.0.0/8", "fd00::/8"]);
+  });
+
+  test("IP アドレスでないもの、長すぎる接頭辞は起動を止める", () => {
+    for (const bad of ["proxy.local", "10.0.0.0/33", "fd00::/129", "10.0.0.0/8/1", "10.0.0.0/x"]) {
+      expect(() => parseTrustedProxies(bad)).toThrow("TRUSTED_PROXIES");
     }
   });
 });

@@ -62,12 +62,22 @@ export function createRpcHandler(services: Services, authenticate: Authenticate)
     ],
   });
 
-  return async (request: Request): Promise<Response> => {
+  /** `clientIp` is the client's address as client-ip.ts works it out; null outside a socket (tests). */
+  return async (request: Request, clientIp: string | null): Promise<Response> => {
     const requestId = Bun.randomUUIDv7();
     const startedAt = performance.now();
+    const responseCookies: string[] = [];
     const { matched, response } = await handler.handle(request, {
       prefix: "/rpc",
-      context: { ...services, requestId, caller: new Caller(request, authenticate) },
+      context: {
+        ...services,
+        requestId,
+        caller: new Caller(request, authenticate, responseCookies),
+        clientIp,
+        userAgent: request.headers.get("user-agent"),
+        origin: request.headers.get("origin"),
+        responseCookies,
+      },
     });
     if (!matched) {
       const procedure = new URL(request.url).pathname;
@@ -75,6 +85,7 @@ export function createRpcHandler(services: Services, authenticate: Authenticate)
       return new Response("Not Found", { status: 404, headers: { "X-Request-Id": requestId } });
     }
     response.headers.set("X-Request-Id", requestId);
+    for (const cookie of responseCookies) response.headers.append("Set-Cookie", cookie);
     return response;
   };
 }

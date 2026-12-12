@@ -6,6 +6,12 @@ import type { Config, LogLevel } from "./config";
 import { applyMigrations, type Db, openDatabase, repoMigrationsFolder } from "./db/client";
 import { createLogger } from "./log";
 
+/** The extension the tests allow (EXTENSION_IDS). */
+export const testExtensionId = "abcdefghijklmnopabcdefghijklmnop";
+
+/** Better Auth's key in tests; long enough for its checks. */
+export const testAuthSecret = "wild-thread-test-secret-0123456789abcdef";
+
 /**
  * Call at the top level of each test file. bun test evaluates this module once for all files, so a hook registered
  * here at import time would only run for the first file.
@@ -34,6 +40,9 @@ export function useTestResources() {
       logLevel: "error",
       port: 4310,
       publicOrigin: "http://localhost:4310",
+      authSecret: null,
+      extensionIds: [testExtensionId],
+      trustedProxies: [],
     }),
     /** Opens and migrates a database that is closed after each test. */
     migratedDb: (path: string): Db => {

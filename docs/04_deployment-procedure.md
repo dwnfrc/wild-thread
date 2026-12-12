@@ -105,7 +105,7 @@ docker run -d --name wild-thread \
 - ブラウザで `PUBLIC_URL` を開くと「wild-thread をはじめる」が出る（`design-spec.md` 6.8）。プロジェクトを作り、設定で「サイトの URL」を登録する
 - 対象のページに `<script src="<PUBLIC_URL>/overlay.js" defer></script>` を入れるか、npm の `wild-thread` を `init({ server: "<PUBLIC_URL>" })` で読み込むか、Chrome 拡張を入れる
 - 本番のページのオリジンは、レビューしたいとき以外はサイトの URL に入れない（入れなければ、組み込みが残っていても何も出ない。ADR-008）
-- インターネットに出すときは、HTTPS で終端するリバースプロキシ（Caddy など）か Cloudflare Tunnel の後ろに置く。cookie に `Secure` を付けるため、`PUBLIC_URL` は `https://` にする
+- インターネットに出すときは、HTTPS で終端するリバースプロキシ（Caddy など）か Cloudflare Tunnel の後ろに置く。cookie に `Secure` を付けるため、`PUBLIC_URL` は `https://` にする。コンテナから見た、プロキシからの要求の送り元のアドレス（同じホストで動くプロキシから、Docker の既定のブリッジに公開したポートへつなぐなら `172.17.0.1`）を `-e TRUSTED_PROXIES=...` で渡す。渡さないと、ログインなどの IP ごとのレート制限で、全員が1つの送り元として数えられる。このとき、ポートは `-p 127.0.0.1:4310:4310` で公開する（ほかの端末から直接つながる要求も同じアドレスから来たように見え、`X-Forwarded-For` で送り元を名乗れてしまうため）
 
 ### ローカル
 

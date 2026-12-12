@@ -1,0 +1,267 @@
+// The local mode (ADR-024): no sign-in, the owner for every request, and requests from this PC only.
+import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
+import { eq } from "drizzle-orm";
+import { plainErrorOf, reasonOf, rejection, rpcErrorOf, useApiTestResources, webp } from "./api-test-support";
+import { localOwnerEmail } from "./auth/users";
+import { type Config, databasePath } from "./config";
+import { applyMigrations, openDatabase, repoMigrationsFolder } from "./db/client";
+import * as t from "./db/schema";
+import { assertProjectMode } from "./mode";
+import { testExtensionId, useTestResources } from "./test-support";
+
+const { start } = useApiTestResources();
+const { tempDataDir } = useTestResources();
+
+/** What a browser on this PC sends from the admin. */
+const fromAdmin = { Host: "localhost:4310", Origin: "http://localhost:4310" };
+
+const anchor = { version: 1, kind: "element", selector: "#cta", text: "申し込み", prefix: null, suffix: null } as const;
+
+function startLocal(options: { setUp?: boolean } = {}) {
+  const api = start({ mode: "local" });
+  const admin = api.client(null, fromAdmin);
+  const ready =
+    options.setUp === false ? Promise.resolve() : admin.auth.setupLocal({ projectName: "サイト", name: "加藤" });
+  return { ...api, admin, ready };
+}
+
+const post = (path: string, headers: Record<string, string>, json: unknown = {}) => ({
+  path,
+  init: {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify({ json }),
+  },
+});
+
+describe("はじめる（auth.setupLocal）", () => {
+  test("はじめる前は site.check と setupLocal のほかは NOT_SET_UP", async () => {
+    const api = startLocal({ setUp: false });
+    expect(await api.admin.site.check()).toMatchObject({ mode: "local", needsSetup: true, projectName: null });
+    expect(await reasonOf(api.admin.thread.list({ status: "all" }))).toBe("NOT_SET_UP");
+    expect(await reasonOf(api.admin.auth.me())).toBe("NOT_SET_UP");
+    expect(await reasonOf(api.admin.project.get())).toBe("NOT_SET_UP");
+    expect(
+      await reasonOf(api.admin.auth.join({ token: "x", name: "n", email: "a@example.com", password: "long-enough" })),
+    ).toBe("NOT_SET_UP");
+    const shot = await api.request(`/screenshots/${Bun.randomUUIDv7()}.webp`, { headers: { Host: "localhost:4310" } });
+    expect(shot.status).toBe(403);
+    expect((await plainErrorOf(shot)).data.reason).toBe("NOT_SET_UP");
+  });
+
+  test("プロジェクト名と名前ではじめ、パスワードのないオーナーになる。2回目は ALREADY_SET_UP", async () => {
+    const api = startLocal({ setUp: false });
+    expect(await reasonOf(api.admin.auth.setupLocal({ name: "加藤" }))).toBe("VALIDATION");
+    const { user } = await api.admin.auth.setupLocal({ projectName: " サイト ", name: " 加藤 " });
+    expect(user).toMatchObject({ name: "加藤", email: localOwnerEmail, role: "owner" });
+    expect(api.db.select().from(t.account).all()).toEqual([]);
+    expect(api.db.select().from(t.project).get()).toMatchObject({ name: "サイト", mode: "local" });
+    expect(await api.admin.site.check()).toMatchObject({ needsSetup: false, projectName: "サイト" });
+    expect(await reasonOf(api.admin.auth.setupLocal({ projectName: "別", name: "佐藤" }))).toBe("ALREADY_SET_UP");
+  });
+
+  test("プロジェクトがすでにあれば、その名前のままにし、渡した projectName は使わない", async () => {
+    const api = startLocal({ setUp: false });
+    api.db.insert(t.project).values({ id: 1, name: "先にある", mode: "local" }).run();
+    await api.admin.auth.setupLocal({ projectName: "別", name: "佐藤" });
+    expect(api.db.select({ name: t.project.name }).from(t.project).get()).toEqual({ name: "先にある" });
+  });
+});
+
+describe("ログインなしでオーナーとして扱う", () => {
+  test("資格情報なしで、オーナーのすべての操作ができる。行は名前だけを持つ（ADR-025）", async () => {
+    const api = startLocal();
+    await api.ready;
+    expect((await api.admin.auth.me()).user).toMatchObject({ name: "加藤", role: "owner" });
+    const { thread } = await api.admin.thread.create({
+      pagePath: "/pricing",
+      pageOrigin: "http://localhost:5173",
+      anchor,
+      pageVersion: null,
+      body: "文言",
+    });
+    expect(thread.comments[0]).toMatchObject({ authorName: "加藤", authorId: null });
+    await api.admin.thread.uploadScreenshot({ threadId: thread.id, image: webp() });
+    const reply = await api.admin.thread.reply({ threadId: thread.id, body: "返信" });
+    expect(reply.comment.authorId).toBeNull();
+    const resolved = await api.admin.thread.resolve({ threadId: thread.id });
+    expect(resolved.thread.resolvedBy).toEqual({ id: null, name: "加藤" });
+    expect(api.db.select().from(t.thread).get()).toMatchObject({ createdBy: null, resolvedBy: null });
+    expect((await api.admin.transfer.exportJson({ status: "all" })).json.threads).toHaveLength(1);
+    await api.admin.project.rename({ name: "サイト改修" });
+
+    const project = await api.admin.project.get();
+    expect(project.invites).toEqual([]);
+    expect(project.members).toEqual([expect.objectContaining({ name: "加藤", role: "owner" })]);
+    expect(api.db.select().from(t.inviteLink).all()).toEqual([]);
+    await api.admin.thread.delete({ threadId: thread.id });
+  });
+
+  test("ローカルで使えない手続きは LOCAL_MODE", async () => {
+    const api = startLocal();
+    await api.ready;
+    const c = api.admin;
+    for (const [name, call] of [
+      ["lookupInvite", () => c.auth.lookupInvite({ token: "x" })],
+      ["join", () => c.auth.join({ token: "x", name: "n", email: "a@example.com", password: "long-enough" })],
+      ["setup", () => c.auth.setup({ projectName: "p", name: "n", email: "a@example.com", password: "long-enough" })],
+      ["createLoginCode", () => c.auth.createLoginCode({ returnTo: "http://localhost:5173/" })],
+      ["exchangeCode", () => c.auth.exchangeCode({ code: "x" })],
+      ["reissueInvite", () => c.project.reissueInvite({ role: "guest" })],
+      ["removeMember", () => c.project.removeMember({ userId: "x" })],
+    ] as const) {
+      const error = await rejection(call());
+      expect([name, error.status, error.data.reason]).toEqual([name, 403, "LOCAL_MODE"]);
+    }
+    for (const path of ["/api/auth/sign-in/email", "/api/auth/get-session"]) {
+      const res = await api.request(path, { method: "POST", headers: fromAdmin });
+      expect([path, res.status]).toEqual([path, 404]);
+    }
+  });
+
+  test("コメントしたページのオリジンを、その PC のものだけ、サーバー自身を除いてサイトの URL に加える", async () => {
+    const api = startLocal();
+    await api.ready;
+    const create = (pageOrigin: string) =>
+      api.admin.thread.create({ pagePath: "/", pageOrigin, anchor, pageVersion: null, body: "b" });
+    for (const origin of [
+      "http://localhost:5173",
+      "http://localhost:5173",
+      "http://127.0.0.1:3000",
+      "http://localhost:4310",
+      "https://staging.example.com",
+      "http://localhost.example.com",
+    ]) {
+      await create(origin);
+    }
+    expect((await api.admin.site.check()).siteUrls).toEqual(["http://localhost:5173", "http://127.0.0.1:3000"]);
+  });
+
+  test("project.addUrl は、その PC のオリジンだけを受ける", async () => {
+    const api = startLocal();
+    await api.ready;
+    expect(await api.admin.project.addUrl({ url: "http://[::1]:8080/path" })).toMatchObject({
+      url: "http://[::1]:8080",
+    });
+    for (const url of ["https://staging.example.com", "http://localhost.example.com", "https://*-x.vercel.app"]) {
+      expect([url, await reasonOf(api.admin.project.addUrl({ url }))]).toEqual([url, "INVALID_URL"]);
+    }
+  });
+});
+
+describe("その PC からの要求だけを受け付ける（Host と Origin）", () => {
+  test("Host が手元でなければ 403（LOCAL_ONLY）。/rpc は oRPC の形、ほかは素の形で返し、WARN を出す", async () => {
+    const api = startLocal();
+    await api.ready;
+    for (const host of ["localhost.example.com:4310", "127.0.0.1.nip.io:4310", "evil.example"]) {
+      const rpc = post("/rpc/thread/list", { Host: host, Origin: "http://localhost:4310" }, { status: "all" });
+      const res = await api.request(rpc.path, rpc.init);
+      expect([host, res.status]).toEqual([host, 403]);
+      expect((await rpcErrorOf(res)).data.reason).toBe("LOCAL_ONLY");
+      const health = await api.request("/healthz", { headers: { Host: host } });
+      expect(health.status).toBe(403);
+      expect((await plainErrorOf(health)).data.reason).toBe("LOCAL_ONLY");
+    }
+    expect(api.lines.at(-1)).toMatchObject({ level: "warn", event: "request", status: 403, reason: "LOCAL_ONLY" });
+  });
+
+  test("Origin が、その PC のオリジン、サーバー自身、許した拡張機能のどれでもなければ 403", async () => {
+    const api = startLocal();
+    await api.ready;
+    const call = (origin: string) => {
+      const rpc = post("/rpc/thread/list", { Host: "localhost:4310", Origin: origin }, { status: "all" });
+      return api.request(rpc.path, rpc.init);
+    };
+    for (const origin of [
+      "http://localhost.example.com",
+      "http://127.0.0.1.nip.io",
+      "null",
+      "https://evil.example",
+      "chrome-extension://ponmlkjihgfedcbaponmlkjihgfedcba",
+    ]) {
+      const res = await call(origin);
+      expect([origin, res.status, (await rpcErrorOf(res)).data.reason]).toEqual([origin, 403, "LOCAL_ONLY"]);
+    }
+    for (const origin of [
+      "http://localhost:4310",
+      "http://localhost:5173",
+      "https://localhost:5173",
+      "http://127.0.0.1:8080",
+      "http://[::1]:3000",
+      `chrome-extension://${testExtensionId}`,
+    ]) {
+      expect([origin, (await call(origin)).status]).toEqual([origin, 200]);
+    }
+  });
+
+  test("Origin のない POST は 403。GET と HEAD は Origin なしでも通る", async () => {
+    const api = startLocal();
+    await api.ready;
+    const rpc = post("/rpc/site/check", { Host: "localhost:4310" });
+    const res = await api.request(rpc.path, rpc.init);
+    expect(res.status).toBe(403);
+    expect((await rpcErrorOf(res)).data.reason).toBe("LOCAL_ONLY");
+    for (const path of ["/healthz", "/comments"]) {
+      expect([path, (await api.request(path, { headers: { Host: "localhost:4310" } })).status]).toEqual([path, 200]);
+    }
+  });
+
+  test("CORS は、その PC のオリジンにだけ、資格情報なしで許す（site.check も）", async () => {
+    const api = startLocal();
+    await api.ready;
+    for (const path of ["/rpc/site/check", "/rpc/thread/list"]) {
+      const pre = await api.request(path, {
+        method: "OPTIONS",
+        headers: { Host: "localhost:4310", Origin: "http://localhost:5173", "Access-Control-Request-Method": "POST" },
+      });
+      expect([path, pre.status]).toEqual([path, 204]);
+      expect(pre.headers.get("Access-Control-Allow-Origin")).toBe("http://localhost:5173");
+      expect(pre.headers.get("Vary")).toBe("Origin");
+      expect(pre.headers.has("Access-Control-Allow-Credentials")).toBe(false);
+    }
+    const ownOrigin = await api.request("/rpc/site/check", { method: "POST", headers: fromAdmin });
+    expect(ownOrigin.headers.has("Access-Control-Allow-Origin")).toBe(false);
+  });
+
+  test("管理画面の HTML は、ローカルでも iframe の中で開けない", async () => {
+    const api = startLocal({ setUp: false });
+    const res = await api.request("/setup", { headers: { Host: "localhost:4310" } });
+    expect(res.headers.get("Content-Security-Policy")).toBe("frame-ancestors 'none'");
+    expect(res.headers.get("X-Frame-Options")).toBe("DENY");
+  });
+});
+
+describe("動き方の食い違い（ADR-024）", () => {
+  const setUpAs = (config: Pick<Config, "mode" | "dataDir">, mode: "shared" | "local") => {
+    const db = openDatabase(databasePath(config));
+    applyMigrations(db, repoMigrationsFolder);
+    db.insert(t.project).values({ id: 1, name: "p", mode }).run();
+    return db;
+  };
+
+  test("はじめた動き方と WILD_THREAD_MODE が違えば、理由を付けて止める", () => {
+    const dataDir = tempDataDir();
+    const db = setUpAs({ mode: "local", dataDir }, "shared");
+    expect(() => assertProjectMode(db, "local")).toThrow("this data was set up as shared");
+    expect(() => assertProjectMode(db, "shared")).not.toThrow();
+    db.update(t.project).set({ mode: "local" }).where(eq(t.project.id, 1)).run();
+    expect(() => assertProjectMode(db, "local")).not.toThrow();
+    db.$client.close();
+  });
+
+  test("サーバーは起動せず、server.start_failed を出して終わる", async () => {
+    const dataDir = tempDataDir();
+    setUpAs({ mode: "local", dataDir }, "shared").$client.close();
+    const proc = Bun.spawn(["bun", join(import.meta.dir, "index.ts")], {
+      env: { ...process.env, WILD_THREAD_MODE: "local", DATA_DIR: dataDir, PORT: "45931", LOG_LEVEL: "info" },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const code = await proc.exited;
+    const out = await new Response(proc.stdout).text();
+    expect(code).toBe(1);
+    expect(out).toContain('"event":"server.start_failed"');
+    expect(out).toContain("WILD_THREAD_MODE is local");
+  });
+});

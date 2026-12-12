@@ -1,5 +1,6 @@
 // The permission matrix of docs/02-01_system-design-doc.md, section 7: every procedure, every role.
 import { describe, expect, test } from "bun:test";
+import { and, eq, isNull } from "drizzle-orm";
 import {
   type ApiClient,
   demo,
@@ -9,12 +10,19 @@ import {
   useApiTestResources,
   webp,
 } from "../api-test-support";
+import { issueLoginCode } from "../auth/login-codes";
+import * as t from "../db/schema";
 import type { Router } from "./router";
 
 const { start } = useApiTestResources();
 
 type Api = ReturnType<typeof start>;
-type Call = (client: ApiClient, api: Api) => Promise<unknown>;
+type Call = (client: ApiClient, api: Api, person: Person | null) => Promise<unknown>;
+/**
+ * `allowed` lists who gets through; the rest get NOT_SIGNED_IN or ROLE_REQUIRED. `everyoneGets` is a reason every
+ * caller gets whoever they are; `fresh` starts the server with no accounts.
+ */
+type Row = { call: Call; allowed: Who[]; everyoneGets?: string; fresh?: true };
 type Who = "owner" | "member" | "guest" | "anonymous";
 
 const personOf: Record<Who, Person | null> = { owner: "kato", member: "sato", guest: "tanaka", anonymous: null };
@@ -32,10 +40,62 @@ const anchor = {
 const emptyImport = () =>
   new File([JSON.stringify({ format: "wild-thread/v1", threads: [] })], "import.json", { type: "application/json" });
 
+const memberInvite = (api: Api) => {
+  const row = api.db
+    .select({ token: t.inviteLink.token })
+    .from(t.inviteLink)
+    .where(and(eq(t.inviteLink.role, "member"), isNull(t.inviteLink.revokedAt)))
+    .get();
+  if (!row) throw new Error("the demo data has no member invite");
+  return row.token;
+};
+
 /** One valid call per procedure. The mapped type makes a procedure missing here a type error. */
-const calls: { [N in keyof Router]: { [P in keyof Router[N]]: { call: Call; allowed: Who[] } } } = {
+const calls: { [N in keyof Router]: { [P in keyof Router[N]]: Row } } = {
   site: {
     check: { call: (c) => c.site.check(), allowed: everyone },
+  },
+  // The sign-up procedures do not look at who calls: "—" in the matrix.
+  auth: {
+    lookupInvite: { call: (c, api) => c.auth.lookupInvite({ token: memberInvite(api) }), allowed: everyone },
+    // From the admin's origin, as the screens call them.
+    join: {
+      call: (_c, api, person) =>
+        api.client(person, { Origin: api.config.publicOrigin }).auth.join({
+          token: memberInvite(api),
+          name: "新しい人",
+          email: `join-${crypto.randomUUID()}@example.com`,
+          password: "long-enough",
+        }),
+      allowed: everyone,
+    },
+    setup: {
+      call: (_c, api, person) =>
+        api
+          .client(person, { Origin: api.config.publicOrigin })
+          .auth.setup({ projectName: "新しい", name: "加藤", email: "owner@example.com", password: "long-enough" }),
+      allowed: everyone,
+      fresh: true,
+    },
+    me: { call: (c) => c.auth.me(), allowed: signedIn },
+    // Cookie sessions only: a signed-in person calls from the admin here; bearer callers are refused further down.
+    createLoginCode: {
+      call: async (c, api, person) =>
+        (person ? await api.cookieClient(person) : c).auth.createLoginCode({
+          returnTo: "http://localhost:4320/pricing",
+        }),
+      allowed: signedIn,
+    },
+    exchangeCode: {
+      call: (c, api) =>
+        c.auth.exchangeCode({ code: issueLoginCode(api.db, api.idOf("sato"), "http://localhost:4320", new Date()) }),
+      allowed: everyone,
+    },
+    setupLocal: {
+      call: (c) => c.auth.setupLocal({ projectName: "p", name: "n" }),
+      allowed: [],
+      everyoneGets: "LOCAL_MODE",
+    },
   },
   project: {
     get: { call: (c) => c.project.get(), allowed: ["owner"] },
@@ -105,20 +165,26 @@ const calls: { [N in keyof Router]: { [P in keyof Router[N]]: { call: Call; allo
 
 describe("権限マトリクス（02-01 の7章）", () => {
   for (const [namespace, procedures] of Object.entries(calls)) {
-    for (const [name, { call, allowed }] of Object.entries(
-      procedures as Record<string, { call: Call; allowed: Who[] }>,
-    )) {
+    for (const [name, { call, allowed, everyoneGets, fresh }] of Object.entries(procedures as Record<string, Row>)) {
       for (const who of everyone) {
-        const expected = allowed.includes(who) ? "通る" : who === "anonymous" ? "NOT_SIGNED_IN" : "ROLE_REQUIRED";
+        const expected =
+          everyoneGets ?? (allowed.includes(who) ? "通る" : who === "anonymous" ? "NOT_SIGNED_IN" : "ROLE_REQUIRED");
         test(`${namespace}.${name}：${who} は ${expected}`, async () => {
-          const api = start();
-          const run = call(api.client(personOf[who]), api);
+          const api = start(fresh ? { seeded: false } : {});
+          const person = fresh ? null : personOf[who];
+          const run = call(api.client(person), api, person);
           if (expected === "通る") await run;
           else expect(await reasonOf(run)).toBe(expected);
         });
       }
     }
   }
+
+  test("auth.createLoginCode は cookie のセッションだけ。bearer のトークンでは NOT_SIGNED_IN", async () => {
+    const api = start();
+    const call = api.client("kato").auth.createLoginCode({ returnTo: "http://localhost:4320/pricing" });
+    expect(await reasonOf(call)).toBe("NOT_SIGNED_IN");
+  });
 
   test("権限のない呼び出しは、入力の検証より先に弾く", async () => {
     const api = start();

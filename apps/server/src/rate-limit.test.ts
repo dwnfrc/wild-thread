@@ -13,6 +13,15 @@ describe("RateLimiter", () => {
     expect(limiter.take("a", 60_011)).toBe(true);
   });
 
+  test("次に数えられるまでの時間", () => {
+    const limiter = new RateLimiter(2, 60_000);
+    expect(limiter.waitMs("a", 0)).toBe(0);
+    limiter.take("a", 1000);
+    limiter.take("a", 5000);
+    expect(limiter.waitMs("a", 10_000)).toBe(51_000);
+    expect(limiter.waitMs("a", 61_000)).toBe(0);
+  });
+
   test("断った要求は数えない", () => {
     const limiter = new RateLimiter(1, 1000);
     limiter.take("a", 0);

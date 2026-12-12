@@ -177,13 +177,14 @@ wild-thread/
 | `PORT` | Elysia が待ち受けるポート | 配布イメージは `4310`。開発は `4311` |
 | `DATA_DIR` | サーバーのデータの置き場（中身は ADR-023） | `./data`（イメージでは `/data`） |
 | `BETTER_AUTH_SECRET` | セッションの署名の鍵。空なら初回起動で作り、`DATA_DIR/secret` に保存する | 空 |
-| `EXTENSION_IDS` | ログインのコードを渡してよい拡張機能の ID（カンマ区切り） | 配布している拡張機能の ID |
+| `EXTENSION_IDS` | ログインのコードを渡してよい拡張機能の ID（カンマ区切り）。ローカルでは、要求を受け付ける拡張機能（ADR-024） | 配布している拡張機能の ID（`apps/server/src/config.ts` の `distributedExtensionIds`） |
+| `TRUSTED_PROXIES` | 送り元のアドレスを `X-Forwarded-For` から読んでよいリバースプロキシのアドレス（IP か CIDR、カンマ区切り）。ログインなどの IP ごとのレート制限に使う（`02-01_system-design-doc.md` の7章） | 空（`X-Forwarded-For` を読まない） |
 | `WILD_THREAD_MODE` | サーバーの動き方。`shared`（共有）か `local`（ローカル。ADR-024） | `shared` |
 | `LOG_LEVEL` | `debug`、`info`、`warn`、`error` | `info` |
 | `SEED_PASSWORD` | デモデータのユーザーのパスワード。開発だけで使う | `wild-thread-demo` |
 | `PUBLIC_PORT`、`HOST_SITE_PORT` | 開発で開くポート（管理画面と API、架空の対象ページ）。コンテナの中も同じ番号で待ち受ける。ほかと重なるときに変え、`PUBLIC_URL` も合わせる | `4310`、`4320` |
 
-`WILD_THREAD_MODE`、`LOG_LEVEL` に表にない値を、`PORT`、`HOST_SITE_PORT` に 1〜65535 の整数でない値を、`PUBLIC_URL` に http(s) でない値や、パス、クエリ、ハッシュ、ユーザー名かパスワードを含む URL を渡すと、サーバーとシードは起動せずに理由をログに出す。空のときは既定値を使う。
+`WILD_THREAD_MODE`、`LOG_LEVEL` に表にない値を、`PORT`、`HOST_SITE_PORT` に 1〜65535 の整数でない値を、`PUBLIC_URL` に http(s) でない値や、パス、クエリ、ハッシュ、ユーザー名かパスワードを含む URL を、`EXTENSION_IDS` に拡張機能の ID の形（a〜p の32文字）でないものを、`TRUSTED_PROXIES` に IP アドレスか CIDR でないものを渡すと、サーバーとシードは起動せずに理由をログに出す。空のときは既定値を使う。
 
 ---
 

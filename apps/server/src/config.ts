@@ -1,4 +1,5 @@
 // Environment variables: names and defaults are defined in docs/03_dev-setup.md (環境変数).
+import { isIP } from "node:net";
 import { join, resolve } from "node:path";
 
 export type Mode = "shared" | "local";
@@ -13,6 +14,12 @@ export type Config = {
   port: number;
   /** Origin of PUBLIC_URL: the server as browsers see it. Invite links and the admin's own origin derive from it. */
   publicOrigin: string;
+  /** BETTER_AUTH_SECRET; null when unset or empty, in which case the shared mode keeps one in DATA_DIR/secret. */
+  authSecret: string | null;
+  /** EXTENSION_IDS: extensions that may receive login codes and, in the local mode, call the server. */
+  extensionIds: string[];
+  /** TRUSTED_PROXIES: addresses (IP or CIDR) whose X-Forwarded-For names the client. */
+  trustedProxies: string[];
 };
 
 const modes: readonly Mode[] = ["shared", "local"];
@@ -53,6 +60,43 @@ export function parsePublicUrl(value: string | undefined, fallback: string): str
   return url.origin;
 }
 
+/**
+ * IDs of the extension this project distributes (docs/04_deployment-procedure.md, section 3). The manifest's key
+ * fixes the ID; Step 11 of docs/claude-code-prompts.md creates the key and puts its ID here.
+ */
+export const distributedExtensionIds: readonly string[] = [];
+
+const listOf = (value: string) =>
+  value
+    .split(",")
+    .map((item) => item.trim())
+    .filter((item) => item !== "");
+
+/** An unset or empty variable gives the distributed IDs. A Chrome extension ID is 32 letters from a to p. */
+export function parseExtensionIds(value: string | undefined): string[] {
+  if (value === undefined || value.trim() === "") return [...distributedExtensionIds];
+  const ids = listOf(value);
+  const bad = ids.filter((id) => !/^[a-p]{32}$/.test(id));
+  if (bad.length > 0)
+    throw new Error(`EXTENSION_IDS must list extension IDs (32 letters a-p); got "${bad.join(", ")}"`);
+  return ids;
+}
+
+/** Each entry is an IPv4 or IPv6 address, optionally with a prefix length (CIDR). Unset or empty trusts no proxy. */
+export function parseTrustedProxies(value: string | undefined): string[] {
+  if (value === undefined) return [];
+  const entries = listOf(value);
+  const bad = entries.filter((entry) => {
+    const [address = "", prefix, ...extra] = entry.split("/");
+    const family = isIP(address);
+    if (family === 0 || extra.length > 0) return true;
+    if (prefix === undefined) return false;
+    return !/^\d+$/.test(prefix) || Number(prefix) > (family === 4 ? 32 : 128);
+  });
+  if (bad.length > 0) throw new Error(`TRUSTED_PROXIES must list IP addresses or CIDR ranges; got "${bad.join(", ")}"`);
+  return entries;
+}
+
 /** Throws when a variable has a value outside the documented set, so that a typo stops the server instead of switching modes. */
 export function loadConfig(env: Env = process.env): Config {
   return {
@@ -61,6 +105,9 @@ export function loadConfig(env: Env = process.env): Config {
     logLevel: pick("LOG_LEVEL", env.LOG_LEVEL, logLevels, "info"),
     port: parsePort("PORT", env.PORT, 4310),
     publicOrigin: parsePublicUrl(env.PUBLIC_URL, "http://localhost:4310"),
+    authSecret: env.BETTER_AUTH_SECRET || null,
+    extensionIds: parseExtensionIds(env.EXTENSION_IDS),
+    trustedProxies: parseTrustedProxies(env.TRUSTED_PROXIES),
   };
 }
 

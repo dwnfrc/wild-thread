@@ -128,7 +128,7 @@
 - Better Auth のメールとパスワードを使う。管理画面は cookie のセッション、ページ上の画面と拡張機能は bearer プラグインのトークン。
 - 別のオリジンへのログインは、サーバーのログイン画面に移ってログインし、使い捨てのコードを付けて元のページに戻し、コードをトークンに引き換える（2章の通信フロー）。コードとトークンの期限は7章。
 - トークンの置き場所は、ページ上の画面が対象のページの `localStorage`、拡張機能が `chrome.storage.local`。
-- 公開のサインアップの URL（`/api/auth/sign-up/*`）は Elysia でつながず、アカウントは「参加」と「はじめる」の手続きの中から Better Auth のサーバー側の API で作る。ロールは Better Auth の追加の項目（利用者からは入力させない）にし、その手続きの中で書き込む。
+- Better Auth の口（`/api/auth/*`）のうち、Elysia でつなぐのはログインとログアウト（5章）だけにする。公開のサインアップの URL（`/api/auth/sign-up/*`）や、名前を変える `update-user` などはつながない（契約の検証を通らずにアカウントを作ったり名前を変えたりできるため）。アカウントは「参加」と「はじめる」の手続きの中から Better Auth のサーバー側の API で作る。ロールは Better Auth の追加の項目（利用者からは入力させない）にし、その手続きの中で書き込む。
 - ユーザーの削除は、`removed_at` を入れる論理削除にする。
 - ここまでは共有の決まり。ローカルはログインがない（ADR-024）。
 
@@ -493,11 +493,11 @@ type User = { id: string; name: string; email: string; role: Role };
 | `auth.me` | なし | `{ user: User }` | |
 | `auth.createLoginCode` | `{ returnTo: string(url) }` | `{ redirectTo: string }` | 管理画面から cookie のセッションで呼ぶ。`returnTo` のオリジンがサイトの URL に当てはまるか、許可した拡張機能の `chromiumapp.org` のときだけ、使い捨てのコードを発行し、`returnTo` のハッシュに `wild-thread-code=<コード>` を足して返す。当てはまらなければ `ORIGIN_NOT_ALLOWED`。`*` で当てはまるときにいつ呼ぶかは、画面の側の決まり（ADR-020） |
 | `auth.exchangeCode` | `{ code: string }` | `{ token: string, expiresAt: string, user: User }` | コードを bearer のトークンに引き換える。期限切れか使用済みなら `CODE_EXPIRED` |
-| `auth.setupLocal` | `{ projectName?: string(1..80), name: string(1..40) }` | `{ user: User }` | ローカルで、アカウントが1つもないときだけ（あれば `ALREADY_SET_UP`）。オーナーを作る。`project.json` がなければ `projectName` が要り、`project.json` を書く。あれば `projectName` は使わない（ADR-024、ADR-025） |
+| `auth.setupLocal` | `{ projectName?: string(1..80), name: string(1..40) }` | `{ user: User }` | ローカルで、アカウントが1つもないときだけ（あれば `ALREADY_SET_UP`）。オーナーを作る。`project.json` がなければ `projectName` が要り（ないときは `VALIDATION`）、`project.json` を書く。あれば `projectName` は使わない（ADR-024、ADR-025） |
 
-ローカルでは、`auth.lookupInvite`、`join`、`setup`、`createLoginCode`、`exchangeCode` は `LOCAL_MODE`（今の動き方では使えない手続き）を返す。共有では `auth.setupLocal` が `LOCAL_MODE` を返す。
+ローカルでは、`auth.lookupInvite`、`join`、`setup`、`createLoginCode`、`exchangeCode` は `LOCAL_MODE`（今の動き方では使えない手続き）を返す（はじめる前は、ほかの手続きと同じく `NOT_SET_UP` が先）。共有では `auth.setupLocal` が `LOCAL_MODE` を返す。
 
-ログインとログアウトは Better Auth の `POST /api/auth/sign-in/email`、`POST /api/auth/sign-out` を管理画面から使う。ページ上の画面と拡張機能にはログアウトの操作がない（設計仕様書）ので、トークンは期限で切れる。公開のサインアップ（`/api/auth/sign-up/*`）はサーバーにつながない。削除されたユーザーのログインは、Better Auth の `hooks.before` で `ACCOUNT_REMOVED` にする。
+ログインとログアウトは Better Auth の `POST /api/auth/sign-in/email`、`POST /api/auth/sign-out` を管理画面から使う。ページ上の画面と拡張機能にはログアウトの操作がない（設計仕様書）ので、トークンは期限で切れる。`/api/auth/*` のうち、つなぐのはこの2つだけで、ほかの口（公開のサインアップ `/api/auth/sign-up/*`、`update-user`、`get-session` など）は 404 を返す。この2つも、`Origin` がサーバー自身のときだけ受け付け、ほか（`Origin` のないものを含む）には `ORIGIN_NOT_ALLOWED` を API のエラーの形で返す（ほかのサイトのフォームでログインやログアウトをさせないため）。削除されたユーザーのログインは、Better Auth の `hooks.before` で `ACCOUNT_REMOVED` にする。
 
 ### project（オーナー）
 
@@ -763,6 +763,7 @@ export const loginCode = sqliteTable("login_code", {
 - 削除したユーザー（`removed_at` あり）はログインできない。`session` も消す
 - ローカルのオーナーは、`email` を `owner@local.invalid` にし、`account` の行を作らない（パスワードがない）
 - `login_code` は、使ったものと期限の切れたものを、サーバーの起動時と1時間ごとに消す
+- `login_code.return_origin` は、コードを渡した先のオリジンの記録（拡張機能は `https://<ID>.chromiumapp.org`）。引き換えでは照合しない（`Origin` を付けない道具からも引き換えられるので、照合しても漏れたコードを止められない。止めるのは60秒の期限と1回だけの決まり）
 - `thread.delete` では、スクリーンショットのファイルも消す
 - デモデータは `design-spec.md` 8章。`make db-seed` で入れる。開発では、これに加えて架空の対象ページ（`fixtures/host-site`）の URL をサイトの URL に入れる
 - ローカルでは、`thread` と `comment` は `.wild-thread/` のファイルから作る写しになり、`user_id`、`created_by`、`resolved_by` は空で、名前だけを持つ（ADR-025）
@@ -875,9 +876,10 @@ AI エージェントが返信するときは、`threads/<スレッドの ID>/co
   - ローカルでは、上の決まりの代わりに、その PC のオリジンと拡張機能にだけ許す（ADR-024）。
 - **埋め込みの禁止**：管理画面の HTML には `Content-Security-Policy: frame-ancestors 'none'` と `X-Frame-Options: DENY` を付け、ほかのサイトの iframe の中で開けないようにする（ログインのないローカルで、外のサイトに埋め込まれて操作させられるのを防ぐ。共有も同じ）。
 - **`/rpc` は POST だけ**：oRPC の手続きは POST だけで受ける（GET で状態が変わる口を作らない）。
-- **CSRF**：cookie のセッションは管理画面（同じオリジン）だけ。cookie は `SameSite=Lax; HttpOnly; Secure`（localhost は Secure なし）。cookie で認証した要求は、`Origin` がサーバー自身であることを確かめる。bearer で認証した要求は cookie を見ない。
+- **CSRF**：cookie のセッションは管理画面（同じオリジン）だけ。cookie は `SameSite=Lax; HttpOnly` で、`PUBLIC_URL` が https のときは `Secure` も付ける（http の localhost では付かない）。名前は `wild-thread.session_token`（`Secure` のときは `__Secure-wild-thread.session_token`。localhost の cookie はポートをまたいで共有されるので、手元で動くほかの Better Auth のアプリとぶつからない名前にする）。cookie で認証した要求は、`Origin` がサーバー自身であることを確かめ、違えば `ORIGIN_NOT_ALLOWED` を返す。`Origin` のない要求は GET と HEAD だけを通す（管理画面の `<img>` でのスクリーンショットの取得は `Origin` を付けない）。`Authorization` のある要求は、それだけで判断して cookie を見ない。`auth.createLoginCode` は cookie のセッションだけを受け、bearer のトークンには `NOT_SIGNED_IN` を返す（ページに置いたトークンから、ほかのオリジンへのコードを作らせないため）。新しいセッションの cookie を返す `auth.join` と `auth.setup` は、`Origin` がサーバー自身のときだけ受け付け、ほか（`Origin` のないものを含む）には `ORIGIN_NOT_ALLOWED` を返す（ほかのサイトのフォームの送信で、攻撃者の知っているアカウントにログインさせないため）。
 - **コードとトークン**：ログインのコードは60秒で切れ、1回しか使えず、保存するのはハッシュだけ。渡す相手の決まりは ADR-020。トークン（Better Auth のセッション）は7日で切れ、使っていれば1日ごとに延びる（Better Auth の既定）。
-- **レート制限**：ログインは Better Auth の組み込みの制限（IP ごとに1分10回）。`auth.join`、`auth.setup`、`auth.exchangeCode`、`auth.lookupInvite` は oRPC のミドルウェアで同じ制限をかける（メモリの上で数える。1プロセスなので足りる）。`thread.create` と `reply` は、2つを合わせて1ユーザー1分に60回まで。
+- **レート制限**：ログインは Better Auth の組み込みの制限（IP ごとに1分10回）。`auth.join`、`auth.setup`、`auth.exchangeCode`、`auth.lookupInvite` は oRPC のミドルウェアで同じ制限を、手続きごとにかける（メモリの上で数える。1プロセスなので足りる）。`thread.create` と `reply` は、2つを合わせて1ユーザー1分に60回まで。
+  - IP は接続の相手のアドレスにする。相手が `TRUSTED_PROXIES`（`03_dev-setup.md` の環境変数）のどれかなら、`X-Forwarded-For` を右から見て、最初の `TRUSTED_PROXIES` でないアドレスにする（誰でも付けられる見出しなので、信頼するプロキシが付けた分だけを読む）。IPv6 は /64 ごとに数える（Better Auth と同じ）。サーバーは決めたアドレスを Better Auth に渡し、要求に付いてきた同じ名前の見出しは捨てる。
 - **ローカルのファイル**：`.wild-thread/` のファイルには、名前、コメント、スクリーンショット、ページのパス、ページの文の抜き出し（選んだテキストと前後）が入り、リポジトリに入る。リポジトリを読める人は全員読める（公開のリポジトリなら誰でも）。スレッドを削除しても git の履歴には残る。開発中の画面のスクリーンショットには、テスト用のデータやキーが写ることがある。書き込める人は、どの名前でもファイルを足せる（ADR-025）。ローカルでは `thread.uploadScreenshot` の「書いた人」の確かめをしない（名前しか持たないため）。
 - **「ページで開く」の URL**：管理画面は、`new URL(ページのパス, 開く環境)` のオリジンが開く環境と同じときだけ開く（`@evil.example/` のようなパスで別のサイトを開かないため）。
 - **個人情報**：保存するのは名前、メールアドレス、パスワードのハッシュ（Better Auth の scrypt）、IP アドレスと User-Agent（セッション）だけ。スクリーンショットには対象のページの内容が写るので、プロジェクトのユーザーにだけ配る。
@@ -963,7 +965,7 @@ MVP は手元の Docker で動かすので、外部のサービスは使わな�
 
 | 項目 | 仕組み |
 |------|--------|
-| ログ | 標準出力に JSON 1行。`/rpc` と `/screenshots` の要求ごとに `event: "request"` の行を出し、項目は `time`、`level`、`requestId`、`procedure`（手続き名かパス）、`userId`、`status`（HTTP）、`code`、`reason`、`durationMs`（エラーでないときの `code` と `reason` は `null`）。5xx は ERROR でスタックトレースつき、`RATE_LIMITED`、`ORIGIN_NOT_ALLOWED`、`LOCAL_ONLY`、`CODE_EXPIRED` は WARN、ほかは INFO。許していないオリジンからの要求は `event: "cors.rejected"` の WARN。手続きの入出力の中身は `event: "procedure.io"` の DEBUG にだけ出し、`password`、`token`、`code`、`redirectTo` の値と、URL の中の招待リンクのトークンは伏せ、ファイルは名前と大きさにする。パスワード、トークン、コードは出さない。出す量は `LOG_LEVEL`（`03_dev-setup.md` の環境変数） |
+| ログ | 標準出力に JSON 1行。`/rpc`、`/screenshots`、`/api/auth` の要求ごとに `event: "request"` の行を出し（ローカルで、その PC からでないとして断った要求は、どのパスでも出す）、項目は `time`、`level`、`requestId`、`procedure`（手続き名かパス）、`userId`、`status`（HTTP）、`code`、`reason`、`durationMs`（エラーでないときの `code` と `reason` は `null`。`/api/auth` の行は、`userId` が `null` で、`reason` はレート制限の `RATE_LIMITED` と `ACCOUNT_REMOVED` のときだけ入る。ほかのログインの失敗は Better Auth の `event: "auth.log"` の WARN に出る）。5xx は ERROR でスタックトレースつき、`RATE_LIMITED`、`ORIGIN_NOT_ALLOWED`、`LOCAL_ONLY`、`CODE_EXPIRED` は WARN、ほかは INFO。許していないオリジンからの要求は `event: "cors.rejected"` の WARN。手続きの入出力の中身は `event: "procedure.io"` の DEBUG にだけ出し、`password`、`token`、`code`、`redirectTo` の値と、URL の中の招待リンクのトークンは伏せ、ファイルは名前と大きさにする。パスワード、トークン、コードは出さない。出す量は `LOG_LEVEL`（`03_dev-setup.md` の環境変数） |
 | ローカルの同期 | 取り込んだファイルの数を INFO、形の合わないファイルをパスと理由つきで WARN に出す |
 | 位置の復元の結果 | `thread.reportAnchors` のたびに、ページごとに1行、`event: "anchors.reported"`、`pagePath`、`found`、`lost` の数を INFO で出す（報告されたスレッドがどれもなければ出さない） |
 | ヘルスチェック | `GET /healthz`。DB の表を1つ読み（`select 1 from project limit 1`）、`{ "ok": true }` を返す。DB に問い合わせられないときは 503 と `{ "ok": false }` を返し、ERROR のログを出す。Docker の `HEALTHCHECK` に使い、コンテナの中から `http://localhost:4310/healthz` を呼ぶ（ローカルの `Host` の確認を通すため） |

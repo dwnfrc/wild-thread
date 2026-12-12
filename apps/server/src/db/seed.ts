@@ -2,7 +2,8 @@
 // demo data. With --if-missing (used by `make setup`), a database that has a project is left alone, so that rerunning
 // the setup to reinstall dependencies keeps the data.
 import { randomBytes } from "node:crypto";
-import { generateRandomString, hashPassword } from "better-auth/crypto";
+import { hashPassword } from "better-auth/crypto";
+import { localOwnerEmail, newUserId } from "../auth/users";
 import { databasePath, loadConfig, type Mode, parsePort } from "../config";
 import { createLogger } from "../log";
 import { applyMigrations, type Db, openDatabase, repoMigrationsFolder } from "./client";
@@ -18,9 +19,6 @@ import {
   demoUsers,
 } from "./demo-data";
 import * as t from "./schema";
-
-/** The local owner has no password and this address (docs/02-01_system-design-doc.md, section 6). */
-export const localOwnerEmail = "owner@local.invalid";
 
 export type SeedOptions = {
   mode: Mode;
@@ -47,8 +45,6 @@ export function resetDatabase(db: Db): void {
   }
 }
 
-// Same shape as the IDs Better Auth generates (ADR-022 keeps the library's IDs).
-const betterAuthId = () => generateRandomString(32, "a-z", "A-Z", "0-9");
 const at = (iso: string) => new Date(iso);
 
 type DemoUserRow = {
@@ -66,7 +62,7 @@ async function demoUserRows(options: SeedOptions): Promise<DemoUserRow[]> {
     people.map(async ([key, u]) => ({
       key,
       row: {
-        id: betterAuthId(),
+        id: newUserId(),
         name: u.name,
         email: shared ? u.email : localOwnerEmail,
         role: u.role,
@@ -130,7 +126,7 @@ function insertDemoData(db: Db, options: SeedOptions, users: DemoUserRow[]): voi
       if (u.passwordHash === null) continue;
       tx.insert(t.account)
         .values({
-          id: betterAuthId(),
+          id: newUserId(),
           userId: u.row.id,
           accountId: u.row.id,
           providerId: "credential",

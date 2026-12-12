@@ -125,7 +125,7 @@ packages/contract の契約と、apps/server の oRPC の手続きを実装し�
 
 ## Step 4: 認証、別のオリジンからのログイン、ローカルの動き方
 
-Status:
+Status: done 2026-12-12
 
 ```
 docs/02-01_system-design-doc.md の ADR-005、ADR-020、ADR-024、5章の auth、7章に従って、Better Auth で認証を入れ、ローカルの動き方を作ってください。
@@ -360,7 +360,8 @@ Chrome 拡張を作ってください。CLAUDE.md の「画面のステップ」
 
 やること:
 1. manifest（storage、identity、host_permissions の <all_urls>、key で ID を固定。鍵の作り方は docs/04_deployment-procedure.md の3章。
-   秘密鍵はリポジトリに入れない）
+   秘密鍵はリポジトリに入れない）。決まった ID を、サーバーの EXTENSION_IDS の既定値（apps/server/src/config.ts の distributedExtensionIds。
+   Step 4 では ID が決まっておらず空）に入れる
 2. popup: サーバーの URL、保存、確認中、接続中（プロジェクト名）、つながらない、読み上げで状態を伝える
 3. background: site.check の結果（動き方とサイトの URL）を覚える、はじめる前のサーバーでは popup に「接続中」だけを出す、API の中継、chrome.identity.launchWebAuthFlow でのログインとトークンの置き場所、captureVisibleTab
 4. content script: サイトの URL の手元での照合（ローカルのサーバーなら、その PC のオリジンのページ。どちらもサーバー自身のページは除く）、wild-thread-root があれば描かない、packages/overlay を描く
@@ -380,7 +381,10 @@ Status:
 docs/04_deployment-procedure.md（1〜3章）と docs/02-01_system-design-doc.md の ADR-019 に従って、配布物と CI を作ってください。
 
 やること:
-1. 配布用の Dockerfile の仕上げ（管理画面、overlay.js、フォントを含める。backup のスクリプトを bun run backup で呼べる）
+1. 配布用の Dockerfile の仕上げ（管理画面、overlay.js、フォントを含める。backup のスクリプトを bun run backup で呼べる）。
+   サーバーは管理画面のビルド結果を、apps/server/src/index.ts の adminDir（サーバーの入口から ../../admin/dist）から配るので、
+   イメージの中でもその相対の位置に置く。今の入口 /app/dist/server.js のままでは /admin/dist（/app の外）になるので、
+   入口を /app/server/dist/server.js、マイグレーションを /app/server/drizzle、管理画面を /app/admin/dist に置くなど、/app の中に収める
 2. packages/overlay の npm パッケージの形（名前 wild-thread、ESM、型、repository.url）。リポジトリの中のほかのパッケージは private
 3. release/version（Step 3 で、site.check が返す版のために 0.1.0 で作ってある。サーバーは bun build で値を埋め込む）、CHANGELOG.md
 4. .github/workflows/ci.yml（make lint → make test → make build → make e2e）
