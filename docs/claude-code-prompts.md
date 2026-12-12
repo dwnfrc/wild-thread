@@ -92,7 +92,7 @@ docs/02-01_system-design-doc.md の6章のスキーマを、そのまま apps/se
 
 ## Step 3: 契約と API
 
-Status:
+Status: done 2026-12-12
 
 ```
 docs/02-01_system-design-doc.md の5章（API設計）、7章（認可、CORS、レート制限）、8章（エラー）に従って、
@@ -382,7 +382,7 @@ docs/04_deployment-procedure.md（1〜3章）と docs/02-01_system-design-doc.md
 やること:
 1. 配布用の Dockerfile の仕上げ（管理画面、overlay.js、フォントを含める。backup のスクリプトを bun run backup で呼べる）
 2. packages/overlay の npm パッケージの形（名前 wild-thread、ESM、型、repository.url）。リポジトリの中のほかのパッケージは private
-3. release/version、CHANGELOG.md
+3. release/version（Step 3 で、site.check が返す版のために 0.1.0 で作ってある。サーバーは bun build で値を埋め込む）、CHANGELOG.md
 4. .github/workflows/ci.yml（make lint → make test → make build → make e2e）
 5. .github/workflows/release.yml（make build、make image、make ext-zip、まだないものだけタグ、GHCR、npm の trusted publishing、GitHub Release、
    最後に latest。拡張機能の manifest の version を release/version に合わせる）

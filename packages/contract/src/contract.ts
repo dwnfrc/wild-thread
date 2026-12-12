@@ -1,0 +1,119 @@
+// oRPC contract of docs/02-01_system-design-doc.md, section 5. Within a major version, only add (ADR-019).
+import { oc } from "@orpc/contract";
+import { z } from "zod";
+import { apiErrors } from "./errors";
+import {
+  Anchor,
+  CommentBody,
+  EntityId,
+  ExportFile,
+  InviteRole,
+  Locale,
+  PagePath,
+  PageVersion,
+  ProjectName,
+  StatusFilter,
+  Thread,
+  Comment as ThreadComment,
+  ThreadSummary,
+  TimeZone,
+  User,
+} from "./schemas";
+
+export const screenshotMaxBytes = 2 * 1024 * 1024;
+export const importMaxBytes = 5 * 1024 * 1024;
+export const reportAnchorsMax = 100;
+
+const base = oc.errors(apiErrors);
+const Ok = z.object({ ok: z.literal(true) });
+const SiteUrl = z.object({ id: z.int().positive(), url: z.string() });
+const Invite = z.object({ role: InviteRole, url: z.string() });
+const ListFilter = { status: StatusFilter, pagePath: PagePath.optional() };
+
+export const contract = {
+  site: {
+    check: base.output(
+      z.object({
+        server: z.literal("wild-thread"),
+        version: z.string(),
+        mode: z.enum(["shared", "local"]),
+        projectName: z.string().nullable(),
+        needsSetup: z.boolean(),
+        siteUrls: z.array(z.string()),
+      }),
+    ),
+  },
+  project: {
+    get: base.output(
+      z.object({
+        name: z.string(),
+        urls: z.array(SiteUrl),
+        invites: z.array(Invite),
+        members: z.array(User),
+      }),
+    ),
+    rename: base.input(z.object({ name: ProjectName })).output(z.object({ name: z.string() })),
+    /** The URL's form is checked by the server (INVALID_URL), not by the schema, so the screen gets one reason. */
+    addUrl: base.input(z.object({ url: z.string().max(2048) })).output(SiteUrl),
+    removeUrl: base.input(z.object({ id: z.int().positive() })).output(Ok),
+    reissueInvite: base.input(z.object({ role: InviteRole })).output(Invite),
+    removeMember: base.input(z.object({ userId: z.string().min(1).max(200) })).output(Ok),
+  },
+  thread: {
+    listForPage: base.input(z.object({ pagePath: PagePath })).output(z.object({ threads: z.array(Thread) })),
+    list: base.input(z.object(ListFilter)).output(
+      z.object({
+        threads: z.array(ThreadSummary),
+        counts: z.object({ open: z.int().nonnegative(), resolved: z.int().nonnegative() }),
+        pages: z.array(PagePath),
+      }),
+    ),
+    get: base.input(z.object({ id: EntityId })).output(z.object({ thread: Thread })),
+    create: base
+      .input(
+        z.object({
+          pagePath: PagePath,
+          /** Origin of the page commented on. Not stored; the local mode adds it to the site URLs (ADR-024). */
+          pageOrigin: z.url({ protocol: /^https?$/ }).max(2048),
+          anchor: Anchor,
+          pageVersion: PageVersion,
+          body: CommentBody,
+        }),
+      )
+      .output(z.object({ thread: Thread })),
+    uploadScreenshot: base
+      .input(z.object({ threadId: EntityId, image: z.file().max(screenshotMaxBytes).mime("image/webp") }))
+      .output(Ok),
+    reply: base
+      .input(z.object({ threadId: EntityId, body: CommentBody }))
+      .output(z.object({ comment: ThreadComment, thread: ThreadSummary })),
+    resolve: base.input(z.object({ threadId: EntityId })).output(z.object({ thread: ThreadSummary })),
+    reopen: base.input(z.object({ threadId: EntityId })).output(z.object({ thread: ThreadSummary })),
+    delete: base.input(z.object({ threadId: EntityId })).output(Ok),
+    reportAnchors: base
+      .input(
+        z.object({
+          results: z.array(z.object({ threadId: EntityId, status: z.enum(["found", "lost"]) })).max(reportAnchorsMax),
+        }),
+      )
+      .output(Ok),
+  },
+  transfer: {
+    exportMarkdown: base
+      .input(
+        z.object({
+          ...ListFilter,
+          locale: Locale,
+          /** Time zone the comment times are written in, the one the owner's browser uses. */
+          timeZone: TimeZone,
+        }),
+      )
+      .output(z.object({ markdown: z.string() })),
+    exportJson: base.input(z.object(ListFilter)).output(z.object({ json: ExportFile })),
+    importJson: base
+      .input(z.object({ file: z.file().max(importMaxBytes) }))
+      .output(z.object({ added: z.int().nonnegative(), updated: z.int().nonnegative() })),
+  },
+};
+
+export type Contract = typeof contract;

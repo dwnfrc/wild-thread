@@ -183,7 +183,7 @@ wild-thread/
 | `SEED_PASSWORD` | デモデータのユーザーのパスワード。開発だけで使う | `wild-thread-demo` |
 | `PUBLIC_PORT`、`HOST_SITE_PORT` | 開発で開くポート（管理画面と API、架空の対象ページ）。コンテナの中も同じ番号で待ち受ける。ほかと重なるときに変え、`PUBLIC_URL` も合わせる | `4310`、`4320` |
 
-`WILD_THREAD_MODE`、`LOG_LEVEL` に表にない値を、`PORT`、`HOST_SITE_PORT` に 1〜65535 の整数でない値を渡すと、サーバーとシードは起動せずに理由をログに出す。空のときは既定値を使う。
+`WILD_THREAD_MODE`、`LOG_LEVEL` に表にない値を、`PORT`、`HOST_SITE_PORT` に 1〜65535 の整数でない値を、`PUBLIC_URL` に http(s) でない値や、パス、クエリ、ハッシュ、ユーザー名かパスワードを含む URL を渡すと、サーバーとシードは起動せずに理由をログに出す。空のときは既定値を使う。
 
 ---
 

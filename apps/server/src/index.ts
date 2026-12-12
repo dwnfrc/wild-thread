@@ -17,8 +17,10 @@ try {
   const applied = applyMigrations(db, migrationsFolder);
   log.info({ event: "db.migrated", applied, path });
 
+  // No sign-in method is wired into the server yet, so every request reaches the procedures as anonymous.
+  const authenticate = async () => null;
   // Listen on 0.0.0.0 because the container port is published; publishing to 127.0.0.1 is what keeps other machines out (ADR-024).
-  createApp({ db, log }).listen({ hostname: "0.0.0.0", port: config.port });
+  createApp({ db, log, config, authenticate }).listen({ hostname: "0.0.0.0", port: config.port });
   log.info({ event: "server.started", port: config.port, mode: config.mode });
 } catch (error) {
   // Exiting lets the container stop with the cause in its log (docs/05_operation-runbook.md, section 3).

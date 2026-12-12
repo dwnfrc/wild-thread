@@ -11,6 +11,8 @@ export default defineConfig({
     host: true,
     port: Number(process.env.PUBLIC_PORT ?? 4310),
     strictPort: true,
+    // CORS is the server's to decide (02-01, section 7). Vite's own handling would answer preflights itself, before the proxy.
+    cors: false,
     proxy: {
       "/rpc": server,
       "/api": server,

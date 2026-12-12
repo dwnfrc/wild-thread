@@ -297,7 +297,7 @@
 ### ADR-020: サイトの URL を信頼の元にする
 
 **決定:**
-- 共有では、サイトの URL（スキーム、ホスト、ポート。登録の決まりは `design-spec.md` 6.4）は、(1) ページ上の画面を描くか、(2) `/rpc` と `/screenshots` の CORS を許すか、(3) ログインのコードを渡すか、の3つを決める。照合は `URL` のオリジンで行い、`*` はホスト名の先頭のラベルの中だけに当てはめる。
+- 共有では、サイトの URL（スキーム、ホスト、ポート。登録の決まりは `design-spec.md` 6.4）は、(1) ページ上の画面を描くか、(2) `/rpc` と `/screenshots` の CORS を許すか、(3) ログインのコードを渡すか、の3つを決める。照合は `URL` のオリジンで行い、`*` はホスト名の先頭のラベルの中だけに当てはめる（当たる範囲は `design-spec.md` 6.4）。
 - `site.check` は未認証で、どのオリジンからも呼べ、サイトの URL の一覧を返す。照合はページ上の画面と拡張機能が手元で行う。
 - ログインのコードは、戻り先がサイトの URL に `*` なしで当てはまるときは、ログインしたらすぐに渡す。`*` で当てはまったときは、ログイン済みでもすぐには戻さず、戻り先を見せて押してもらってから渡す（`design-spec.md` 6.7）。管理画面の「ページで開く」も、開く環境が `*` で当てはまるときはコードを付けない（開く環境は、ページ上のメニューから開いたときの URL のクエリ `from` で外から決められるため）。
 
@@ -317,7 +317,7 @@
 
 ### ADR-022: ID の形
 
-**決定:** スレッドとコメントの ID は、サーバーが UUID v7（`Bun.randomUUIDv7()`）で作る。インポートでは、ファイルの ID をそのまま使う。プロジェクト、サイトの URL、招待リンクは整数の連番。Better Auth のテーブルは、ライブラリの既定の ID のまま。ログのリクエスト ID も UUID v7。
+**決定:** スレッドとコメントの ID は、サーバーが UUID v7（`Bun.randomUUIDv7()`）で作る。インポートでは、ファイルの ID をそのまま使う（大文字は小文字にそろえる）。プロジェクト、サイトの URL、招待リンクは整数の連番。Better Auth のテーブルは、ライブラリの既定の ID のまま。ログのリクエスト ID も UUID v7。
 
 **理由:** スレッドとコメントの ID は、エクスポートとインポートで環境をまたいで照らし合わせる鍵になる（設計仕様書 6.5）ので、ぶつからない UUID にする。v7 は時刻の順に並ぶので、主キーの挿入が散らばらない。
 
@@ -439,11 +439,12 @@ type AnchorStatus = "unchecked" | "found" | "lost";
 type Anchor = {
   version: 1;
   kind: "element" | "text";
-  selector: string;            // 要素の CSS セレクタ（ADR-010）
-  text: string;                // テキスト：選んだ文字列。要素：要素のテキストの冒頭（120文字まで）
+  selector: string;            // 要素の CSS セレクタ（ADR-010）。2000文字まで、制御文字を含まない
+  text: string;                // テキスト：選んだ文字列（1〜5000文字）。要素：要素のテキストの冒頭（120文字まで）
   prefix: string | null;       // テキストのとき、前の32文字
   suffix: string | null;       // テキストのとき、後ろの32文字
 };
+// 文字数は UTF-16 の単位で数える（String.prototype.slice と同じ）
 
 type Comment = {
   id: string;                  // UUID v7（ADR-022）
@@ -455,9 +456,9 @@ type Comment = {
 
 type Thread = {
   id: string;                  // UUID v7
-  pagePath: string;            // ADR-021。"/" で始まり "//" で始まらない
+  pagePath: string;            // ADR-021。"/" で始まり "//" で始まらない。2048文字まで、"\" と制御文字を含まない
   anchor: Anchor;
-  pageVersion: string | null;
+  pageVersion: string | null;  // 200文字まで
   status: ThreadStatus;
   anchorStatus: AnchorStatus;
   hasScreenshot: boolean;      // screenshot_path が空でないとき true
@@ -480,7 +481,7 @@ type User = { id: string; name: string; email: string; role: Role };
 
 | 手続き | 入力 | 出力 | 説明 |
 |--------|------|------|------|
-| `site.check` | なし | `{ server: "wild-thread", version: string, mode: "shared" \| "local", projectName: string \| null, needsSetup: boolean, siteUrls: string[] }` | 未認証で呼べる。共有ではどのオリジンからも呼べ（ADR-020）、ローカルでは ADR-024 の確認を通ったものだけ。ページ上の画面の起動、拡張機能の接続の確認、ログイン画面のプロジェクト名、コメント一覧の開く環境に使う。`needsSetup` はアカウントが1つもないとき `true`（このとき `projectName` は `null`。ただしローカルで `project.json` があるときは、その名前）。`version` はサーバーの版（ADR-019）。`mode` は動き方（ADR-024） |
+| `site.check` | なし | `{ server: "wild-thread", version: string, mode: "shared" \| "local", projectName: string \| null, needsSetup: boolean, siteUrls: string[] }` | 未認証で呼べる。共有ではどのオリジンからも呼べ（ADR-020）、ローカルでは ADR-024 の確認を通ったものだけ。ページ上の画面の起動、拡張機能の接続の確認、ログイン画面のプロジェクト名、コメント一覧の開く環境に使う。`needsSetup` はアカウントが1つもないとき `true`（このとき `projectName` は `null`。ただしローカルで `project.json` があるときは、その名前）。`version` はサーバーの版（`release/version` の値。ADR-019）。`mode` は動き方（ADR-024） |
 
 ### auth（Better Auth の上に置く手続き）
 
@@ -504,10 +505,12 @@ type User = { id: string; name: string; email: string; role: Role };
 |--------|------|------|
 | `project.get` | なし | `{ name: string, urls: { id: number, url: string }[], invites: { role: "member" \| "guest", url: string }[], members: { id: string, name: string, email: string, role: Role }[] }` |
 | `project.rename` | `{ name: string(1..80) }` | `{ name: string }` |
-| `project.addUrl` | `{ url: string }` | `{ id: number, url: string }`。ローカルでは、その PC のオリジンだけを受け付ける（ADR-024）。登録の決まりは `design-spec.md` 6.4。形が違えば `INVALID_URL`、重複は `DUPLICATE_URL` |
+| `project.addUrl` | `{ url: string }` | `{ id: number, url: string }`。ローカルでは、その PC のオリジンだけを受け付ける（ADR-024）。登録の決まりは `design-spec.md` 6.4。形が違えば `INVALID_URL`（2048文字を超えるものは `VALIDATION`）、重複は `DUPLICATE_URL` |
 | `project.removeUrl` | `{ id: number }` | `{ ok: true }` |
 | `project.reissueInvite` | `{ role: "member" \| "guest" }` | `{ role, url: string }` |
 | `project.removeMember` | `{ userId: string }` | `{ ok: true }`。オーナーは `CANNOT_REMOVE_OWNER` |
+
+`project.get` は、生きている招待リンクのないロールがあれば、そのロールのリンクを作ってから返す（招待リンクはロールごとに1本。`design-spec.md` 6.4）。`removeUrl` と `removeMember` は、ないもの（削除済みの人を含む）を指しても `{ ok: true }` を返す。
 
 ローカルでは、`project.reissueInvite` と `removeMember` も `LOCAL_MODE` を返す。`project.get` の `invites` は空で、`members` はオーナー1人になる。
 
@@ -518,25 +521,25 @@ type User = { id: string; name: string; email: string; role: Role };
 | `thread.listForPage` | `{ pagePath: string }` | `{ threads: Thread[] }`。未解決だけ。ページ上の画面が使う |
 | `thread.list` | `{ status: "open" \| "resolved" \| "all", pagePath?: string }` | `{ threads: ThreadSummary[], counts: { open: number, resolved: number }, pages: string[] }`。`threads` は `updatedAt` の新しい順。`counts` は `pagePath` の絞り込みを反映した件数。`pages` はコメントのあるページのパスの一覧（絞り込みに関係なく全部） |
 | `thread.get` | `{ id: string }` | `{ thread: Thread }`。ない（削除された）ときは `THREAD_DELETED` |
-| `thread.create` | `{ pagePath: string, pageOrigin: string, anchor: Anchor, pageVersion: string \| null, body: string(1..5000) }` | `{ thread: Thread }`。`pageOrigin` はコメントしたページのオリジン。保存はせず、ローカルでサイトの URL に加えるのにだけ使う（ADR-024） |
-| `thread.uploadScreenshot` | `{ threadId: string, image: File }`（WebP、2MB まで） | `{ ok: true }` |
+| `thread.create` | `{ pagePath: string, pageOrigin: string, anchor: Anchor, pageVersion: string \| null, body: string(1..5000) }` | `{ thread: Thread }`。`pageOrigin` はコメントしたページのオリジン（http(s) の URL）。保存はせず、ローカルでサイトの URL に加えるのにだけ使う（ADR-024） |
+| `thread.uploadScreenshot` | `{ threadId: string, image: File }`（WebP、2MB まで） | `{ ok: true }`。先頭が WebP（`RIFF`…`WEBP`）でなければ `VALIDATION`、2MB を超えれば `FILE_TOO_LARGE`。もう一度送ると置き換える |
 | `thread.reply` | `{ threadId: string, body: string(1..5000) }` | `{ comment: Comment, thread: ThreadSummary }`。解決済みのスレッドにも返信でき、状態は変えない |
 | `thread.resolve` | `{ threadId: string }` | `{ thread: ThreadSummary }` |
 | `thread.reopen` | `{ threadId: string }` | `{ thread: ThreadSummary }` |
 | `thread.delete` | `{ threadId: string }` | `{ ok: true }`。返信とスクリーンショットも消す |
 | `thread.reportAnchors` | `{ results: { threadId: string, status: "found" \| "lost" }[] }`（100件まで） | `{ ok: true }`。ページを開くたびに送る |
 
-`updatedAt` は、作ったとき、返信、解決、未解決に戻す、インポートで変わったときに更新する。`reportAnchors` では更新しない（一覧の並びが、ページを開いただけで変わらないように）。
+`updatedAt` は、作ったとき、返信、解決、未解決に戻す、インポートで変わったときに更新する。`reportAnchors` では更新しない（一覧の並びが、ページを開いただけで変わらないように）。`resolve` と `reopen` は、すでにその状態なら何も変えない（解決した人と `updatedAt` もそのまま）。`delete` は、ないスレッドを指しても `{ ok: true }` を返す。
 
 スクリーンショットは `GET /screenshots/<threadId>.webp` で取る。cookie か bearer で認証し、プロジェクトのユーザーだけに返す。`Content-Type: image/webp` と `X-Content-Type-Options: nosniff` を付ける。
 
-スレッドとコメントの ID は、どの手続きでも UUID だけを受ける（ファイルのパスにも使うため）。
+スレッドとコメントの ID は、どの手続きでも UUID だけを受け、大文字は小文字にそろえる（ファイルのパスにも使うため）。本文、名前、プロジェクト名は、前後の空白を除いてから文字数を確かめ、除いたものを保存する。
 
 ### transfer（オーナー）
 
 | 手続き | 入力 | 出力 |
 |--------|------|------|
-| `transfer.exportMarkdown` | `{ status, pagePath?, locale: "ja" \| "en" }` | `{ markdown: string }`。項目名は `locale` の言葉にする |
+| `transfer.exportMarkdown` | `{ status, pagePath?, locale: "ja" \| "en", timeZone: string }` | `{ markdown: string }`。項目名は `locale` の言葉にし、コメントの日時は `timeZone`（`Asia/Tokyo` のような IANA の名前。管理画面のブラウザの時刻帯）で書く |
 | `transfer.exportJson` | `{ status, pagePath? }` | `{ json: ExportFile }` |
 | `transfer.importJson` | `{ file: File }`（JSON、5MB まで） | `{ added: number, updated: number }`。`added` は新しく作ったスレッドの数、`updated` は状態が変わったかコメントが加わった既存のスレッドの数。`ImportFile` に合わなければ `INVALID_IMPORT_FILE` |
 
@@ -554,7 +557,8 @@ type ExportFile = {
 };
 
 // インポートで受ける形。AI エージェントが書き足した返信を受けるため、コメントの ID、日時、名前は省略できる
-// ID は UUID、pagePath は "/" で始まり "//" で始まらないもの。新しく作るスレッドは、コメントが1件以上要る
+// ID、pagePath、anchor は上の型と同じ決まり。authorName は1〜40文字、createdAt は時差つきの ISO 8601
+// 新しく作るスレッドは、加えるコメント（ID がないか、サーバーが知らない ID のもの）が1件以上要る
 type ImportFile = {
   format: "wild-thread/v1";
   threads: {
@@ -575,6 +579,11 @@ Markdown の形（AI エージェントや Issue に貼る用）：
 - 加藤（12/06 10:20）: ボタンの文言をもう少し具体的にしたいです。何が始まるのかが分からない。
 - 佐藤（12/06 11:02）: 「14日間無料で試す」でどうでしょう
 ```
+
+- 見出し: ページのパスと、箇所のテキストの冒頭。空白をまとめ、40文字を超えたら40文字で切って「…」を付ける。テキストが空ならパスだけ
+- 場所: テキストを選んだスレッドは `テキスト「年額なら2か月分お得」` の形
+- 並び: Markdown と JSON のどちらも、ページのパスの順、同じページの中は作った順
+- 複数行の本文: 2行目からを2文字下げて、項目の中に収める
 
 インポートの規則は `design-spec.md` 6.5。
 
@@ -849,7 +858,8 @@ AI エージェントが返信するときは、`threads/<スレッドの ID>/co
 | `project.*` | ○ | × | × | × |
 
 - 表は共有のもの。ローカルでは、その PC からの要求（ADR-024）をすべてオーナーの要求として扱い、ローカルで使えない手続きは `LOCAL_MODE` を返す。
-- 認可は oRPC のミドルウェアで、手続きごとに必要なロールを宣言して確かめる。画面でボタンを隠すのは補助で、サーバーで必ず確かめる。
+- 認可は oRPC のミドルウェアで、手続きごとに必要なロールを宣言して確かめる。画面でボタンを隠すのは補助で、サーバーで必ず確かめる。認可とレート制限は手続きの入力の検証より先に行う（権限のない呼び出しには、入力の誤りより先に `NOT_SIGNED_IN` か `ROLE_REQUIRED` を返す）。本文の読み込みと大きさの上限の確かめは、それより前に行う（壊れた本文は `VALIDATION`、大きすぎる本文は `FILE_TOO_LARGE`）。
+- `thread.uploadScreenshot` の「書いた人」は、スレッドの最初のコメントを書いた人（`thread.created_by`）。ほかの人には `ROLE_REQUIRED` を返す。この確かめは、確かめたスレッドの ID を使うので、入力の検証（申告された種類が `image/webp`、2MB まで）の後に行う。
 - 削除されたユーザー（`removed_at` あり）は、セッションもトークンも無効にする。
 
 #### その他の設計判断
@@ -860,13 +870,14 @@ AI エージェントが返信するときは、`threads/<スレッドの ID>/co
   - `site.check` と `/assets/fonts/*`：どのオリジンにも許す（資格情報なし。ローカルは下の決まり）。
   - `/rpc`（`site.check` 以外）と `/screenshots`：サイトの URL に当てはまるオリジンにだけ許す（ADR-020）。`Access-Control-Allow-Credentials` は付けない（bearer を使うため）。
   - `/api/auth/*`：許さない（管理画面と同じオリジンからだけ呼ぶ）。
-  - 拡張機能は background から呼ぶので、CORS の対象外（ADR-007）。
+  - 拡張機能は background から呼ぶので、CORS の対象外（ADR-007）。サーバー自身のオリジン（`PUBLIC_URL`）と `chrome-extension://` からの要求には CORS のヘッダーを付けない。
+  - 許すときは `Access-Control-Expose-Headers: X-Request-Id` を付け、画面がエラーの `requestId` をヘッダーからも読めるようにする。
   - ローカルでは、上の決まりの代わりに、その PC のオリジンと拡張機能にだけ許す（ADR-024）。
 - **埋め込みの禁止**：管理画面の HTML には `Content-Security-Policy: frame-ancestors 'none'` と `X-Frame-Options: DENY` を付け、ほかのサイトの iframe の中で開けないようにする（ログインのないローカルで、外のサイトに埋め込まれて操作させられるのを防ぐ。共有も同じ）。
 - **`/rpc` は POST だけ**：oRPC の手続きは POST だけで受ける（GET で状態が変わる口を作らない）。
 - **CSRF**：cookie のセッションは管理画面（同じオリジン）だけ。cookie は `SameSite=Lax; HttpOnly; Secure`（localhost は Secure なし）。cookie で認証した要求は、`Origin` がサーバー自身であることを確かめる。bearer で認証した要求は cookie を見ない。
 - **コードとトークン**：ログインのコードは60秒で切れ、1回しか使えず、保存するのはハッシュだけ。渡す相手の決まりは ADR-020。トークン（Better Auth のセッション）は7日で切れ、使っていれば1日ごとに延びる（Better Auth の既定）。
-- **レート制限**：ログインは Better Auth の組み込みの制限（IP ごとに1分10回）。`auth.join`、`auth.setup`、`auth.exchangeCode`、`auth.lookupInvite` は oRPC のミドルウェアで同じ制限をかける（メモリの上で数える。1プロセスなので足りる）。`thread.create` と `reply` は1ユーザー1分に60回まで。
+- **レート制限**：ログインは Better Auth の組み込みの制限（IP ごとに1分10回）。`auth.join`、`auth.setup`、`auth.exchangeCode`、`auth.lookupInvite` は oRPC のミドルウェアで同じ制限をかける（メモリの上で数える。1プロセスなので足りる）。`thread.create` と `reply` は、2つを合わせて1ユーザー1分に60回まで。
 - **ローカルのファイル**：`.wild-thread/` のファイルには、名前、コメント、スクリーンショット、ページのパス、ページの文の抜き出し（選んだテキストと前後）が入り、リポジトリに入る。リポジトリを読める人は全員読める（公開のリポジトリなら誰でも）。スレッドを削除しても git の履歴には残る。開発中の画面のスクリーンショットには、テスト用のデータやキーが写ることがある。書き込める人は、どの名前でもファイルを足せる（ADR-025）。ローカルでは `thread.uploadScreenshot` の「書いた人」の確かめをしない（名前しか持たないため）。
 - **「ページで開く」の URL**：管理画面は、`new URL(ページのパス, 開く環境)` のオリジンが開く環境と同じときだけ開く（`@evil.example/` のようなパスで別のサイトを開かないため）。
 - **個人情報**：保存するのは名前、メールアドレス、パスワードのハッシュ（Better Auth の scrypt）、IP アドレスと User-Agent（セッション）だけ。スクリーンショットには対象のページの内容が写るので、プロジェクトのユーザーにだけ配る。
@@ -900,7 +911,7 @@ oRPC の `ORPCError` を使い、`code` を共通の分類、`data.reason` を w
 | `TOO_MANY_REQUESTS`（429） | レート制限 | `RATE_LIMITED` |
 | `INTERNAL_SERVER_ERROR`（500） | 想定外 | `UNEXPECTED` |
 
-`message` は開発者向けの英語。画面に出す言葉は、画面が `reason` から `packages/i18n` の言葉を選ぶ。ログイン（`/api/auth/sign-in/email`）は Better Auth のエラーの形（`{ code, message }`）で返り、ログイン画面は `INVALID_EMAIL_OR_PASSWORD`、`ACCOUNT_REMOVED`、レート制限を `design-spec.md` 6.7 の状態に対応させる。
+`message` は開発者向けの英語。`UNEXPECTED` の `message` は中身を明かさない固定の文にし、原因はログにだけ出す。画面に出す言葉は、画面が `reason` から `packages/i18n` の言葉を選ぶ。`/rpc` の本文がインポートの上限（5MB）に 64KB を足した大きさを超えたときも `FILE_TOO_LARGE` を返す。`/screenshots` の認証の失敗と想定外のエラーも同じ項目で返す（RPC の形の `json` では包まない）。スクリーンショットがないとき（スレッドがない、名前の形が違うときを含む）と、`/rpc` の知らない手続きは、本文が `Not Found` の 404 を返す。ログイン（`/api/auth/sign-in/email`）は Better Auth のエラーの形（`{ code, message }`）で返り、ログイン画面は `INVALID_EMAIL_OR_PASSWORD`、`ACCOUNT_REMOVED`、レート制限を `design-spec.md` 6.7 の状態に対応させる。
 
 ### フロントエンドでの表示方針
 
@@ -952,9 +963,9 @@ MVP は手元の Docker で動かすので、外部のサービスは使わな�
 
 | 項目 | 仕組み |
 |------|--------|
-| ログ | 標準出力に JSON 1行。項目は `time`、`level`、`requestId`、`procedure`（手続き名かパス）、`userId`、`status`（HTTP）、`code`、`reason`、`durationMs`。エラーはスタックトレースつき。パスワード、トークン、コードは出さない。出す量は `LOG_LEVEL`（`03_dev-setup.md` の環境変数） |
+| ログ | 標準出力に JSON 1行。`/rpc` と `/screenshots` の要求ごとに `event: "request"` の行を出し、項目は `time`、`level`、`requestId`、`procedure`（手続き名かパス）、`userId`、`status`（HTTP）、`code`、`reason`、`durationMs`（エラーでないときの `code` と `reason` は `null`）。5xx は ERROR でスタックトレースつき、`RATE_LIMITED`、`ORIGIN_NOT_ALLOWED`、`LOCAL_ONLY`、`CODE_EXPIRED` は WARN、ほかは INFO。許していないオリジンからの要求は `event: "cors.rejected"` の WARN。手続きの入出力の中身は `event: "procedure.io"` の DEBUG にだけ出し、`password`、`token`、`code`、`redirectTo` の値と、URL の中の招待リンクのトークンは伏せ、ファイルは名前と大きさにする。パスワード、トークン、コードは出さない。出す量は `LOG_LEVEL`（`03_dev-setup.md` の環境変数） |
 | ローカルの同期 | 取り込んだファイルの数を INFO、形の合わないファイルをパスと理由つきで WARN に出す |
-| 位置の復元の結果 | `thread.reportAnchors` のたびに、`event: "anchors.reported"`、`pagePath`、`found`、`lost` の数を INFO で出す |
+| 位置の復元の結果 | `thread.reportAnchors` のたびに、ページごとに1行、`event: "anchors.reported"`、`pagePath`、`found`、`lost` の数を INFO で出す（報告されたスレッドがどれもなければ出さない） |
 | ヘルスチェック | `GET /healthz`。DB の表を1つ読み（`select 1 from project limit 1`）、`{ "ok": true }` を返す。DB に問い合わせられないときは 503 と `{ "ok": false }` を返し、ERROR のログを出す。Docker の `HEALTHCHECK` に使い、コンテナの中から `http://localhost:4310/healthz` を呼ぶ（ローカルの `Host` の確認を通すため） |
 | ページ上の画面のエラー | ブラウザのコンソールに `[wild-thread]` を頭に付けて出す。対象のページのエラー監視を汚さないよう、例外は外に投げない |
 | バックアップ | `apps/server` のバックアップのスクリプト（SQLite の `VACUUM INTO` で整った写しを取る）。中身と手順は `05_operation-runbook.md` の5章 |

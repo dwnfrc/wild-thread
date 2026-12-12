@@ -11,6 +11,8 @@ export type Config = {
   dataDir: string;
   logLevel: LogLevel;
   port: number;
+  /** Origin of PUBLIC_URL: the server as browsers see it. Invite links and the admin's own origin derive from it. */
+  publicOrigin: string;
 };
 
 const modes: readonly Mode[] = ["shared", "local"];
@@ -32,6 +34,25 @@ export function parsePort(name: string, value: string | undefined, fallback: num
   return port;
 }
 
+/**
+ * An unset or empty variable gives the fallback. Anything but an http(s) URL without a path, query or credentials
+ * throws: the admin is served from the root, so a path would only produce invite links that do not open.
+ */
+export function parsePublicUrl(value: string | undefined, fallback: string): string {
+  const text = value === undefined || value === "" ? fallback : value;
+  const url = URL.canParse(text) ? new URL(text) : null;
+  const plain =
+    url !== null &&
+    (url.protocol === "http:" || url.protocol === "https:") &&
+    url.pathname === "/" &&
+    url.search === "" &&
+    url.hash === "" &&
+    url.username === "" &&
+    url.password === "";
+  if (!url || !plain) throw new Error(`PUBLIC_URL must be an http(s) URL without a path (got "${text}")`);
+  return url.origin;
+}
+
 /** Throws when a variable has a value outside the documented set, so that a typo stops the server instead of switching modes. */
 export function loadConfig(env: Env = process.env): Config {
   return {
@@ -39,6 +60,7 @@ export function loadConfig(env: Env = process.env): Config {
     dataDir: resolve(env.DATA_DIR || "./data"),
     logLevel: pick("LOG_LEVEL", env.LOG_LEVEL, logLevels, "info"),
     port: parsePort("PORT", env.PORT, 4310),
+    publicOrigin: parsePublicUrl(env.PUBLIC_URL, "http://localhost:4310"),
   };
 }
 

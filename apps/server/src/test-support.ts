@@ -2,7 +2,7 @@ import { afterEach } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Config } from "./config";
+import type { Config, LogLevel } from "./config";
 import { applyMigrations, type Db, openDatabase, repoMigrationsFolder } from "./db/client";
 import { createLogger } from "./log";
 
@@ -28,7 +28,13 @@ export function useTestResources() {
 
   return {
     tempDataDir,
-    testConfig: (mode: Config["mode"]): Config => ({ mode, dataDir: tempDataDir(), logLevel: "error", port: 4310 }),
+    testConfig: (mode: Config["mode"]): Config => ({
+      mode,
+      dataDir: tempDataDir(),
+      logLevel: "error",
+      port: 4310,
+      publicOrigin: "http://localhost:4310",
+    }),
     /** Opens and migrates a database that is closed after each test. */
     migratedDb: (path: string): Db => {
       const db = openDatabase(path);
@@ -39,7 +45,7 @@ export function useTestResources() {
   };
 }
 
-export function memoryLogger() {
+export function memoryLogger(level: LogLevel = "debug") {
   const lines: Record<string, unknown>[] = [];
-  return { lines, log: createLogger("debug", (line) => lines.push(JSON.parse(line))) };
+  return { lines, log: createLogger(level, (line) => lines.push(JSON.parse(line))) };
 }

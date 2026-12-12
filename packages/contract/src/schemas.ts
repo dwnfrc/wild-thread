@@ -1,0 +1,175 @@
+// Shared types of docs/02-01_system-design-doc.md, section 5. The tables in that section copy these schemas.
+import { z } from "zod";
+
+export const Role = z.enum(["owner", "member", "guest"]);
+export type Role = z.infer<typeof Role>;
+
+export const InviteRole = z.enum(["member", "guest"]);
+export type InviteRole = z.infer<typeof InviteRole>;
+
+export const ThreadStatus = z.enum(["open", "resolved"]);
+export type ThreadStatus = z.infer<typeof ThreadStatus>;
+
+export const AnchorStatus = z.enum(["unchecked", "found", "lost"]);
+export type AnchorStatus = z.infer<typeof AnchorStatus>;
+
+/** Thread and comment IDs. Any case is accepted and lowercased, since the IDs also name files (ADR-022, ADR-025). */
+export const EntityId = z.uuid().toLowerCase();
+
+const noControl = { pattern: /^[^\p{Cc}]*$/u, message: "must not contain control characters" };
+
+/**
+ * Path of a page (ADR-021). Starts with "/" but not "//", which a browser would read as another host; no "\" either,
+ * which URLs read as "/" (URL.pathname never has one).
+ */
+export const PagePath = z
+  .string()
+  .max(2048)
+  .regex(/^\/(?!\/)/, { error: 'must start with "/" and not "//"' })
+  .regex(/^[^\\]*$/, { error: 'must not contain "\\"' })
+  .regex(noControl.pattern, { error: noControl.message });
+
+/** ISO 8601 with Z or an offset. Local times without an offset are ambiguous across PCs (ADR-025). */
+export const IsoDateTime = z.iso.datetime({ offset: true });
+
+export const CommentBody = z.string().trim().min(1).max(5000);
+export const PersonName = z.string().trim().min(1).max(40);
+export const ProjectName = z.string().trim().min(1).max(80);
+export const PageVersion = z.string().max(200).nullable();
+
+/**
+ * Where a comment points (ADR-010). Lengths count UTF-16 code units, as `String.prototype.slice` does: the element's
+ * leading text is cut at 120, the context around a quote at 32.
+ */
+export const Anchor = z
+  .object({
+    version: z.literal(1),
+    kind: z.enum(["element", "text"]),
+    selector: z.string().min(1).max(2000).regex(noControl.pattern, { error: noControl.message }),
+    text: z.string().max(5000),
+    prefix: z.string().max(32).nullable(),
+    suffix: z.string().max(32).nullable(),
+  })
+  .check((ctx) => {
+    const a = ctx.value;
+    if (a.kind === "element" && a.text.length > 120) {
+      ctx.issues.push({ code: "custom", input: a.text, path: ["text"], message: "element text is cut at 120" });
+    }
+    if (a.kind === "text" && a.text.length === 0) {
+      ctx.issues.push({ code: "custom", input: a.text, path: ["text"], message: "a text anchor needs its quote" });
+    }
+  });
+export type Anchor = z.infer<typeof Anchor>;
+
+export const Comment = z.object({
+  id: EntityId,
+  authorName: z.string(),
+  /** Null for comments that came from an import or, in the local mode, from a file. */
+  authorId: z.string().nullable(),
+  body: z.string(),
+  createdAt: IsoDateTime,
+});
+export type Comment = z.infer<typeof Comment>;
+
+const threadFields = {
+  id: EntityId,
+  pagePath: PagePath,
+  anchor: Anchor,
+  pageVersion: PageVersion,
+  status: ThreadStatus,
+  anchorStatus: AnchorStatus,
+  hasScreenshot: z.boolean(),
+  /** The id is null in the local mode and after the resolver's account is gone (ADR-025). */
+  resolvedBy: z.object({ id: z.string().nullable(), name: z.string() }).nullable(),
+  resolvedAt: IsoDateTime.nullable(),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+};
+
+export const Thread = z.object({
+  ...threadFields,
+  /** Oldest first, with the thread's first comment always at the head. */
+  comments: z.array(Comment).min(1),
+});
+export type Thread = z.infer<typeof Thread>;
+
+export const ThreadSummary = z.object({
+  ...threadFields,
+  firstComment: Comment,
+  replyCount: z.int().nonnegative(),
+});
+export type ThreadSummary = z.infer<typeof ThreadSummary>;
+
+export const User = z.object({ id: z.string(), name: z.string(), email: z.string(), role: Role });
+export type User = z.infer<typeof User>;
+
+export const StatusFilter = z.enum(["open", "resolved", "all"]);
+export type StatusFilter = z.infer<typeof StatusFilter>;
+
+export const Locale = z.enum(["ja", "en"]);
+export type Locale = z.infer<typeof Locale>;
+
+export const TimeZone = z
+  .string()
+  .max(100)
+  .refine(
+    (name) => {
+      try {
+        new Intl.DateTimeFormat("en", { timeZone: name });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    { error: "unknown time zone" },
+  );
+
+export const exportFormat = "wild-thread/v1";
+
+export const ExportFile = z.object({
+  format: z.literal(exportFormat),
+  exportedAt: IsoDateTime,
+  project: z.object({ name: z.string() }),
+  threads: z.array(
+    z.object({
+      id: EntityId,
+      pagePath: PagePath,
+      anchor: Anchor,
+      pageVersion: PageVersion,
+      status: ThreadStatus,
+      /** Name of the person who resolved it. */
+      resolvedBy: z.string().nullable(),
+      resolvedAt: IsoDateTime.nullable(),
+      createdAt: IsoDateTime,
+      updatedAt: IsoDateTime,
+      comments: z.array(z.object({ id: EntityId, authorName: z.string(), body: z.string(), createdAt: IsoDateTime })),
+    }),
+  ),
+});
+export type ExportFile = z.infer<typeof ExportFile>;
+
+/**
+ * What transfer.importJson reads. An ExportFile is one; the comment ID, time and name may be left out so that an AI
+ * agent can append replies. Unknown fields are ignored. The import rules are design-spec 6.5.
+ */
+export const ImportFile = z.object({
+  format: z.literal(exportFormat),
+  threads: z.array(
+    z.object({
+      id: EntityId,
+      pagePath: PagePath,
+      anchor: Anchor,
+      pageVersion: PageVersion.optional(),
+      status: ThreadStatus,
+      comments: z.array(
+        z.object({
+          id: EntityId.optional(),
+          authorName: PersonName.optional(),
+          body: CommentBody,
+          createdAt: IsoDateTime.optional(),
+        }),
+      ),
+    }),
+  ),
+});
+export type ImportFile = z.infer<typeof ImportFile>;

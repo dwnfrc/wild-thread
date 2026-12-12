@@ -5,11 +5,25 @@ const rank: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 4
 
 export type LogFields = { event: string; error?: unknown } & Record<string, unknown>;
 
-export type Logger = Record<LogLevel, (fields: LogFields) => void>;
+export type Logger = Record<LogLevel, (fields: LogFields) => void> & {
+  /** Whether a line of this level is written, to skip building costly fields. */
+  enabled: (level: LogLevel) => boolean;
+};
 
-function serializeError(error: unknown): unknown {
-  if (error instanceof Error) return { name: error.name, message: error.message, stack: error.stack };
-  return error;
+type Issue = { message?: unknown; path?: readonly unknown[] };
+
+/**
+ * Name, message and stack, following `cause` a few levels (oRPC wraps the original error). Validation issues keep
+ * only their path and message, since an issue's input could be a password or a token.
+ */
+function serializeError(error: unknown, depth = 0): unknown {
+  if (!(error instanceof Error)) return error;
+  const entry: Record<string, unknown> = { name: error.name, message: error.message, stack: error.stack };
+  if ("issues" in error && Array.isArray(error.issues)) {
+    entry.issues = (error.issues as Issue[]).map((issue) => ({ path: issue.path, message: issue.message }));
+  }
+  if (error.cause !== undefined && depth < 3) entry.cause = serializeError(error.cause, depth + 1);
+  return entry;
 }
 
 export function createLogger(minLevel: LogLevel, write: (line: string) => void = (line) => console.log(line)): Logger {
@@ -20,5 +34,11 @@ export function createLogger(minLevel: LogLevel, write: (line: string) => void =
     if (error !== undefined) entry.error = serializeError(error);
     write(JSON.stringify(entry));
   };
-  return { debug: emit("debug"), info: emit("info"), warn: emit("warn"), error: emit("error") };
+  return {
+    debug: emit("debug"),
+    info: emit("info"),
+    warn: emit("warn"),
+    error: emit("error"),
+    enabled: (level) => rank[level] >= rank[minLevel],
+  };
 }
