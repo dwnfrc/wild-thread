@@ -27,7 +27,7 @@
   },
   "overrides": [
     {
-      "includes": ["fixtures/host-site/pages/**"],
+      "includes": ["fixtures/host-site/pages/**", "packages/anchoring/fixtures/**"],
       "linter": {
         "rules": {
           "a11y": {

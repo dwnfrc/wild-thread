@@ -38,6 +38,7 @@
 | `@fontsource/inter`、`@fontsource/noto-sans-jp` | 5.3 | フォント |
 | `@fontsource/zen-kaku-gothic-new` | 5.3 | 架空の対象ページのフォント（モックの対象のページと同じ） |
 | Vitest / happy-dom | 5.1 / 21 | 画面、部品、位置の復元のテスト |
+| `@vitest/coverage-v8` | 5.1 | 位置の復元（`packages/anchoring`）の行カバレッジ。`make test` が測る |
 | Playwright（`@playwright/test`、Chromium だけ） | 1.66 | E2E とモックとの見比べ |
 | Biome | 2.6 | lint と整形 |
 
@@ -111,7 +112,7 @@ wild-thread/
 │   ├── contract/            oRPC の契約
 │   ├── tokens/              06_design-tokens.json から作る CSS 変数
 │   ├── i18n/                画面の言葉（ja、en）
-│   └── anchoring/           コメントの位置の記録と復元
+│   └── anchoring/           コメントの位置の記録と復元。fixtures/ に変更前と変更後のページの組
 ├── fixtures/host-site/      架空の対象ページ（Acme Notes）。E2E と見比べに使う
 ├── e2e/                     Playwright の E2E（make e2e）
 ├── docker/                  dev.Dockerfile、e2e.Dockerfile
@@ -218,6 +219,8 @@ make e2e
 # モックとの見比べ画像を artifacts/visual/ に作る（同じく、必要なコンテナは自分で起動する）
 make visual
 ```
+
+`make test` は Vitest のカバレッジも測り、`packages/anchoring` の行カバレッジが 90% を下回ると失敗する（02-01 の10章）。
 
 `make visual` が何を撮って、どう確かめるかは ADR-016。
 

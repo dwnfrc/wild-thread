@@ -198,7 +198,7 @@ make lint、make doc-lint が通る。
 
 ## Step 6: コメントの位置の記録と復元
 
-Status:
+Status: done 2026-12-12
 
 ```
 docs/02-01_system-design-doc.md の ADR-010 と ADR-021 に従って、packages/anchoring を実装してください。
