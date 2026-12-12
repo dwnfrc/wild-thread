@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コメント一覧の方向性 — wild-thread モック</title>
+<!--
+  管理画面のコメント一覧を、方向の違う3案で描く。?v=a|b|c で切り替える。
+    a 受信箱：左に一覧、右に選んだスレッドの中身
+    b ページごとの束：ページごとにまとめ、コメントを付箋のように並べる
+    c 表のまま：配置は今のまま、見た目を wild-thread らしくする
+  どの案も、方眼の紙に藍のインクで書いたような見た目にそろえる。
+  ライト／ダークは OS（ブラウザ）の設定に従う。
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f3f4f6;
+  --paper-dot: #d3d7de;
+  --surface: #ffffff;
+  --surface-2: #f3f4f6;
+  --line: #e1e4e8;
+  --field-line: #8b919a;
+  --text: #1a1d22;
+  --text-2: #5b616b;
+  --ink: #24418a;
+  --ink-ui: #24418a;
+  --ink-ui-text: #ffffff;
+  --ink-wash: #e9edf7;
+  --shadow: 0 1px 2px rgba(16, 22, 34, .06), 0 6px 18px -6px rgba(16, 22, 34, .16);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #16181c; --paper-dot: #2a2e35; --surface: #1d2025; --surface-2: #272b31; --line: #363b43; --field-line: #6b717b;
+    --text: #e8eaed; --text-2: #a4aab3; --ink-ui: #9fb5ef; --ink-ui-text: #10141c; --ink-wash: #222a3a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -8px rgba(0, 0, 0, .5);
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh; color: var(--text);
+  font-family: "Inter", "Noto Sans JP", sans-serif; font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased;
+  background-color: var(--paper);
+  background-image: radial-gradient(var(--paper-dot) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+button, input, select { font: inherit; color: inherit; }
+svg { display: block; flex: none; }
+.mark { color: var(--ink-ui); }
+
+/* ---------- ヘッダー（3案共通） ---------- */
+.top { max-width: 1240px; margin: 0 auto; padding: 22px 32px 0; display: flex; align-items: center; gap: 28px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand .mark { width: 30px; height: 30px; }
+.brand b { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.brand span { color: var(--text-2); font-size: 14px; padding-left: 12px; margin-left: 2px; border-left: 1px solid var(--line); }
+.nav { display: flex; gap: 22px; flex: 1; }
+.nav a { position: relative; color: var(--text-2); text-decoration: none; font-weight: 500; padding: 4px 0; }
+.nav a[aria-current] { color: var(--text); }
+.nav a[aria-current] svg { position: absolute; left: -4px; right: -4px; bottom: -6px; width: calc(100% + 8px); height: 8px; color: var(--ink-ui); }
+.me { display: flex; align-items: center; gap: 10px; color: var(--text-2); }
+.avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font-size: 12px; font-weight: 600; }
+.quiet { border: 0; background: none; color: var(--text-2); cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+
+main { max-width: 1240px; margin: 0 auto; padding: 22px 32px 48px; }
+.title { display: flex; align-items: baseline; gap: 14px; margin: 0 0 16px; }
+.title h1 { font-size: 26px; margin: 0; letter-spacing: -.01em; font-weight: 700; }
+.title .count { color: var(--text-2); }
+
+/* 操作の列 */
+.bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.chip { height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
+.chip.on { border-color: var(--ink-ui); color: var(--ink-ui); background: var(--ink-wash); font-weight: 500; }
+.chip small { color: var(--text-2); font-size: 12px; }
+.bar .spacer { flex: 1; }
+.btn { height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--field-line); background: var(--surface); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+.btn--ink { background: var(--ink-ui); color: var(--ink-ui-text); border-color: transparent; }
+.env { color: var(--text-2); font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
+.env b { color: var(--text); font-weight: 500; }
+
+/* 状態の印 */
+.state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-ui); }
+.state--done { color: var(--text-2); }
+.lost { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 5px; font-size: 12px; color: var(--ink-ui); border: 1px dashed var(--ink-ui); white-space: nowrap; }
+.who { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 13px; }
+.who i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font-size: 10px; font-weight: 600; }
+
+/* スクリーンショットの切り抜き（モックでは HTML で描く） */
+.shot { position: relative; overflow: hidden; background: #fff; color: #14213d; font-family: "Zen Kaku Gothic New", sans-serif; display: grid; place-items: center; }
+.shot .hl { box-shadow: 0 0 0 2px var(--ink); border-radius: 4px; padding: 2px 6px; }
+.shot .btnx { background: #2563eb; color: #fff; border-radius: 6px; padding: 6px 14px; font-weight: 700; }
+.shot .seg { display: inline-flex; gap: 6px; align-items: center; }
+.shot .seg em { font-style: normal; background: #f1f4f9; border-radius: 999px; padding: 2px 8px; color: #475569; }
+.shot .blue { color: #2563eb; font-weight: 500; }
+.shot table { border-collapse: collapse; font-size: 10px; }
+.shot td { padding: 3px 8px; border-bottom: 1px solid #eef1f6; }
+.shot h4 { margin: 0; font-size: 15px; }
+
+/* ---------- A 受信箱 ---------- */
+.inbox { display: grid; grid-template-columns: 430px 1fr; gap: 16px; align-items: start; }
+.list { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
+.item { display: grid; grid-template-columns: 72px 1fr; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.item:last-child { border-bottom: 0; }
+.item.on { background: var(--ink-wash); box-shadow: inset 3px 0 0 var(--ink-ui); }
+.item .shot { width: 72px; height: 54px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); font-size: 7px; }
+.item .shot > * { transform: scale(.62); }
+.item-head { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); }
+.item-head .path { color: var(--text); font-weight: 500; }
+.item-head .date { margin-left: auto; font-variant-numeric: tabular-nums; }
+.item p { margin: 2px 0 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.item-foot { display: flex; align-items: center; gap: 10px; }
+.item.done p { color: var(--text-2); }
+.detail { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); padding: 20px 24px; }
+.detail-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.detail-head .path { font-weight: 600; font-size: 16px; }
+.detail-head .spacer { flex: 1; }
+.where { margin: 0 0 14px; padding-left: 10px; border-left: 2px solid var(--ink-ui); color: var(--text-2); }
+.detail .shot { height: 150px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; margin-bottom: 18px; }
+.thread { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.thread li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; }
+.thread .who i { width: 28px; height: 28px; font-size: 12px; }
+.thread .meta { display: flex; gap: 8px; align-items: baseline; }
+.thread .meta b { font-weight: 600; }
+.thread .meta time { color: var(--text-2); font-size: 12px; }
+.thread p { margin: 2px 0 0; font-size: 15px; line-height: 1.75; }
+
+/* ---------- B ページごとの束 ---------- */
+.page-group { margin-bottom: 26px; }
+.page-head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 12px; }
+.page-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.page-head .n { color: var(--text-2); font-size: 13px; }
+.notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.note { background: var(--surface); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; position: relative; }
+.note .shot { height: 96px; font-size: 11px; border-bottom: 1px solid var(--line); }
+.note-body { padding: 12px 14px 12px; display: grid; gap: 6px; }
+.note-body p { margin: 0; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.note-foot { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-2); }
+.note-foot .date { margin-left: auto; }
+.note .pin { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(16, 22, 34, .3); }
+.note.done { opacity: .72; }
+.note.done .pin { background: #8b919a; }
+
+/* ---------- C 表のまま ---------- */
+.sheet { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
+table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; table-layout: fixed; }
+.t th { text-align: left; font-weight: 500; color: var(--text-2); font-size: 12.5px; padding: 12px 14px 10px; border-bottom: 1.5px solid var(--text); }
+.t td { padding: 0 14px; height: 52px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t tr:last-child td { border-bottom: 0; }
+.t tr.done td { color: var(--text-2); }
+.t .place { display: flex; align-items: center; gap: 6px; }
+
+main [data-v] { display: none; }
+html[data-v="a"] main .inbox[data-v~="a"] { display: grid; }
+html[data-v="b"] main [data-v~="b"], html[data-v="c"] main [data-v~="c"] { display: block; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="wt-rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0.7" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <symbol id="wt-mark" viewBox="0 0 24 24"><g filter="url(#wt-rough)"><path d="M9.80 12.00 L9.70 3.90 Q9.70 0.91 12.00 1.37 Q14.30 1.14 14.30 3.90 L14.20 12.00Z M10.89 10.22 L18.21 5.52 Q20.64 4.01 21.43 6.11 Q22.78 7.86 20.54 9.26 L13.11 13.78Z M13.16 10.07 L19.84 13.91 Q22.51 15.53 21.34 17.62 Q20.81 19.91 17.94 18.22 L10.84 13.93Z M14.15 11.93 L14.11 20.48 Q14.10 23.06 11.90 22.85 Q9.60 23.18 9.60 20.53 L9.85 12.07Z M12.94 13.81 L5.61 18.25 Q3.14 19.75 2.27 17.67 Q0.86 15.92 3.28 14.47 L11.06 10.19Z M10.92 13.88 L4.36 9.95 Q1.86 8.42 2.95 6.45 Q3.44 4.17 6.18 5.77 L13.08 10.12Z" fill="currentColor"/><circle cx="12" cy="12" r="3" fill="currentColor"/></g></symbol>
+  <symbol id="scribble" viewBox="0 0 100 8" preserveAspectRatio="none"><path d="M2 5.5 C 20 3, 45 6.5, 62 4 S 90 3.5, 98 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" filter="url(#wt-rough)"/></symbol>
+</defs></svg>
+
+<header class="top">
+  <div class="brand"><svg class="mark" aria-hidden="true"><use href="#wt-mark"/></svg><b translate="no">wild-thread</b><span>サイトリニューアル</span></div>
+  <nav class="nav"><a href="#" aria-current="page">コメント<svg aria-hidden="true"><use href="#scribble"/></svg></a><a href="#">設定</a></nav>
+  <div class="me"><span class="avatar">加</span>加藤<button class="quiet">ログアウト</button></div>
+</header>
+
+<main>
+  <div class="title"><h1>コメント</h1><span class="count">未解決 4件</span><span class="count">解決済み 2件</span></div>
+  <div class="bar">
+    <button class="chip">未解決</button><button class="chip">解決済み</button><button class="chip on">すべて</button>
+    <button class="chip">すべてのページ <small>▾</small></button>
+    <span class="spacer"></span>
+    <span class="env">開く環境 <b>staging.example.com</b> ▾</span>
+    <button class="btn">エクスポート ▾</button><button class="btn">インポート</button>
+  </div>
+
+  <!-- A 受信箱 -->
+  <div class="inbox" data-v="a">
+    <div class="list" id="a-list"></div>
+    <section class="detail" id="a-detail"></section>
+  </div>
+
+  <!-- B ページごとの束 -->
+  <div data-v="b" id="b"></div>
+
+  <!-- C 表のまま -->
+  <div class="sheet" data-v="c">
+    <table class="t">
+      <colgroup><col style="width:270px"><col style="width:90px"><col style="width:220px"><col><col style="width:110px"><col style="width:64px"><col style="width:74px"></colgroup>
+      <thead><tr><th>状態</th><th>ページ</th><th>場所</th><th>コメント</th><th>投稿者</th><th>返信</th><th>更新日</th></tr></thead>
+      <tbody id="c"></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+const v = new URLSearchParams(location.search).get('v') || 'a';
+document.documentElement.dataset.v = v;
+const shots = {
+  cta: '<span class="btnx hl">申し込みはこちら</span>',
+  table: '<table class="hl"><tr><td></td><td>フリー</td><td>スタンダード</td></tr><tr><td>年額</td><td>¥0</td><td>¥9,800</td></tr></table>',
+  save: '<span class="seg"><em>月額</em><span class="blue hl">年額なら2か月分お得</span></span>',
+  head: '<h4 class="hl">チームのメモを、ひとつに</h4>',
+  three: '<span class="hl">3つの特長</span>',
+  terms: '<span class="hl" style="font-size:.85em;color:#475569">利用規約</span>',
+};
+const T = [
+  { page: '/pricing', shot: 'cta', kind: 'el', where: '申し込みはこちら', open: true, lost: false, at: '12/06',
+    c: [['加藤', '12/06 10:20', 'ボタンの文言をもう少し具体的にしたいです。何が始まるのかが分からない。'], ['佐藤', '12/06 11:02', '「14日間無料で試す」でどうでしょう']] },
+  { page: '/pricing', shot: 'table', kind: 'el', where: 'プランの比較の表', open: true, lost: false, at: '12/06',
+    c: [['田中', '12/06 09:41', 'The yearly plan price looks wrong.']] },
+  { page: '/pricing', shot: 'save', kind: 'text', where: '年額なら2か月分お得', open: true, lost: true, at: '12/05',
+    c: [['田中', '12/04 16:40', '割引は2か月分ではなく1か月分です'], ['佐藤', '12/05 09:12', '確認します'], ['加藤', '12/05 13:30', '次の更新で直します']] },
+  { page: '/', shot: 'head', kind: 'el', where: 'チームのメモを、ひとつに', open: true, lost: false, at: '12/05',
+    c: [['佐藤', '12/05 15:02', '見出しの上の余白が狭い']] },
+  { page: '/', shot: 'three', kind: 'text', where: '3つの特長', open: false, lost: false, at: '12/04',
+    c: [['田中', '12/03 11:20', '4つでは？'], ['加藤', '12/04 10:05', '直しました']] },
+  { page: '/', shot: 'terms', kind: 'el', where: '利用規約', open: false, lost: true, at: '12/03',
+    c: [['佐藤', '12/02 17:44', 'リンク切れ'], ['佐藤', '12/03 09:30', '直しました']] },
+];
+const icoEl = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-label="要素" role="img"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M6 6h4v4H6z" fill="currentColor" stroke="none"/></svg>';
+const icoLost = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke-dasharray="2.4 2"/></svg>';
+const icoCheck = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+const state = t => (t.open ? '<span class="state"><span class="dot"></span>未解決</span>' : `<span class="state state--done">${icoCheck}解決済み</span>`)
+  + (t.open && t.lost ? ` <span class="lost">${icoLost}場所が見つからない</span>` : '');
+const place = t => t.kind === 'text' ? `「${t.where}」` : `${icoEl}<span>${t.where}</span>`;
+const who = n => `<span class="who"><i>${n[0]}</i>${n}</span>`;
+
+// A
+const aList = T.slice(0, 4).concat(T.slice(4));
+document.getElementById('a-list').innerHTML = aList.map((t, i) => `
+  <div class="item ${i === 0 ? 'on' : ''} ${t.open ? '' : 'done'}">
+    <div class="shot">${shots[t.shot]}</div>
+    <div>
+      <div class="item-head"><span class="path">${t.page}</span>${t.open && t.lost ? `<span class="lost">${icoLost}場所が見つからない</span>` : ''}${t.open ? '' : `<span class="state state--done">${icoCheck}解決済み</span>`}<span class="date">${t.at}</span></div>
+      <p>${t.c[0][2]}</p>
+      <div class="item-foot">${who(t.c[0][0])}<span class="who">返信 ${t.c.length - 1}</span></div>
+    </div>
+  </div>`).join('');
+const d = T[0];
+document.getElementById('a-detail').innerHTML = `
+  <div class="detail-head"><span class="path">${d.page}</span>${state(d)}<span class="spacer"></span><button class="btn">解決</button><button class="btn btn--ink">ページで開く ↗</button></div>
+  <p class="where" style="display:flex;gap:6px;align-items:center">${place(d)}</p>
+  <div class="shot">${shots[d.shot]}</div>
+  <ol class="thread">${d.c.map(([n, at, b]) => `<li><span class="who"><i>${n[0]}</i></span><div><div class="meta"><b>${n}</b><time>${at}</time></div><p>${b}</p></div></li>`).join('')}</ol>`;
+
+// B
+const pages = [...new Set(T.map(t => t.page))];
+document.getElementById('b').innerHTML = pages.map(p => {
+  const ts = T.filter(t => t.page === p);
+  const open = ts.filter(t => t.open).length;
+  return `<section class="page-group"><div class="page-head"><h2>${p}</h2><span class="n">未解決 ${open}件</span><span class="env" style="margin-left:auto">ページで開く ↗</span></div>
+    <div class="notes">${ts.map(t => `
+      <article class="note ${t.open ? '' : 'done'}">
+        <div class="shot">${shots[t.shot]}</div>
+        <span class="pin">${t.c[0][0][0]}</span>
+        <div class="note-body">
+          <div>${state(t)}</div>
+          <p>${t.c[0][2]}</p>
+          <div class="note-foot">${who(t.c[0][0])}<span>返信 ${t.c.length - 1}</span><span class="date">${t.at}</span></div>
+        </div>
+      </article>`).join('')}</div></section>`;
+}).join('');
+
+// C
+document.getElementById('c').innerHTML = T.map(t => `
+  <tr class="${t.open ? '' : 'done'}"><td>${state(t)}</td><td>${t.page}</td><td><span class="place">${place(t)}</span></td><td>${t.c[0][2]}</td><td>${who(t.c[0][0])}</td><td>${t.c.length - 1}</td><td>${t.at}</td></tr>`).join('');
+</script>
+</body>
+</html>

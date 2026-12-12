@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>印（アスタリスク）の比較 — wild-thread モック</title>
+<!--
+  wild-thread の印の3案。ワイルドカードの * から。
+  どれもオリジナルの形で、既存のロゴを写していない。
+  各案を、大きいサイズ、右下のアイコン（明るいページ／暗いページの上）、ヘッダー、ファビコンの大きさで並べる。
+-->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root { --ink: #24418a; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px; background: #eceef1; font-family: Inter, "Noto Sans JP", sans-serif; color: #1a1d22; }
+.grid { display: grid; grid-template-columns: 150px 170px 150px 150px 260px 90px; gap: 0; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px #d9dce1; }
+.grid > div { padding: 20px 18px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #eceef1; }
+.head { font-size: 12px; color: #5b616b; padding: 10px 18px !important; justify-content: flex-start !important; background: #f8f9fa; }
+.name { justify-content: flex-start !important; font-size: 15px; font-weight: 500; }
+.big svg { width: 112px; height: 112px; color: var(--ink); }
+.light { background: #ffffff; }
+.dark { background: #1b2433; }
+.fab { width: 46px; height: 46px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff, 0 6px 18px rgba(16,22,34,.28); position: relative; }
+.fab svg { width: 24px; height: 24px; }
+.badge { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; border-radius: 10px; background: #fff; color: var(--ink); font-size: 11px; font-weight: 600; line-height: 20px; text-align: center; box-shadow: 0 0 0 1.5px var(--ink); }
+.lockup { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+.lockup svg { width: 18px; height: 18px; color: var(--ink); }
+.fav { display: flex; gap: 14px; align-items: center; }
+.fav span { width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: #fff; display: grid; place-items: center; }
+.fav span svg { width: 20px; height: 20px; }
+.fav i { width: 16px; height: 16px; border-radius: 4px; background: var(--ink); color: #fff; display: grid; place-items: center; }
+.fav i svg { width: 12px; height: 12px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- A 活字：6本の太い線。端は丸い -->
+    <symbol id="mark-a" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round">
+        <path d="M12 3.2v17.6"/><path d="M4.4 7.6l15.2 8.8"/><path d="M4.4 16.4l15.2-8.8"/>
+      </g>
+    </symbol>
+    <!-- B 跳ね：長さと角度が少しずつ違う7本。先が細くとがる -->
+    <symbol id="mark-b" viewBox="0 0 24 24">
+      <g fill="currentColor">
+        <circle cx="12" cy="12" r="2.6"/>
+        <path id="arm" d="M10.5 12 C10.7 8.2 11.3 4.6 12 1.6 C12.7 4.6 13.3 8.2 13.5 12 Z"/>
+        <use href="#arm" transform="rotate(49 12 12)"/>
+        <path d="M10.6 12 C10.8 8.6 11.4 5.4 12 2.8 C12.6 5.4 13.2 8.6 13.4 12 Z" transform="rotate(103 12 12)"/>
+        <path d="M10.5 12 C10.7 8 11.3 4.4 12 1.2 C12.7 4.4 13.3 8 13.5 12 Z" transform="rotate(152 12 12)"/>
+        <path d="M10.6 12 C10.8 8.7 11.4 5.6 12 3.1 C12.6 5.6 13.2 8.7 13.4 12 Z" transform="rotate(207 12 12)"/>
+        <path d="M10.5 12 C10.7 8.3 11.3 4.8 12 1.9 C12.7 4.8 13.3 8.3 13.5 12 Z" transform="rotate(256 12 12)"/>
+        <path d="M10.6 12 C10.8 8.5 11.4 5.2 12 2.5 C12.6 5.2 13.2 8.5 13.4 12 Z" transform="rotate(308 12 12)"/>
+      </g>
+    </symbol>
+    <!-- C インクの粒：5本の線の先に丸い粒 -->
+    <symbol id="mark-c" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <path d="M12 12V4.6"/><path d="M12 12l7 -2.3"/><path d="M12 12l4.3 6"/><path d="M12 12l-4.3 6"/><path d="M12 12l-7 -2.3"/>
+      </g>
+      <g fill="currentColor">
+        <circle cx="12" cy="3.6" r="2.4"/><circle cx="20" cy="9.4" r="2.4"/><circle cx="16.9" cy="18.8" r="2.4"/><circle cx="7.1" cy="18.8" r="2.4"/><circle cx="4" cy="9.4" r="2.4"/>
+        <circle cx="12" cy="12" r="1.9"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="grid" id="grid">
+  <div class="head">案</div><div class="head">印</div><div class="head">右下のアイコン（明るいページ）</div><div class="head">（暗いページ）</div><div class="head">ヘッダー</div><div class="head">ファビコン</div>
+</div>
+
+<script>
+const rows = [['a', 'A 活字'], ['b', 'B 跳ね'], ['c', 'C インクの粒']];
+const use = id => `<svg aria-hidden="true"><use href="#mark-${id}"/></svg>`;
+document.getElementById('grid').insertAdjacentHTML('beforeend', rows.map(([id, name]) => `
+  <div class="name">${name}</div>
+  <div class="big">${use(id)}</div>
+  <div class="light"><span class="fab">${use(id)}<span class="badge">3</span></span></div>
+  <div class="dark"><span class="fab">${use(id)}<span class="badge">3</span></span></div>
+  <div><span class="lockup">${use(id)}wild-thread</span></div>
+  <div class="fav"><span>${use(id)}</span><i>${use(id)}</i></div>`).join(''));
+</script>
+</body>
+</html>

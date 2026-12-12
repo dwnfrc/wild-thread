@@ -1,0 +1,2319 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "wild-thread のデザイントークンの正。色・タイポグラフィ・余白・角丸・影・モーションの具体値はこのファイルが所有する（方針は design-spec の 4.4）。値は Phase 2 で合意したモック（docs/mocks/）から写した。実装が参照してよいのは semantic 層のみで、CSS 変数は packages/tokens がこのファイルから生成する",
+  "primitive": {
+    "$description": "生の値のスケール。実装から直接参照しない（semantic 層を経由する）。値は docs/mocks/ の HTML から写した",
+    "color": {
+      "$type": "color",
+      "white": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "hex": "#ffffff"
+        }
+      },
+      "gray": {
+        "50": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.953,
+              0.957,
+              0.965
+            ],
+            "hex": "#f3f4f6"
+          }
+        },
+        "75": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.91,
+              0.918,
+              0.929
+            ],
+            "hex": "#e8eaed"
+          }
+        },
+        "100": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.882,
+              0.894,
+              0.91
+            ],
+            "hex": "#e1e4e8"
+          }
+        },
+        "150": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.827,
+              0.843,
+              0.871
+            ],
+            "hex": "#d3d7de"
+          }
+        },
+        "300": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.643,
+              0.667,
+              0.702
+            ],
+            "hex": "#a4aab3"
+          }
+        },
+        "400": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.545,
+              0.569,
+              0.604
+            ],
+            "hex": "#8b919a"
+          }
+        },
+        "500": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.42,
+              0.443,
+              0.482
+            ],
+            "hex": "#6b717b"
+          }
+        },
+        "600": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.357,
+              0.38,
+              0.42
+            ],
+            "hex": "#5b616b"
+          }
+        },
+        "750": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.212,
+              0.231,
+              0.263
+            ],
+            "hex": "#363b43"
+          }
+        },
+        "800": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.165,
+              0.18,
+              0.208
+            ],
+            "hex": "#2a2e35"
+          }
+        },
+        "825": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.153,
+              0.169,
+              0.192
+            ],
+            "hex": "#272b31"
+          }
+        },
+        "875": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.114,
+              0.125,
+              0.145
+            ],
+            "hex": "#1d2025"
+          }
+        },
+        "900": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.102,
+              0.114,
+              0.133
+            ],
+            "hex": "#1a1d22"
+          }
+        },
+        "925": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.086,
+              0.094,
+              0.11
+            ],
+            "hex": "#16181c"
+          }
+        }
+      },
+      "indigo": {
+        "$description": "藍。印、ピン、ハイライト、主な操作の色",
+        "50": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.914,
+              0.929,
+              0.969
+            ],
+            "hex": "#e9edf7"
+          }
+        },
+        "250": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.659,
+              0.733,
+              0.937
+            ],
+            "hex": "#a8bbef"
+          },
+          "$description": "300 に gray.75（ダークの文字）を 12% 混ぜた色。モックの color-mix(in srgb, ink-ui 88%, text)"
+        },
+        "300": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.624,
+              0.71,
+              0.937
+            ],
+            "hex": "#9fb5ef"
+          }
+        },
+        "700": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.141,
+              0.255,
+              0.541
+            ],
+            "hex": "#24418a"
+          }
+        },
+        "750": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.137,
+              0.239,
+              0.494
+            ],
+            "hex": "#233d7e"
+          },
+          "$description": "700 に gray.900 を 12% 混ぜた色。モックの color-mix(in srgb, ink-ui 88%, text)"
+        },
+        "900": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.133,
+              0.165,
+              0.227
+            ],
+            "hex": "#222a3a"
+          }
+        },
+        "950": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.063,
+              0.078,
+              0.11
+            ],
+            "hex": "#10141c"
+          }
+        }
+      },
+      "red": {
+        "300": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.941,
+              0.522,
+              0.478
+            ],
+            "hex": "#f0857a"
+          }
+        },
+        "700": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.706,
+              0.137,
+              0.094
+            ],
+            "hex": "#b42318"
+          }
+        }
+      },
+      "shade": {
+        "$description": "影と暗幕の色（透明度つき）",
+        "scrim": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.063,
+              0.086,
+              0.133
+            ],
+            "alpha": 0.32,
+            "hex": "#101622"
+          }
+        },
+        "halo-strong": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "alpha": 0.9,
+            "hex": "#ffffff"
+          }
+        },
+        "halo": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "alpha": 0.8,
+            "hex": "#ffffff"
+          }
+        },
+        "ink-7": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.141,
+              0.255,
+              0.541
+            ],
+            "alpha": 0.07,
+            "hex": "#24418a"
+          }
+        },
+        "ink-4": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.141,
+              0.255,
+              0.541
+            ],
+            "alpha": 0.04,
+            "hex": "#24418a"
+          }
+        }
+      }
+    },
+    "font": {
+      "family": {
+        "sans": {
+          "$type": "fontFamily",
+          "$value": [
+            "wt-inter",
+            "wt-noto-sans-jp",
+            "system-ui",
+            "sans-serif"
+          ],
+          "$description": "欧文は Inter、和文は Noto Sans JP。wild-thread 専用の名前で @font-face を宣言する（02-01 の ADR-009）。読み込めなければ OS のフォント"
+        }
+      },
+      "size": {
+        "$type": "dimension",
+        "10": {
+          "$value": {
+            "value": 10,
+            "unit": "px"
+          }
+        },
+        "11": {
+          "$value": {
+            "value": 11,
+            "unit": "px"
+          }
+        },
+        "12": {
+          "$value": {
+            "value": 12,
+            "unit": "px"
+          }
+        },
+        "13": {
+          "$value": {
+            "value": 13,
+            "unit": "px"
+          }
+        },
+        "14": {
+          "$value": {
+            "value": 14,
+            "unit": "px"
+          }
+        },
+        "15": {
+          "$value": {
+            "value": 15,
+            "unit": "px"
+          }
+        },
+        "16": {
+          "$value": {
+            "value": 16,
+            "unit": "px"
+          }
+        },
+        "17": {
+          "$value": {
+            "value": 17,
+            "unit": "px"
+          }
+        },
+        "22": {
+          "$value": {
+            "value": 22,
+            "unit": "px"
+          }
+        },
+        "26": {
+          "$value": {
+            "value": 26,
+            "unit": "px"
+          }
+        }
+      },
+      "weight": {
+        "$type": "fontWeight",
+        "regular": {
+          "$value": 400
+        },
+        "medium": {
+          "$value": 500
+        },
+        "semibold": {
+          "$value": 600
+        },
+        "bold": {
+          "$value": 700
+        }
+      },
+      "line-height": {
+        "$type": "number",
+        "tight": {
+          "$value": 1.4
+        },
+        "heading": {
+          "$value": 1.45
+        },
+        "snug": {
+          "$value": 1.5
+        },
+        "normal": {
+          "$value": 1.6
+        },
+        "relaxed": {
+          "$value": 1.7
+        },
+        "loose": {
+          "$value": 1.75
+        }
+      },
+      "letter-spacing": {
+        "$type": "dimension",
+        "$description": "見出しは文字の大きさの -0.01em。DTCG の寸法は px か rem なので、大きさごとに px にした",
+        "normal": {
+          "$value": {
+            "value": 0,
+            "unit": "px"
+          }
+        },
+        "tight-17": {
+          "$value": {
+            "value": -0.17,
+            "unit": "px"
+          }
+        },
+        "tight-22": {
+          "$value": {
+            "value": -0.22,
+            "unit": "px"
+          }
+        },
+        "tight-26": {
+          "$value": {
+            "value": -0.26,
+            "unit": "px"
+          }
+        },
+        "tight-14": {
+          "$value": {
+            "value": -0.14,
+            "unit": "px"
+          }
+        }
+      }
+    },
+    "space": {
+      "$type": "dimension",
+      "$description": "余白のスケール。キーは px の値",
+      "2": {
+        "$value": {
+          "value": 2,
+          "unit": "px"
+        }
+      },
+      "4": {
+        "$value": {
+          "value": 4,
+          "unit": "px"
+        }
+      },
+      "6": {
+        "$value": {
+          "value": 6,
+          "unit": "px"
+        }
+      },
+      "8": {
+        "$value": {
+          "value": 8,
+          "unit": "px"
+        }
+      },
+      "10": {
+        "$value": {
+          "value": 10,
+          "unit": "px"
+        }
+      },
+      "12": {
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        }
+      },
+      "14": {
+        "$value": {
+          "value": 14,
+          "unit": "px"
+        }
+      },
+      "16": {
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        }
+      },
+      "18": {
+        "$value": {
+          "value": 18,
+          "unit": "px"
+        }
+      },
+      "20": {
+        "$value": {
+          "value": 20,
+          "unit": "px"
+        }
+      },
+      "22": {
+        "$value": {
+          "value": 22,
+          "unit": "px"
+        }
+      },
+      "24": {
+        "$value": {
+          "value": 24,
+          "unit": "px"
+        }
+      },
+      "28": {
+        "$value": {
+          "value": 28,
+          "unit": "px"
+        }
+      },
+      "32": {
+        "$value": {
+          "value": 32,
+          "unit": "px"
+        }
+      },
+      "40": {
+        "$value": {
+          "value": 40,
+          "unit": "px"
+        }
+      },
+      "48": {
+        "$value": {
+          "value": 48,
+          "unit": "px"
+        }
+      },
+      "56": {
+        "$value": {
+          "value": 56,
+          "unit": "px"
+        }
+      }
+    },
+    "radius": {
+      "$type": "dimension",
+      "4": {
+        "$value": {
+          "value": 4,
+          "unit": "px"
+        }
+      },
+      "5": {
+        "$value": {
+          "value": 5,
+          "unit": "px"
+        }
+      },
+      "6": {
+        "$value": {
+          "value": 6,
+          "unit": "px"
+        }
+      },
+      "7": {
+        "$value": {
+          "value": 7,
+          "unit": "px"
+        }
+      },
+      "8": {
+        "$value": {
+          "value": 8,
+          "unit": "px"
+        }
+      },
+      "10": {
+        "$value": {
+          "value": 10,
+          "unit": "px"
+        }
+      },
+      "12": {
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        }
+      },
+      "14": {
+        "$value": {
+          "value": 14,
+          "unit": "px"
+        }
+      },
+      "16": {
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        }
+      },
+      "full": {
+        "$value": {
+          "value": 999,
+          "unit": "px"
+        }
+      }
+    },
+    "duration": {
+      "$type": "duration",
+      "short": {
+        "$value": {
+          "value": 200,
+          "unit": "ms"
+        }
+      }
+    },
+    "easing": {
+      "$type": "cubicBezier",
+      "ease-out": {
+        "$value": [
+          0,
+          0,
+          0.58,
+          1
+        ]
+      }
+    }
+  },
+  "semantic": {
+    "$description": "用途の名前で参照する層。実装が参照してよいのはここだけ。値は primitive へのエイリアス。色と影は light / dark に分け、OS の設定で切り替える",
+    "color": {
+      "$type": "color",
+      "light": {
+        "paper": {
+          "$value": "{primitive.color.gray.50}",
+          "$description": "管理画面とログインの背景（方眼の紙）"
+        },
+        "paper-dot": {
+          "$value": "{primitive.color.gray.150}",
+          "$description": "方眼の点"
+        },
+        "surface": {
+          "$value": "{primitive.color.white}",
+          "$description": "白い面。ページ上のウィンドウ、一覧、設定の項目、フォーム"
+        },
+        "surface-2": {
+          "$value": "{primitive.color.gray.50}",
+          "$description": "押せる行のホバー、頭文字の丸、押せないボタンの面"
+        },
+        "line": {
+          "$value": "{primitive.color.gray.100}",
+          "$description": "区切り線、面の縁"
+        },
+        "field-line": {
+          "$value": "{primitive.color.gray.400}",
+          "$description": "入力欄と選択欄の枠（コントラストの下限は design-spec 4.4）"
+        },
+        "text": {
+          "$value": "{primitive.color.gray.900}"
+        },
+        "text-2": {
+          "$value": "{primitive.color.gray.600}",
+          "$description": "日時、補足、控えめな操作（コントラストの下限は design-spec 4.4）"
+        },
+        "ink-ui": {
+          "$value": "{primitive.color.indigo.700}",
+          "$description": "ウィンドウと管理画面の主な操作、強調、管理画面の印、フォーカスの枠"
+        },
+        "ink-ui-hover": {
+          "$value": "{primitive.color.indigo.750}"
+        },
+        "on-ink-ui": {
+          "$value": "{primitive.color.white}",
+          "$description": "ink-ui の上の文字"
+        },
+        "ink-wash": {
+          "$value": "{primitive.color.indigo.50}",
+          "$description": "選んでいる行と絞り込みの淡い塗り"
+        },
+        "danger": {
+          "$value": "{primitive.color.red.700}",
+          "$description": "エラーの文字、確認の「削除」"
+        },
+        "on-danger": {
+          "$value": "{primitive.color.white}"
+        },
+        "scrim": {
+          "$value": "{primitive.color.shade.scrim}",
+          "$description": "確認のダイアログの後ろを暗くする幕"
+        }
+      },
+      "dark": {
+        "paper": {
+          "$value": "{primitive.color.gray.925}"
+        },
+        "paper-dot": {
+          "$value": "{primitive.color.gray.800}"
+        },
+        "surface": {
+          "$value": "{primitive.color.gray.875}",
+          "$description": "背景より少し明るいグレー"
+        },
+        "surface-2": {
+          "$value": "{primitive.color.gray.825}"
+        },
+        "line": {
+          "$value": "{primitive.color.gray.750}",
+          "$description": "ダークのウィンドウの細い縁にも使う"
+        },
+        "field-line": {
+          "$value": "{primitive.color.gray.500}"
+        },
+        "text": {
+          "$value": "{primitive.color.gray.75}"
+        },
+        "text-2": {
+          "$value": "{primitive.color.gray.300}"
+        },
+        "ink-ui": {
+          "$value": "{primitive.color.indigo.300}",
+          "$description": "ダークでは明るい藍"
+        },
+        "ink-ui-hover": {
+          "$value": "{primitive.color.indigo.250}"
+        },
+        "on-ink-ui": {
+          "$value": "{primitive.color.indigo.950}"
+        },
+        "ink-wash": {
+          "$value": "{primitive.color.indigo.900}"
+        },
+        "danger": {
+          "$value": "{primitive.color.red.300}"
+        },
+        "on-danger": {
+          "$value": "{primitive.color.indigo.950}",
+          "$description": "モックでは白だったが、ダークのエラー色の上の白は 4.5:1 に届かないので、ink-ui と同じ暗い色にする"
+        },
+        "scrim": {
+          "$value": "{primitive.color.shade.scrim}"
+        }
+      },
+      "fixed": {
+        "$description": "ページの上に出すもの（印、ピン、ハイライト、件数のバッジ）の色。ライト／ダークに関係なく同じ（設計仕様書 4.4「ページの上での見え方」）",
+        "ink": {
+          "$value": "{primitive.color.indigo.700}",
+          "$description": "印、ピン、選んだ箇所のハイライトの枠"
+        },
+        "on-ink": {
+          "$value": "{primitive.color.white}",
+          "$description": "ピンの頭文字、ピンの白い縁"
+        },
+        "badge": {
+          "$value": "{primitive.color.white}",
+          "$description": "件数のバッジの地。数字と縁は ink"
+        },
+        "highlight-fill": {
+          "$value": "{primitive.color.shade.ink-7}",
+          "$description": "選んだ箇所の塗り"
+        },
+        "highlight-fill-hover": {
+          "$value": "{primitive.color.shade.ink-4}",
+          "$description": "場所を選ぶ状態で、マウスを乗せた要素の塗り"
+        },
+        "highlight-halo": {
+          "$value": "{primitive.color.shade.halo-strong}",
+          "$description": "選んだ箇所の枠の外の白い縁"
+        },
+        "highlight-halo-hover": {
+          "$value": "{primitive.color.shade.halo}"
+        },
+        "alert": {
+          "$value": "{primitive.color.red.700}",
+          "$description": "サーバーにつながらないときに、件数のバッジの位置に出す「!」の地"
+        },
+        "on-alert": {
+          "$value": "{primitive.color.white}",
+          "$description": "「!」の文字"
+        }
+      }
+    },
+    "typography": {
+      "$type": "typography",
+      "overlay": {
+        "$description": "ページ上の画面（小さめ）",
+        "ui": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.13}",
+            "fontWeight": "{primitive.font.weight.regular}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "メニュー、ボタン、名前（名前は weight.semibold）"
+        },
+        "comment": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.14}",
+            "fontWeight": "{primitive.font.weight.regular}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.relaxed}"
+          },
+          "$description": "コメントの本文。日時や名前より一段大きい"
+        },
+        "meta": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.12}",
+            "fontWeight": "{primitive.font.weight.regular}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.tight}"
+          },
+          "$description": "日時、コメントした箇所の引用（引用は line-height.snug）、「対象が見つからない」のタグ"
+        },
+        "pin": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.12}",
+            "fontWeight": "{primitive.font.weight.semibold}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "ピンの頭文字"
+        },
+        "badge": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.11}",
+            "fontWeight": "{primitive.font.weight.semibold}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "件数のバッジ、頭文字の丸"
+        },
+        "ui-mobile": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.14}",
+            "fontWeight": "{primitive.font.weight.regular}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "スマートフォンの ui"
+        },
+        "comment-mobile": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.15}",
+            "fontWeight": "{primitive.font.weight.regular}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.relaxed}"
+          },
+          "$description": "スマートフォンのコメントの本文"
+        },
+        "field-mobile": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.16}",
+            "fontWeight": "{primitive.font.weight.regular}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "スマートフォンの入力欄（16px 未満だと iPhone で拡大される）"
+        }
+      },
+      "admin": {
+        "$description": "管理画面",
+        "body": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.14}",
+            "fontWeight": "{primitive.font.weight.regular}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "本文、ボタン（ボタンは weight.medium）"
+        },
+        "comment": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.15}",
+            "fontWeight": "{primitive.font.weight.regular}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.loose}"
+          },
+          "$description": "コメントの本文。ページ上より一段大きい"
+        },
+        "small": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.13}",
+            "fontWeight": "{primitive.font.weight.regular}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "件数、状態、名前、開く環境"
+        },
+        "caption": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.12}",
+            "fontWeight": "{primitive.font.weight.regular}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "一覧の行の見出し、日時"
+        },
+        "initial-small": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.10}",
+            "fontWeight": "{primitive.font.weight.semibold}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "一覧の行の頭文字の丸"
+        },
+        "path": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.16}",
+            "fontWeight": "{primitive.font.weight.semibold}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "中身の見出しのページのパス"
+        },
+        "brand": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.17}",
+            "fontWeight": "{primitive.font.weight.bold}",
+            "letterSpacing": "{primitive.font.letter-spacing.tight-17}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "ヘッダーの製品名、ダイアログの見出し"
+        },
+        "title": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.26}",
+            "fontWeight": "{primitive.font.weight.bold}",
+            "letterSpacing": "{primitive.font.letter-spacing.tight-26}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "画面の見出し（コメント、設定）"
+        },
+        "auth-title": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.22}",
+            "fontWeight": "{primitive.font.weight.bold}",
+            "letterSpacing": "{primitive.font.letter-spacing.tight-22}",
+            "lineHeight": "{primitive.font.line-height.heading}"
+          },
+          "$description": "ログイン、参加、はじめるの見出しと、左上の製品名"
+        },
+        "title-mobile": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.22}",
+            "fontWeight": "{primitive.font.weight.bold}",
+            "letterSpacing": "{primitive.font.letter-spacing.tight-22}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "スマートフォンの画面の見出し"
+        }
+      },
+      "popup": {
+        "$description": "拡張機能の設定",
+        "body": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.13}",
+            "fontWeight": "{primitive.font.weight.regular}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "本文、入力欄、ボタン（ボタンは weight.medium）"
+        },
+        "label": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.12}",
+            "fontWeight": "{primitive.font.weight.regular}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "項目名"
+        },
+        "brand": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.14}",
+            "fontWeight": "{primitive.font.weight.semibold}",
+            "letterSpacing": "{primitive.font.letter-spacing.tight-14}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "製品名"
+        }
+      }
+    },
+    "space": {
+      "$type": "dimension",
+      "$description": "余白。モックの CSS の値を段階で参照する。キーは px の値",
+      "2": {
+        "$value": "{primitive.space.2}"
+      },
+      "4": {
+        "$value": "{primitive.space.4}"
+      },
+      "6": {
+        "$value": "{primitive.space.6}"
+      },
+      "8": {
+        "$value": "{primitive.space.8}"
+      },
+      "10": {
+        "$value": "{primitive.space.10}"
+      },
+      "12": {
+        "$value": "{primitive.space.12}"
+      },
+      "14": {
+        "$value": "{primitive.space.14}"
+      },
+      "16": {
+        "$value": "{primitive.space.16}"
+      },
+      "18": {
+        "$value": "{primitive.space.18}"
+      },
+      "20": {
+        "$value": "{primitive.space.20}"
+      },
+      "22": {
+        "$value": "{primitive.space.22}"
+      },
+      "24": {
+        "$value": "{primitive.space.24}"
+      },
+      "28": {
+        "$value": "{primitive.space.28}"
+      },
+      "32": {
+        "$value": "{primitive.space.32}"
+      },
+      "40": {
+        "$value": "{primitive.space.40}"
+      },
+      "48": {
+        "$value": "{primitive.space.48}"
+      },
+      "56": {
+        "$value": "{primitive.space.56}"
+      }
+    },
+    "radius": {
+      "$type": "dimension",
+      "tag": {
+        "$value": "{primitive.radius.5}",
+        "$description": "「対象が見つからない」のタグ"
+      },
+      "thumb": {
+        "$value": "{primitive.radius.6}",
+        "$description": "一覧の行の縮小画像、ハイライト、アイコンだけのボタン"
+      },
+      "button-overlay": {
+        "$value": "{primitive.radius.7}",
+        "$description": "ページ上のウィンドウのボタン、拡張機能の設定の入力欄とボタン"
+      },
+      "control": {
+        "$value": "{primitive.radius.8}",
+        "$description": "管理画面のボタン、入力欄、メニューの行、スクリーンショット"
+      },
+      "screenshot-large": {
+        "$value": "{primitive.radius.10}",
+        "$description": "中身のスクリーンショット、拡張機能の設定の枠"
+      },
+      "surface": {
+        "$value": "{primitive.radius.12}",
+        "$description": "ページ上のウィンドウ、メニュー、管理画面の一覧と中身、設定の項目"
+      },
+      "dialog": {
+        "$value": "{primitive.radius.14}",
+        "$description": "確認のダイアログ"
+      },
+      "sheet": {
+        "$value": "{primitive.radius.16}",
+        "$description": "スマートフォンで下から開くウィンドウ（上の角だけ）、場所を選ぶ状態の札"
+      },
+      "pill": {
+        "$value": "{primitive.radius.full}",
+        "$description": "絞り込み、件数のバッジ"
+      }
+    },
+    "size": {
+      "$type": "dimension",
+      "pin": {
+        "$value": {
+          "value": 26,
+          "unit": "px"
+        },
+        "$description": "ピンの直径"
+      },
+      "pin-hit": {
+        "$value": {
+          "value": 44,
+          "unit": "px"
+        },
+        "$description": "タッチ操作でのピンの押せる範囲（見た目は pin のまま）"
+      },
+      "mark-hit": {
+        "$value": {
+          "value": 48,
+          "unit": "px"
+        },
+        "$description": "右下の印の押せる範囲"
+      },
+      "mark": {
+        "$value": {
+          "value": 44,
+          "unit": "px"
+        },
+        "$description": "右下の印の大きさ"
+      },
+      "badge": {
+        "$value": {
+          "value": 20,
+          "unit": "px"
+        },
+        "$description": "件数のバッジの高さと最小の幅"
+      },
+      "avatar-overlay": {
+        "$value": {
+          "value": 24,
+          "unit": "px"
+        },
+        "$description": "ページ上のスレッドの頭文字の丸"
+      },
+      "avatar-admin": {
+        "$value": {
+          "value": 28,
+          "unit": "px"
+        },
+        "$description": "管理画面のヘッダーと中身の頭文字の丸"
+      },
+      "avatar-row": {
+        "$value": {
+          "value": 20,
+          "unit": "px"
+        },
+        "$description": "一覧の行の頭文字の丸"
+      },
+      "window-width": {
+        "$value": {
+          "value": 328,
+          "unit": "px"
+        },
+        "$description": "ページ上のスレッドと入力欄の幅"
+      },
+      "menu-min-width": {
+        "$value": {
+          "value": 248,
+          "unit": "px"
+        },
+        "$description": "ページ上のメニューの最小の幅"
+      },
+      "comments-max-height": {
+        "$value": {
+          "value": 320,
+          "unit": "px"
+        },
+        "$description": "ページ上のスレッドのコメントの部分の最大の高さ（中だけ縦にスクロール）"
+      },
+      "control-overlay": {
+        "$value": {
+          "value": 30,
+          "unit": "px"
+        },
+        "$description": "ページ上のウィンドウのボタンの高さ"
+      },
+      "control-admin": {
+        "$value": {
+          "value": 32,
+          "unit": "px"
+        },
+        "$description": "管理画面のボタン、絞り込み、開く環境の高さ"
+      },
+      "menu-item": {
+        "$value": {
+          "value": 34,
+          "unit": "px"
+        },
+        "$description": "メニューの行の最小の高さ"
+      },
+      "field-auth": {
+        "$value": {
+          "value": 42,
+          "unit": "px"
+        },
+        "$description": "ログイン、参加、はじめるの入力欄とボタンの高さ"
+      },
+      "field-auth-mobile": {
+        "$value": {
+          "value": 46,
+          "unit": "px"
+        },
+        "$description": "同じ、スマートフォン"
+      },
+      "list-width": {
+        "$value": {
+          "value": 420,
+          "unit": "px"
+        },
+        "$description": "コメント一覧の左の一覧の幅"
+      },
+      "row-thumb-width": {
+        "$value": {
+          "value": 76,
+          "unit": "px"
+        },
+        "$description": "一覧の行の縮小画像の幅"
+      },
+      "row-thumb-height": {
+        "$value": {
+          "value": 56,
+          "unit": "px"
+        },
+        "$description": "一覧の行の縮小画像の高さ"
+      },
+      "dialog-width": {
+        "$value": {
+          "value": 400,
+          "unit": "px"
+        },
+        "$description": "確認のダイアログの幅"
+      },
+      "content-max-width": {
+        "$value": {
+          "value": 1240,
+          "unit": "px"
+        },
+        "$description": "管理画面の中身の最大の幅"
+      },
+      "paper-grid": {
+        "$value": {
+          "value": 18,
+          "unit": "px"
+        },
+        "$description": "方眼の紙の点の間隔"
+      },
+      "paper-dot": {
+        "$value": {
+          "value": 1,
+          "unit": "px"
+        },
+        "$description": "方眼の点の半径"
+      },
+      "focus-ring": {
+        "$value": {
+          "value": 2,
+          "unit": "px"
+        },
+        "$description": "フォーカスの枠の太さ。色は color.light/dark.ink-ui（ピンと右下の印は color.fixed.ink）"
+      },
+      "focus-offset": {
+        "$value": {
+          "value": 2,
+          "unit": "px"
+        },
+        "$description": "フォーカスの枠と要素の間"
+      },
+      "focus-offset-marker": {
+        "$value": {
+          "value": 4,
+          "unit": "px"
+        },
+        "$description": "ピンと右下の印のフォーカスの枠と要素の間（開いているピンの輪と見分けるため）"
+      },
+      "anchor-rule": {
+        "$value": {
+          "value": 2,
+          "unit": "px"
+        },
+        "$description": "コメントした箇所の左の藍の線の太さ"
+      },
+      "selected-rule": {
+        "$value": {
+          "value": 3,
+          "unit": "px"
+        },
+        "$description": "一覧の選んでいる行の左の線の太さ"
+      },
+      "underline-height": {
+        "$value": {
+          "value": 8,
+          "unit": "px"
+        },
+        "$description": "今の画面の切り替えの手描きの下線の高さ"
+      },
+      "dock-offset": {
+        "$value": {
+          "value": 20,
+          "unit": "px"
+        },
+        "$description": "右下の印の、画面の右と下からの距離"
+      },
+      "icon": {
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        },
+        "$description": "アイコンの大きさ（viewBox 16）"
+      },
+      "control-settings": {
+        "$value": {
+          "value": 36,
+          "unit": "px"
+        },
+        "$description": "設定の入力欄とボタンの高さ"
+      },
+      "control-popup": {
+        "$value": {
+          "value": 34,
+          "unit": "px"
+        },
+        "$description": "拡張機能の設定の入力欄とボタンの高さ"
+      },
+      "chip-mobile": {
+        "$value": {
+          "value": 36,
+          "unit": "px"
+        },
+        "$description": "スマートフォンの絞り込みの高さ"
+      },
+      "icon-button-overlay": {
+        "$value": {
+          "value": 28,
+          "unit": "px"
+        },
+        "$description": "ページ上のウィンドウのアイコンだけのボタン（×など）"
+      },
+      "icon-button-admin": {
+        "$value": {
+          "value": 32,
+          "unit": "px"
+        },
+        "$description": "管理画面のアイコンだけのボタン（⋯など）"
+      },
+      "status-dot": {
+        "$value": {
+          "value": 8,
+          "unit": "px"
+        },
+        "$description": "未解決の点"
+      },
+      "settings-max-width": {
+        "$value": {
+          "value": 760,
+          "unit": "px"
+        },
+        "$description": "設定の中身の最大の幅"
+      },
+      "auth-form-max-width": {
+        "$value": {
+          "value": 340,
+          "unit": "px"
+        },
+        "$description": "ログイン、参加、はじめるのフォームの最大の幅"
+      },
+      "popup-width": {
+        "$value": {
+          "value": 320,
+          "unit": "px"
+        },
+        "$description": "拡張機能の設定の幅"
+      },
+      "dock-offset-mobile": {
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        },
+        "$description": "スマートフォンで、右下の印の画面の右と下からの距離"
+      }
+    },
+    "stroke": {
+      "$type": "number",
+      "icon": {
+        "$value": 1.75,
+        "$description": "アイコンの線の太さ（viewBox 16 のとき）。端と角は丸める"
+      },
+      "underline": {
+        "$value": 3,
+        "$description": "手描きの下線の線の太さ（viewBox 100×8）"
+      }
+    },
+    "mark": {
+      "$description": "印の縁の揺らぎ（SVG の feTurbulence と feDisplacementMap）。形のパスは packages/ui の SVG が持つ",
+      "turbulence-frequency": {
+        "$type": "number",
+        "$value": 1.1,
+        "$description": "右下の印、ヘッダー、拡張機能の設定、手描きの下線"
+      },
+      "turbulence-frequency-large": {
+        "$type": "number",
+        "$value": 0.9,
+        "$description": "ログインの大きな印"
+      },
+      "turbulence-octaves": {
+        "$type": "number",
+        "$value": 2
+      },
+      "turbulence-seed": {
+        "$type": "number",
+        "$value": 7
+      },
+      "roughness": {
+        "$type": "number",
+        "$value": 0.7,
+        "$description": "右下の印、ヘッダー、拡張機能の設定、手描きの下線"
+      },
+      "roughness-large": {
+        "$type": "number",
+        "$value": 0.22,
+        "$description": "ログインの大きな印（大きく使うときは揺らぎを弱める）"
+      },
+      "tilt-large": {
+        "$type": "number",
+        "$value": -8,
+        "$description": "ログインの大きな印の傾き（deg）"
+      },
+      "large": {
+        "$type": "dimension",
+        "$value": {
+          "value": 440,
+          "unit": "px"
+        },
+        "$description": "ログインの大きな印の大きさ。スマートフォンは large-mobile"
+      },
+      "large-mobile": {
+        "$type": "dimension",
+        "$value": {
+          "value": 56,
+          "unit": "px"
+        }
+      },
+      "header": {
+        "$type": "dimension",
+        "$value": {
+          "value": 30,
+          "unit": "px"
+        },
+        "$description": "管理画面のヘッダーの印"
+      },
+      "header-mobile": {
+        "$type": "dimension",
+        "$value": {
+          "value": 24,
+          "unit": "px"
+        },
+        "$description": "スマートフォンの管理画面のヘッダーの印"
+      },
+      "popup": {
+        "$type": "dimension",
+        "$value": {
+          "value": 20,
+          "unit": "px"
+        },
+        "$description": "拡張機能の設定の印"
+      }
+    },
+    "shadow": {
+      "$type": "shadow",
+      "light": {
+        "card": {
+          "$value": [
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.063,
+                  0.086,
+                  0.133
+                ],
+                "alpha": 0.06,
+                "hex": "#101622"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 1,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 2,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 0,
+                "unit": "px"
+              }
+            },
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.063,
+                  0.086,
+                  0.133
+                ],
+                "alpha": 0.16,
+                "hex": "#101622"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 6,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 18,
+                "unit": "px"
+              },
+              "spread": {
+                "value": -6,
+                "unit": "px"
+              }
+            }
+          ],
+          "$description": "管理画面の一覧、中身、設定の項目"
+        },
+        "popover": {
+          "$value": [
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.063,
+                  0.086,
+                  0.133
+                ],
+                "alpha": 0.06,
+                "hex": "#101622"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 1,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 2,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 0,
+                "unit": "px"
+              }
+            },
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.063,
+                  0.086,
+                  0.133
+                ],
+                "alpha": 0.2,
+                "hex": "#101622"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 14,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 36,
+                "unit": "px"
+              },
+              "spread": {
+                "value": -6,
+                "unit": "px"
+              }
+            }
+          ],
+          "$description": "管理画面のメニューと確認のダイアログ"
+        },
+        "window": {
+          "$value": [
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.063,
+                  0.086,
+                  0.133
+                ],
+                "alpha": 0.06,
+                "hex": "#101622"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 1,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 2,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 0,
+                "unit": "px"
+              }
+            },
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.063,
+                  0.086,
+                  0.133
+                ],
+                "alpha": 0.18,
+                "hex": "#101622"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 14,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 36,
+                "unit": "px"
+              },
+              "spread": {
+                "value": -6,
+                "unit": "px"
+              }
+            }
+          ],
+          "$description": "ページ上のメニュー、スレッド、入力欄、場所を選ぶ状態の札。ダークは弱くして明るいページの上でにじませない"
+        }
+      },
+      "dark": {
+        "card": {
+          "$value": [
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "alpha": 0.3,
+                "hex": "#000000"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 1,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 2,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 0,
+                "unit": "px"
+              }
+            },
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "alpha": 0.5,
+                "hex": "#000000"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 8,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 24,
+                "unit": "px"
+              },
+              "spread": {
+                "value": -8,
+                "unit": "px"
+              }
+            }
+          ],
+          "$description": "管理画面の一覧、中身、設定の項目"
+        },
+        "popover": {
+          "$value": [
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "alpha": 0.3,
+                "hex": "#000000"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 1,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 2,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 0,
+                "unit": "px"
+              }
+            },
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "alpha": 0.45,
+                "hex": "#000000"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 8,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 24,
+                "unit": "px"
+              },
+              "spread": {
+                "value": -4,
+                "unit": "px"
+              }
+            }
+          ],
+          "$description": "管理画面のメニューと確認のダイアログ"
+        },
+        "window": {
+          "$value": [
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "alpha": 0.3,
+                "hex": "#000000"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 1,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 2,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 0,
+                "unit": "px"
+              }
+            },
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "alpha": 0.35,
+                "hex": "#000000"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 8,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 24,
+                "unit": "px"
+              },
+              "spread": {
+                "value": -4,
+                "unit": "px"
+              }
+            }
+          ],
+          "$description": "ページ上のメニュー、スレッド、入力欄、場所を選ぶ状態の札。ダークは弱くして明るいページの上でにじませない"
+        }
+      },
+      "fixed": {
+        "$description": "ページの上に出すもの。モードに関係なく同じ",
+        "pin": {
+          "$value": [
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "alpha": 1,
+                "hex": "#ffffff"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 0,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 0,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 2,
+                "unit": "px"
+              }
+            },
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.063,
+                  0.086,
+                  0.133
+                ],
+                "alpha": 0.35,
+                "hex": "#101622"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 2,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 6,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 0,
+                "unit": "px"
+              }
+            }
+          ]
+        },
+        "pin-hover": {
+          "$value": [
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "alpha": 1,
+                "hex": "#ffffff"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 0,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 0,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 2,
+                "unit": "px"
+              }
+            },
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.063,
+                  0.086,
+                  0.133
+                ],
+                "alpha": 0.45,
+                "hex": "#101622"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 3,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 10,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 0,
+                "unit": "px"
+              }
+            }
+          ]
+        },
+        "pin-open": {
+          "$value": [
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "alpha": 1,
+                "hex": "#ffffff"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 0,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 0,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 2,
+                "unit": "px"
+              }
+            },
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.141,
+                  0.255,
+                  0.541
+                ],
+                "alpha": 1,
+                "hex": "#24418a"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 0,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 0,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 4,
+                "unit": "px"
+              }
+            },
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.063,
+                  0.086,
+                  0.133
+                ],
+                "alpha": 0.35,
+                "hex": "#101622"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 2,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 8,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 0,
+                "unit": "px"
+              }
+            }
+          ]
+        },
+        "mark": {
+          "$value": {
+            "color": {
+              "colorSpace": "srgb",
+              "components": [
+                0.063,
+                0.086,
+                0.133
+              ],
+              "alpha": 0.35,
+              "hex": "#101622"
+            },
+            "offsetX": {
+              "value": 0,
+              "unit": "px"
+            },
+            "offsetY": {
+              "value": 3,
+              "unit": "px"
+            },
+            "blur": {
+              "value": 6,
+              "unit": "px"
+            },
+            "spread": {
+              "value": 0,
+              "unit": "px"
+            }
+          },
+          "$description": "右下の印。CSS の filter: drop-shadow() で付ける（広がりは使わない）"
+        },
+        "badge": {
+          "$value": {
+            "color": {
+              "colorSpace": "srgb",
+              "components": [
+                0.141,
+                0.255,
+                0.541
+              ],
+              "alpha": 1,
+              "hex": "#24418a"
+            },
+            "offsetX": {
+              "value": 0,
+              "unit": "px"
+            },
+            "offsetY": {
+              "value": 0,
+              "unit": "px"
+            },
+            "blur": {
+              "value": 0,
+              "unit": "px"
+            },
+            "spread": {
+              "value": 1.5,
+              "unit": "px"
+            }
+          }
+        },
+        "highlight": {
+          "$value": [
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.141,
+                  0.255,
+                  0.541
+                ],
+                "alpha": 1,
+                "hex": "#24418a"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 0,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 0,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 2,
+                "unit": "px"
+              }
+            },
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "alpha": 0.9,
+                "hex": "#ffffff"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 0,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 0,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 4,
+                "unit": "px"
+              }
+            }
+          ]
+        },
+        "highlight-hover": {
+          "$value": [
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.141,
+                  0.255,
+                  0.541
+                ],
+                "alpha": 1,
+                "hex": "#24418a"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 0,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 0,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 1.5,
+                "unit": "px"
+              }
+            },
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "alpha": 0.8,
+                "hex": "#ffffff"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 0,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 0,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 3,
+                "unit": "px"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "motion": {
+      "mark-hover-rotate": {
+        "$type": "number",
+        "$value": -20,
+        "$description": "右下の印にマウスを乗せたときに回す角度（deg）。OS で動きを減らす設定のときは回さない"
+      },
+      "mark-hover-duration": {
+        "$value": "{primitive.duration.short}"
+      },
+      "mark-hover-easing": {
+        "$value": "{primitive.easing.ease-out}"
+      }
+    },
+    "layer": {
+      "$type": "number",
+      "$description": "ページ上の画面の重なり順（z-index）。対象のページのどの要素よりも手前に出す",
+      "pins": {
+        "$value": 2147483000
+      },
+      "dock": {
+        "$value": 2147483001
+      },
+      "window": {
+        "$value": 2147483002
+      }
+    }
+  }
+}

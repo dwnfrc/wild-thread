@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>設定 — wild-thread モック</title>
+<!--
+  管理画面の設定（オーナーだけが開ける）。ヘッダーと背景はコメントと同じ。
+  状態は URL のクエリで切り替える。
+    （なし）          ふだんの状態
+    ?state=copied     招待リンクをコピーした
+    ?state=url-error  サイトの URL の形が正しくない
+    ?state=remove     メンバーの削除の確認
+    ?mode=local       ローカル（ログインなし、1人）。招待リンク、メンバー、ログアウト、サイトの URL の追加がない（コメントしたページのアドレスが自動で入る）
+  ライト／ダークは OS（ブラウザ）の設定に従う。
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f3f4f6; --paper-dot: #d3d7de; --surface: #ffffff; --surface-2: #f3f4f6; --line: #e1e4e8; --field-line: #8b919a;
+  --text: #1a1d22; --text-2: #5b616b; --ink: #24418a; --ink-ui: #24418a; --ink-ui-text: #ffffff; --ink-wash: #e9edf7; --danger: #b42318;
+  --shadow: 0 1px 2px rgba(16, 22, 34, .06), 0 6px 18px -6px rgba(16, 22, 34, .16);
+  --shadow-pop: 0 1px 2px rgba(16, 22, 34, .06), 0 14px 36px -6px rgba(16, 22, 34, .2);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #16181c; --paper-dot: #2a2e35; --surface: #1d2025; --surface-2: #272b31; --line: #363b43; --field-line: #6b717b;
+    --text: #e8eaed; --text-2: #a4aab3; --ink-ui: #9fb5ef; --ink-ui-text: #10141c; --ink-wash: #222a3a; --danger: #f0857a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -8px rgba(0, 0, 0, .5);
+    --shadow-pop: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -4px rgba(0, 0, 0, .45);
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh; color: var(--text);
+  font-family: "Inter", "Noto Sans JP", sans-serif; font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased;
+  background-color: var(--paper); background-image: radial-gradient(var(--paper-dot) 1px, transparent 1.2px); background-size: 18px 18px;
+}
+button, input { font: inherit; color: inherit; }
+svg { display: block; flex: none; }
+:where(a, button, input):focus-visible { outline: 2px solid var(--ink-ui); outline-offset: 2px; }
+
+.top { max-width: 1240px; margin: 0 auto; padding: 22px 32px 0; display: flex; align-items: center; gap: 28px; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand .mark { width: 30px; height: 30px; color: var(--ink-ui); }
+.brand b { font-size: 17px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+.brand span { color: var(--text-2); padding-left: 12px; border-left: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav { display: flex; gap: 22px; flex: 1; }
+.nav a { position: relative; color: var(--text-2); text-decoration: none; font-weight: 500; padding: 4px 0; }
+.nav a[aria-current] { color: var(--text); }
+.nav a[aria-current] svg { position: absolute; left: -4px; bottom: -6px; width: calc(100% + 8px); height: 8px; color: var(--ink-ui); }
+.me { display: flex; align-items: center; gap: 10px; color: var(--text-2); white-space: nowrap; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font-size: 12px; font-weight: 600; }
+.quiet { border: 0; background: none; color: var(--text-2); cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+
+main { max-width: 760px; margin: 0 auto; padding: 22px 32px 64px; }
+h1 { font-size: 26px; margin: 0 0 18px; letter-spacing: -.01em; }
+.card { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); padding: 20px 22px 22px; margin-bottom: 16px; }
+.card h2 { margin: 0 0 12px; font-size: 16px; }
+.row { display: flex; gap: 8px; align-items: center; }
+input { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--field-line); background: var(--surface); flex: 1; min-width: 0; }
+input[aria-invalid="true"] { border-color: var(--danger); }
+.error { color: var(--danger); font-size: 13px; margin: 6px 0 0; }
+.btn { height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--field-line); background: var(--surface); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+.btn:hover { background: var(--surface-2); }
+.btn--ink { background: var(--ink-ui); color: var(--ink-ui-text); border-color: transparent; }
+.btn--danger { background: var(--danger); color: #fff; border-color: transparent; }
+.btn--quiet { border-color: transparent; background: none; color: var(--text-2); }
+.btn--quiet:hover { color: var(--text); }
+.lines { list-style: none; margin: 0 0 12px; padding: 0; }
+.lines li { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--line); }
+.lines li:last-child { border-bottom: 0; }
+#urls:last-child { margin-bottom: 0; }
+.lines .url { flex: 1; font-variant-numeric: tabular-nums; }
+.lines .url em { font-style: normal; color: var(--ink-ui); }
+.invite .role { width: 76px; color: var(--text-2); }
+.invite .link { flex: 1; color: var(--text-2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.copied { color: var(--ink-ui); font-size: 13px; display: inline-flex; gap: 4px; align-items: center; }
+.person { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.person .avatar { flex: none; }
+.person b { font-weight: 500; }
+.person small { color: var(--text-2); font-size: 13px; margin-left: 4px; }
+.badge { font-size: 12px; color: var(--text-2); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; }
+.badge--owner { color: var(--ink-ui); border-color: var(--ink-ui); }
+.scrim { position: fixed; inset: 0; background: rgba(16, 22, 34, .32); display: grid; place-items: center; z-index: 10; }
+.dialog { width: 400px; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-pop); padding: 22px 24px 20px; }
+.dialog h2 { margin: 0 0 6px; font-size: 17px; }
+.dialog p { margin: 0 0 18px; color: var(--text-2); }
+.dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
+[data-show] { display: none !important; }
+@media (max-width: 767px) {
+  .top { padding: 14px 16px 0; gap: 12px; flex-wrap: wrap; }
+  .brand { flex: 1; }
+  .brand .mark { width: 24px; height: 24px; }
+  .me .avatar, .me .name { display: none; }
+  .nav { order: 3; flex-basis: 100%; }
+  main { padding: 16px 16px 40px; }
+  input { font-size: 16px; height: 44px; }
+  .btn { height: 44px; }
+  .invite li { flex-wrap: wrap; padding: 8px 0; }
+  .invite .link { flex-basis: 100%; order: 3; }
+  .members li { flex-wrap: wrap; padding: 10px 0; row-gap: 2px; }
+  .members .person { flex-wrap: wrap; column-gap: 10px; }
+  .members .person b { white-space: nowrap; }
+  .members .person small { flex-basis: 100%; margin-left: 38px; order: 3; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="wt-rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0.7" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <symbol id="wt-mark" viewBox="0 0 24 24"><g filter="url(#wt-rough)"><path d="M9.80 12.00 L9.70 3.90 Q9.70 0.91 12.00 1.37 Q14.30 1.14 14.30 3.90 L14.20 12.00Z M10.89 10.22 L18.21 5.52 Q20.64 4.01 21.43 6.11 Q22.78 7.86 20.54 9.26 L13.11 13.78Z M13.16 10.07 L19.84 13.91 Q22.51 15.53 21.34 17.62 Q20.81 19.91 17.94 18.22 L10.84 13.93Z M14.15 11.93 L14.11 20.48 Q14.10 23.06 11.90 22.85 Q9.60 23.18 9.60 20.53 L9.85 12.07Z M12.94 13.81 L5.61 18.25 Q3.14 19.75 2.27 17.67 Q0.86 15.92 3.28 14.47 L11.06 10.19Z M10.92 13.88 L4.36 9.95 Q1.86 8.42 2.95 6.45 Q3.44 4.17 6.18 5.77 L13.08 10.12Z" fill="currentColor"/><circle cx="12" cy="12" r="3" fill="currentColor"/></g></symbol>
+  <symbol id="scribble" viewBox="0 0 100 8" preserveAspectRatio="none"><path d="M2 5.5 C 20 3, 45 6.5, 62 4 S 90 3.5, 98 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" filter="url(#wt-rough)"/></symbol>
+</defs></svg>
+
+<header class="top">
+  <div class="brand"><svg class="mark" aria-hidden="true"><use href="#wt-mark"/></svg><b translate="no">wild-thread</b><span>サイトリニューアル</span></div>
+  <nav class="nav"><a href="#">コメント</a><a href="#" aria-current="page">設定<svg aria-hidden="true"><use href="#scribble"/></svg></a></nav>
+  <div class="me"><span class="avatar" aria-hidden="true">加</span><span class="name">加藤</span><button class="quiet" data-shared>ログアウト</button></div>
+</header>
+
+<main>
+  <h1>設定</h1>
+
+  <section class="card">
+    <h2><label for="name">プロジェクト名</label></h2>
+    <form class="row"><input id="name" name="name" value="サイトリニューアル"><button class="btn" type="submit">保存</button></form>
+  </section>
+
+  <section class="card">
+    <h2>サイトの URL</h2>
+    <ul class="lines" translate="no" id="urls">
+      <li><span class="url">http://localhost:5173</span><button class="btn btn--quiet">削除</button></li>
+      <li><span class="url">https://staging.example.com</span><button class="btn btn--quiet">削除</button></li>
+      <li><span class="url">https://<em>*</em>-myteam.vercel.app</span><button class="btn btn--quiet">削除</button></li>
+    </ul>
+    <form class="row" data-shared><input id="url" name="url" placeholder="https://" aria-label="追加するサイトの URL" translate="no"><button class="btn" type="submit">追加</button></form>
+    <p class="error" data-show="url-error">URL の形が正しくありません</p>
+  </section>
+
+  <section class="card" data-shared>
+    <h2>招待リンク</h2>
+    <ul class="lines invite">
+      <li><span class="role">メンバー用</span><span class="link" translate="no">https://review.example.com/invite/7Kq2…</span><span class="copied" data-show="copied">コピーしました</span><button class="btn">コピー</button><button class="btn btn--quiet">再発行</button></li>
+      <li><span class="role">ゲスト用</span><span class="link" translate="no">https://review.example.com/invite/Xa91…</span><button class="btn">コピー</button><button class="btn btn--quiet">再発行</button></li>
+    </ul>
+  </section>
+
+  <section class="card" data-shared>
+    <h2>メンバー</h2>
+    <ul class="lines members">
+      <li><span class="person"><span class="avatar" aria-hidden="true">加</span><b>加藤</b><small translate="no">kato@example.com</small></span><span class="badge badge--owner">オーナー</span></li>
+      <li><span class="person"><span class="avatar" aria-hidden="true">佐</span><b>佐藤</b><small translate="no">sato@example.com</small></span><span class="badge">メンバー</span><button class="btn btn--quiet">削除</button></li>
+      <li><span class="person"><span class="avatar" aria-hidden="true">田</span><b>田中</b><small translate="no">tanaka@client.example.jp</small></span><span class="badge">ゲスト</span><button class="btn btn--quiet">削除</button></li>
+    </ul>
+  </section>
+</main>
+
+<div class="scrim" data-show="remove">
+  <div class="dialog" role="alertdialog" aria-labelledby="rm-title">
+    <h2 id="rm-title">田中さんをプロジェクトから削除しますか？</h2>
+    <p>田中さんはログインできなくなります。書いたコメントは残ります。</p>
+    <div class="actions"><button class="btn">キャンセル</button><button class="btn btn--danger">削除</button></div>
+  </div>
+</div>
+
+<script>
+const state = new URLSearchParams(location.search).get('state') || '';
+document.querySelectorAll('[data-show]').forEach(el => { if (el.dataset.show === state) el.removeAttribute('data-show'); });
+if (new URLSearchParams(location.search).get('mode') === 'local') {
+  document.querySelectorAll('[data-shared]').forEach(el => el.remove());
+  document.getElementById('urls').innerHTML = '<li><span class="url">http://localhost:5173</span><button class="btn btn--quiet">削除</button></li><li><span class="url">http://localhost:3000</span><button class="btn btn--quiet">削除</button></li>';
+}
+if (state === 'url-error') { const u = document.getElementById('url'); u.value = 'staging.example'; u.setAttribute('aria-invalid', 'true'); }
+</script>
+</body>
+</html>

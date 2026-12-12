@@ -1,0 +1,18 @@
+{
+  "env": {
+    "IMPECCABLE_HOOK_DISABLED": "1",
+    "DO_NOT_TRACK": "1"
+  },
+  "extraKnownMarketplaces": {
+    "impeccable": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/pbakaus/impeccable.git",
+        "ref": "skill-v4.13.1"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "impeccable@impeccable": true
+  }
+}

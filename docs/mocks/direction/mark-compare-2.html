@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>印（アスタリスク）の比較 2 — wild-thread モック</title>
+<!--
+  背景の丸をなくし、手描きの勢いを持たせた3案。
+  既存のロゴは写さない。腕の数と先の形を変えている（6本／7本／5本）。
+  右下のアイコンは印そのものにする。どんなページの上でも見えるよう、白い縁と影を付ける。
+  押せる範囲は見た目より広く 48px の円にする。
+-->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root { --ink: #24418a; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px; background: #eceef1; font-family: Inter, "Noto Sans JP", sans-serif; color: #1a1d22; }
+table { border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px #d9dce1; }
+th { font-size: 12px; color: #5b616b; font-weight: 500; text-align: left; padding: 10px 18px; background: #f8f9fa; white-space: nowrap; }
+td { padding: 18px; border-top: 1px solid #eceef1; text-align: center; vertical-align: middle; }
+td.name { text-align: left; font-size: 15px; font-weight: 500; white-space: nowrap; }
+.big svg { width: 120px; height: 120px; color: var(--ink); display: block; margin: auto; }
+.bg-light { background: #ffffff; }
+.bg-blue { background: #2563eb; }
+.bg-dark { background: #1b2433; }
+.fab { position: relative; width: 48px; height: 48px; display: grid; place-items: center; margin: auto; }
+.fab svg { width: 44px; height: 44px; color: var(--ink); overflow: visible; filter: drop-shadow(0 3px 6px rgba(16, 22, 34, .35)); }
+.fab .badge { position: absolute; top: -2px; right: -4px; min-width: 20px; height: 20px; border-radius: 10px; background: #fff; color: var(--ink); font-size: 11px; font-weight: 600; line-height: 20px; text-align: center; box-shadow: 0 0 0 1.5px var(--ink); }
+.lockup { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+.lockup svg { width: 22px; height: 22px; color: var(--ink); }
+.tabs { display: grid; gap: 8px; justify-items: start; }
+.tab { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 6px; font-size: 12px; }
+.tab.l { background: #f1f3f5; color: #1a1d22; }
+.tab.d { background: #2b2f36; color: #e8eaed; }
+.tab svg { width: 16px; height: 16px; }
+.tab.l svg { color: var(--ink); }
+.tab.d svg { color: #9fb5ef; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.7" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+
+<table>
+  <thead><tr><th>案</th><th>印</th><th>右下のアイコン（白いページ）</th><th>（青いボタンの上）</th><th>（暗いページ）</th><th>ヘッダー</th><th>タブのアイコン</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<script>
+// 腕を1本ずつ多角形で描く。a: 角度、r: 長さ、w0: 中心での太さ、w1: 先の太さ、tip: 先の形
+function arm(a, r, w0, w1, tip) {
+  const rad = (a - 90) * Math.PI / 180, c = Math.cos(rad), s = Math.sin(rad);
+  const P = (x, y) => [12 + x * c - y * s, 12 + x * s + y * c].map(v => v.toFixed(2)).join(' ');
+  // x: 中心からの距離、y: 横の幅
+  if (tip === 'point') { // 筆：中ほどがふくらみ、先がとがる
+    return `M${P(0, -w0 / 2)} C${P(r * .45, -w0 * .9)} ${P(r * .78, -w0 * .55)} ${P(r, 0)} C${P(r * .78, w0 * .55)} ${P(r * .45, w0 * .9)} ${P(0, w0 / 2)}Z`;
+  }
+  if (tip === 'flare') { // スタンプ：先が広がり、先端はまっすぐ
+    return `M${P(0, -w0 / 2)} L${P(r, -w1 / 2)} L${P(r + .3, w1 / 2)} L${P(0, w0 / 2)}Z`;
+  }
+  // マーカー：太さはほぼ同じで、先は少しいびつに丸い
+  return `M${P(0, -w0 / 2)} L${P(r - w1 / 2, -w1 / 2)} Q${P(r + w1 * .15, -w1 / 2)} ${P(r + w1 * .05, 0)} Q${P(r + w1 * .1, w1 / 2)} ${P(r - w1 / 2, w1 / 2)} L${P(0, w0 / 2)}Z`;
+}
+const marks = {
+  marker: { name: 'D マーカー', arms: [[0, 10.4, 4.4, 4.6], [58, 10.9, 4.2, 4.4], [121, 10.1, 4.5, 4.8], [182, 10.6, 4.3, 4.5], [239, 10.2, 4.4, 4.7], [301, 10.8, 4.2, 4.4]], tip: 'round', core: 3.0 },
+  brush:  { name: 'E 筆',       arms: [[-4, 11.4, 2.9], [47, 10.0, 2.6], [101, 11.2, 3.1], [153, 9.4, 2.5], [204, 11.0, 3.0], [256, 9.8, 2.7], [309, 10.8, 2.9]], tip: 'point', core: 2.4 },
+  stamp:  { name: 'F スタンプ', arms: [[8, 10.6, 3.0, 6.4], [80, 10.2, 3.2, 6.0], [152, 10.8, 2.9, 6.6], [224, 10.0, 3.1, 6.2], [296, 10.5, 3.0, 6.4]], tip: 'flare', core: 2.6 },
+};
+const path = m => marks[m].arms.map(([a, r, w0, w1]) => arm(a, r, w0, w1, marks[m].tip)).join(' ');
+const svg = (m, { outline = false } = {}) => `
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <g filter="url(#rough)">
+      ${outline ? `<path d="${path(m)}" fill="#fff" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="${marks[m].core + 1.3}" fill="#fff"/>` : ''}
+      <path d="${path(m)}" fill="currentColor"/><circle cx="12" cy="12" r="${marks[m].core}" fill="currentColor"/>
+    </g>
+  </svg>`;
+const fab = m => `<span class="fab">${svg(m, { outline: true })}<span class="badge">3</span></span>`;
+document.getElementById('rows').innerHTML = Object.keys(marks).map(m => `
+  <tr>
+    <td class="name">${marks[m].name}</td>
+    <td class="big">${svg(m)}</td>
+    <td class="bg-light">${fab(m)}</td>
+    <td class="bg-blue">${fab(m)}</td>
+    <td class="bg-dark">${fab(m)}</td>
+    <td><span class="lockup">${svg(m)}wild-thread</span></td>
+    <td><div class="tabs"><span class="tab l">${svg(m)}wild-thread</span><span class="tab d">${svg(m)}wild-thread</span></div></td>
+  </tr>`).join('');
+</script>
+</body>
+</html>

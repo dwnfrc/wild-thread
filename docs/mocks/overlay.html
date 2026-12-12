@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コメント表示とスレッド — wild-thread モック</title>
+<!--
+  ページ上の画面（コメント表示、スレッド）のモック。
+  状態は URL のクエリで切り替える。
+    ?state=thread      ピンを押してコメントを開いた状態（既定）
+    ?state=menu        右下の印を押してメニューを開いた状態
+    ?state=picking     「コメントを追加」を押し、場所を選んでいる状態（マウスを乗せた要素がハイライトされる）
+    ?state=commenting  場所を選び、入力欄を開いた状態
+    ?state=failed      コメントできなかった
+    ?state=lost        メニューの「対象が見つからないコメント」から開いた状態
+    ?state=resolved    解決済みのコメントを開いた状態（コメントの一覧から開いた）
+    ?state=signed-out  ログインしていない
+    ?state=offline     サーバーに接続できない
+  &ink=a|b|c         アクセントのインク。比較のときだけ使う（a ブルーブラック / b 藍（採用） / c セピア）
+  ライト／ダークは OS（ブラウザ）の設定に従う。
+  下にある「対象のページ」は架空のサービスで、wild-thread ではない。
+  フォントはモックでは Google Fonts から読み込む。実装では同梱する（対象のページの CSP で止められるため）。
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ================= 対象のページ（架空の料金ページ） ================= */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body.host {
+  color-scheme: light;
+  background: #ffffff;
+  color: #14213d;
+  font-family: "Zen Kaku Gothic New", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.host a { color: inherit; text-decoration: none; }
+.host-header { border-bottom: 1px solid #eef1f6; }
+.host-wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+.host-header .host-wrap { height: 64px; display: flex; align-items: center; gap: 32px; }
+.host-logo { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+.host-logo i { width: 18px; height: 18px; border-radius: 5px; background: #2563eb; display: inline-block; }
+.host-nav { display: flex; gap: 24px; font-size: 14px; color: #475569; flex: 1; }
+.host-nav a[aria-current] { color: #14213d; font-weight: 700; }
+.host-login { border: 1px solid #2563eb; color: #2563eb !important; border-radius: 8px; padding: 7px 16px; font-size: 14px; font-weight: 500; }
+
+.host-hero { padding: 40px 0 28px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.host-hero h1 { font-size: 32px; margin: 0 0 8px; letter-spacing: .01em; }
+.host-hero p { margin: 0; color: #475569; font-size: 15px; }
+.host-toggle { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.host-seg { display: inline-flex; background: #f1f4f9; border-radius: 999px; padding: 3px; }
+.host-seg span { padding: 6px 16px; border-radius: 999px; color: #475569; }
+.host-seg span.on { background: #fff; color: #14213d; font-weight: 700; box-shadow: 0 1px 2px rgba(20,33,61,.12); }
+.host-save { color: #2563eb; font-weight: 500; }
+
+.host-plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.host-plan { border: 1px solid #e5e9f2; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.host-plan.pick { border: 2px solid #2563eb; padding: 23px; position: relative; }
+.host-plan .tag { position: absolute; top: -12px; left: 22px; background: #2563eb; color: #fff; font-size: 12px; padding: 3px 10px; border-radius: 999px; font-weight: 700; }
+.host-plan h2 { font-size: 16px; margin: 0; }
+.host-price { font-size: 30px; font-weight: 700; display: inline-flex; align-items: baseline; gap: 4px; align-self: flex-start; }
+.host-price small { font-size: 14px; color: #475569; font-weight: 500; }
+.host-plan ul { list-style: none; margin: 0; padding: 0; font-size: 14px; color: #334155; display: grid; gap: 6px; }
+.host-plan li::before { content: "✓"; color: #2563eb; margin-right: 8px; font-weight: 700; }
+.host-btn { display: block; text-align: center; border-radius: 8px; padding: 11px 0; font-size: 15px; font-weight: 700; margin-top: auto; }
+.host-btn.primary { background: #2563eb; color: #fff !important; }
+.host-btn.ghost { border: 1px solid #cbd5e1; color: #14213d; }
+
+.host-compare { margin: 36px 0 80px; }
+.host-compare h3 { font-size: 18px; margin: 0 0 12px; }
+.host-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.host-table th, .host-table td { padding: 12px 16px; border-bottom: 1px solid #eef1f6; text-align: left; }
+.host-table thead th { background: #f8fafc; font-weight: 700; color: #334155; }
+
+@media (max-width: 767px) {
+  .host-header .host-wrap { gap: 16px; }
+  .host-nav { display: none; }
+  .host-logo { flex: 1; }
+  .host-hero { padding: 28px 0 20px; }
+  .host-hero h1 { font-size: 26px; }
+  .host-plans { grid-template-columns: 1fr; }
+  .host-table { font-size: 13px; }
+  .host-table th, .host-table td { padding: 10px 8px; }
+}
+
+/* ================= wild-thread ================= */
+/* 対象のページの中に置くが、見た目は対象のページから独立させる。
+   実装では Shadow DOM などで隔離する（Phase 3）。 */
+.wt {
+  --wt-surface: #ffffff;
+  --wt-surface-2: #f3f4f6;
+  --wt-line: #e1e4e8;          /* 区切り線 */
+  --wt-field-line: #8b919a;    /* 入力欄の枠（3:1 以上） */
+  --wt-text: #1a1d22;
+  --wt-text-2: #5b616b;
+  --wt-danger: #b42318;
+  --wt-shadow: 0 1px 2px rgba(16, 22, 34, .06), 0 14px 36px -6px rgba(16, 22, 34, .18);
+  --wt-ink: #24418a;           /* ピン、アイコン、ハイライト（モードに関係なく同じ） */
+  --wt-ink-ui: var(--wt-ink);  /* ウィンドウの中のボタンや強調（ダークでは明るくする） */
+  --wt-ink-ui-text: #ffffff;
+  color-scheme: light;
+  font-family: "Inter", "Noto Sans JP", sans-serif;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--wt-text);
+  -webkit-font-smoothing: antialiased;
+}
+html[data-ink="a"] .wt { --wt-ink: #1f2b47; }
+html[data-ink="c"] .wt { --wt-ink: #4a3426; }
+@media (prefers-color-scheme: dark) {
+  .wt {
+    color-scheme: dark;
+    --wt-surface: #1d2025;
+    --wt-surface-2: #272b31;
+    --wt-line: #363b43;
+    --wt-field-line: #6b717b;
+    --wt-text: #e8eaed;
+    --wt-text-2: #a4aab3;
+    --wt-danger: #f0857a;
+    --wt-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -4px rgba(0, 0, 0, .35);
+    --wt-ink-ui: #9fb5ef;
+    --wt-ink-ui-text: #10141c;
+  }
+  html[data-ink="a"] .wt { --wt-ink-ui: #aab9dc; }
+  html[data-ink="c"] .wt { --wt-ink-ui: #d6b59c; }
+}
+:where(.wt) :where(*, *::before, *::after) { box-sizing: border-box; }
+:where(.wt) :where(button, textarea) { font: inherit; color: inherit; }
+:where(.wt) :where(svg) { display: block; flex: none; }
+:where(.wt) :where(button) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.wt :where(button, textarea, [tabindex]):focus-visible { outline: 2px solid var(--wt-ink-ui); outline-offset: 2px; }
+
+/* --- ピン：要素の右上の角の外側に置く --- */
+.wt-layer { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; z-index: 2147483000; }
+.wt-pin {
+  position: absolute; width: 26px; height: 26px; border-radius: 50%;
+  border: 0; padding: 0; cursor: pointer;
+  background: var(--wt-ink); color: #fff;
+  font-size: 12px; font-weight: 600; line-height: 26px; text-align: center;
+  box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(16, 22, 34, .35);
+}
+.wt-pin:hover { box-shadow: 0 0 0 2px #fff, 0 3px 10px rgba(16, 22, 34, .45); }
+.wt-pin[aria-expanded="true"] {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--wt-ink), 0 2px 8px rgba(16, 22, 34, .35);
+}
+.wt .wt-pin:focus-visible, .wt .wt-fab:focus-visible { outline: 2px solid var(--wt-ink); outline-offset: 4px; }
+@media (pointer: coarse) {
+  .wt-pin::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
+}
+
+/* --- 箇所のハイライト --- */
+.wt-highlight {
+  position: absolute; border-radius: 6px; pointer-events: none;
+  background: color-mix(in srgb, var(--wt-ink) 7%, transparent);
+  box-shadow: 0 0 0 2px var(--wt-ink), 0 0 0 4px rgba(255, 255, 255, .9);
+}
+.wt-highlight.is-hover {
+  background: color-mix(in srgb, var(--wt-ink) 4%, transparent);
+  box-shadow: 0 0 0 1.5px var(--wt-ink), 0 0 0 3px rgba(255, 255, 255, .8);
+}
+
+/* --- 右下のアイコンとメニュー --- */
+.wt-dock { position: fixed; right: 20px; bottom: 20px; z-index: 2147483001; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.wt-dock-row { display: flex; align-items: center; gap: 10px; }
+/* 右下のアイコンは印そのもの。背景の丸は付けず、白い縁と影でどんなページの上でも見えるようにする。押せる範囲は 48px の円 */
+.wt-fab {
+  position: relative; width: 48px; height: 48px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  background: transparent; color: var(--wt-ink); display: grid; place-items: center;
+}
+.wt-fab svg { width: 44px; height: 44px; overflow: visible; filter: drop-shadow(0 3px 6px rgba(16, 22, 34, .35)); transition: transform .2s ease-out; }
+.wt-fab:hover .wt-bubble { transform: rotate(-20deg); }
+@media (prefers-reduced-motion: reduce) { .wt-fab svg { transition: none; } }
+.wt-badge {
+  position: absolute; top: -2px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 10px; background: #fff; color: var(--wt-ink);
+  font-size: 11px; font-weight: 600; line-height: 20px; text-align: center;
+  box-shadow: 0 0 0 1.5px var(--wt-ink);
+}
+.wt-mode {
+  height: 32px; padding: 0 14px 0 12px; gap: 6px; border-radius: 16px; display: flex; align-items: center;
+  background: var(--wt-surface); color: var(--wt-text); border: 1px solid var(--wt-line); box-shadow: var(--wt-shadow);
+  white-space: nowrap;
+}
+.wt-menu {
+  min-width: 248px; padding: 6px; margin: 0; list-style: none;
+  background: var(--wt-surface); border: 1px solid var(--wt-line); border-radius: 12px; box-shadow: var(--wt-shadow);
+}
+.wt-menu button {
+  width: 100%; min-height: 34px; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 0; border-radius: 8px;
+  background: transparent; cursor: pointer; text-align: left;
+}
+.wt-menu button:hover, .wt-menu button.is-hover { background: var(--wt-surface-2); }
+.wt-menu svg { color: var(--wt-text-2); }
+.wt-menu .wt-trail { margin-left: auto; color: var(--wt-text-2); font-variant-numeric: tabular-nums; }
+.wt-menu hr { border: 0; border-top: 1px solid var(--wt-line); margin: 6px 4px; }
+
+/* --- ウィンドウ（スレッド、入力欄） --- */
+.wt-pop {
+  position: absolute; width: 328px; z-index: 2147483002;
+  background: var(--wt-surface); border: 1px solid var(--wt-line); border-radius: 12px; box-shadow: var(--wt-shadow);
+}
+.wt-pop--lost { position: static; }
+.wt-pop-head { display: flex; align-items: flex-start; gap: 8px; padding: 12px 10px 10px 14px; border-bottom: 1px solid var(--wt-line); }
+.wt-pop-head-main { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.wt-anchor {
+  margin: 0; padding: 1px 0 1px 10px; border-left: 2px solid var(--wt-ink-ui);
+  color: var(--wt-text-2); font-size: 12px; line-height: 1.5;
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+}
+.wt-anchor span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wt-lost {
+  display: inline-flex; align-items: center; gap: 4px; justify-self: start; height: 20px; padding: 0 7px; border-radius: 5px;
+  font-size: 12px; color: var(--wt-ink-ui); border: 1px dashed var(--wt-ink-ui);
+}
+.wt-icon-btn { border: 0; background: transparent; width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; color: var(--wt-text-2); cursor: pointer; margin-top: -4px; }
+.wt-icon-btn:hover { background: var(--wt-surface-2); }
+
+/* コメントした時点の画面（位置不明のとき） */
+.wt-shot { margin: 12px 14px 0; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--wt-line); }
+.wt-shot-img {
+  /* モックでは対象のページの見た目を HTML で描く。実装では保存したスクリーンショットの画像 */
+  background: #fff; color: #14213d; font-family: "Zen Kaku Gothic New", sans-serif; font-size: 12px;
+  padding: 18px 14px; display: flex; align-items: center; gap: 10px; justify-content: flex-end;
+}
+.wt-shot-img .seg { display: inline-flex; background: #f1f4f9; border-radius: 999px; padding: 2px; }
+.wt-shot-img .seg span { padding: 3px 10px; border-radius: 999px; color: #475569; }
+.wt-shot-img .seg .on { background: #fff; color: #14213d; font-weight: 700; }
+.wt-shot-img .save { color: #2563eb; font-weight: 500; padding: 2px 4px; border-radius: 4px; box-shadow: 0 0 0 2px var(--wt-ink); }
+
+.wt-comments { list-style: none; margin: 0; padding: 12px 14px 4px; display: grid; gap: 14px; max-height: 320px; overflow: auto; overscroll-behavior: contain; }
+.wt-comment { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; }
+.wt-avatar {
+  width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--wt-surface-2); color: var(--wt-text); font-size: 11px; font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--wt-line);
+}
+.wt-meta { margin: 0; display: flex; align-items: baseline; gap: 8px; line-height: 1.4; min-width: 0; }
+.wt-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wt-meta time { color: var(--wt-text-2); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wt-body { margin: 2px 0 0; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; word-break: auto-phrase; }
+
+.wt-form { margin: 0; padding: 10px 14px 12px; display: grid; gap: 8px; }
+.wt-pop--compose .wt-form { padding-top: 12px; }
+.wt-textarea {
+  width: 100%; min-height: 38px; resize: none; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--wt-field-line); background: var(--wt-surface); font-size: 14px; line-height: 1.6;
+}
+.wt-textarea:focus { outline: 2px solid var(--wt-ink-ui); outline-offset: -1px; border-color: transparent; }
+.wt-textarea::placeholder { color: var(--wt-text-2); }
+.wt-actions { display: flex; align-items: center; gap: 6px; }
+.wt-actions .wt-spacer { flex: 1; }
+.wt-btn {
+  height: 30px; padding: 0 12px; border-radius: 7px; border: 0; cursor: pointer;
+  font-weight: 500; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+}
+.wt-btn--primary { background: var(--wt-ink-ui); color: var(--wt-ink-ui-text); }
+.wt-btn--primary:hover { background: color-mix(in srgb, var(--wt-ink-ui) 88%, var(--wt-text)); }
+.wt-btn:disabled, .wt-btn:disabled:hover { background: var(--wt-surface-2); color: var(--wt-text-2); cursor: default; }
+.wt-btn--quiet { background: transparent; color: var(--wt-text-2); }
+.wt-btn--quiet:hover { background: var(--wt-surface-2); color: var(--wt-text); }
+
+/* 追加した状態 */
+.wt-alert { display: none; position: absolute; top: -2px; right: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--wt-danger); color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.wt-offline { margin: 4px 8px 6px; color: var(--wt-danger); }
+.wt-menu--offline { padding: 8px; }
+.wt-error { margin: 0; color: var(--wt-danger); font-size: 13px; }
+.wt-resolved-note { margin: 0; display: flex; align-items: center; gap: 6px; color: var(--wt-text-2); font-size: 12px; }
+.wt-resolved-note span { margin-left: 4px; }
+.wt-reopen, .wt-resolved-note, .wt-error { display: none; }
+html.is-resolved .wt-reopen { display: inline-flex; }
+html.is-resolved .wt-resolved-note { display: flex; }
+html.is-resolved .wt-resolve { display: none; }
+html.is-failed .wt-error { display: block; }
+html.is-signed-out .wt-pin, html.is-signed-out .wt-badge, html.is-offline .wt-pin, html.is-offline .wt-badge { display: none; }
+html.is-offline .wt-alert { display: block; }
+.wt-menu--signed-out, .wt-menu--offline { display: none; }
+html.is-signed-out .wt-menu--signed-out, html.is-offline .wt-menu--offline { display: block; }
+
+/* 状態ごとに出すもの */
+.wt-menu, .wt-mode, .wt-pop--thread, .wt-pop--compose, .wt-pop--lost, .wt-highlight, .wt-fab .wt-x { display: none; }
+html[data-state="menu"] #wt-menu { display: block; }
+html[data-state="thread"] .wt-pop--thread { display: block; }
+html[data-state="lost"] .wt-pop--lost { display: block; }
+html[data-state="picking"] .wt-mode { display: flex; }
+html[data-state="picking"] .wt-highlight.is-hover { display: block; }
+html[data-state="commenting"] .wt-pop--compose,
+html[data-state="commenting"] .wt-highlight:not(.is-hover) { display: block; }
+html[data-state="picking"] .wt-fab .wt-bubble, html[data-state="commenting"] .wt-fab .wt-bubble,
+html[data-state="picking"] .wt-badge, html[data-state="commenting"] .wt-badge { display: none; }
+html[data-state="picking"] .wt-fab .wt-x, html[data-state="commenting"] .wt-fab .wt-x { display: block; }
+html[data-state="picking"] body.host, html[data-state="commenting"] body.host { cursor: crosshair; }
+
+/* --- タッチ操作：押せる大きさを 44px にする --- */
+@media (pointer: coarse) {
+  .wt-menu button { min-height: 44px; }
+  .wt-icon-btn { width: 44px; height: 44px; margin: -10px -6px -10px 0; }
+  .wt-btn { height: 44px; padding: 0 16px; }
+}
+
+/* --- スマートフォン：ウィンドウは画面の下から開く --- */
+@media (max-width: 767px) {
+  .wt-dock { right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .wt-pop {
+    position: fixed; left: 0 !important; right: 0; bottom: 0; top: auto !important; width: auto;
+    border-radius: 16px 16px 0 0; border-bottom: 0; max-height: 62dvh; flex-direction: column;
+  }
+  html[data-state="thread"] .wt-pop--thread, html[data-state="lost"] .wt-pop--lost { display: flex; }
+  .wt-comments { max-height: none; flex: 1; }
+  .wt { font-size: 14px; }
+  .wt-body { font-size: 15px; }
+  .wt-textarea { font-size: 16px; min-height: 44px; }
+  .wt-form { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  /* 下からウィンドウを開いている間は、右下のアイコンを隠す */
+  html[data-state="thread"] .wt-dock, html[data-state="commenting"] .wt-dock,
+  html[data-state="lost"] .wt-dock-row { display: none; }
+}
+</style>
+</head>
+<body class="host">
+
+<!-- ============ 対象のページ ============ -->
+<header class="host-header">
+  <div class="host-wrap">
+    <a class="host-logo" href="#"><i></i>Acme Notes</a>
+    <nav class="host-nav"><a href="#">機能</a><a href="#" aria-current="page">料金</a><a href="#">会社概要</a></nav>
+    <a class="host-login" href="#">ログイン</a>
+  </div>
+</header>
+<main class="host-wrap">
+  <section class="host-hero">
+    <div>
+      <h1>シンプルな料金プラン</h1>
+      <p>チームの人数に合わせて選べます。プランはいつでも変更できます。</p>
+    </div>
+    <div class="host-toggle">
+      <span class="host-seg"><span class="on">月額</span><span>年額</span></span>
+      <span class="host-save">年額なら1か月分お得</span>
+    </div>
+  </section>
+  <section class="host-plans">
+    <article class="host-plan">
+      <h2>フリー</h2>
+      <div class="host-price">¥0<small>/ 月</small></div>
+      <ul><li>メンバー3人まで</li><li>ノート100件まで</li><li>共有リンク</li></ul>
+      <a class="host-btn ghost" href="#">無料ではじめる</a>
+    </article>
+    <article class="host-plan pick">
+      <span class="tag">おすすめ</span>
+      <h2>スタンダード</h2>
+      <div class="host-price" id="price-standard">¥980<small>/ 月</small></div>
+      <ul><li>メンバー10人まで</li><li>ノート無制限</li><li>共有リンクとパスワード</li></ul>
+      <a class="host-btn primary" href="#" id="cta-standard">申し込みはこちら</a>
+    </article>
+    <article class="host-plan">
+      <h2>チーム</h2>
+      <div class="host-price">¥2,400<small>/ 月</small></div>
+      <ul><li>メンバー無制限</li><li>ノート無制限</li><li>権限の管理</li></ul>
+      <a class="host-btn ghost" href="#">お問い合わせ</a>
+    </article>
+  </section>
+  <section class="host-compare">
+    <h3>プランの比較</h3>
+    <table class="host-table" id="plan-table">
+      <thead><tr><th></th><th>フリー</th><th>スタンダード</th><th>チーム</th></tr></thead>
+      <tbody>
+        <tr><th>メンバー</th><td>3人</td><td>10人</td><td>無制限</td></tr>
+        <tr><th>ノート</th><td>100件</td><td>無制限</td><td>無制限</td></tr>
+        <tr><th>年額</th><td>¥0</td><td>¥9,800</td><td>¥24,000</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<!-- ============ wild-thread ============ -->
+<div class="wt" lang="ja">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- 印：マーカーで描いたようなアスタリスク（6本）。縁を少し揺らして手描きの感じを出す -->
+      <filter id="wt-rough" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="0.7" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <symbol id="wt-mark" viewBox="0 0 24 24"><g filter="url(#wt-rough)"><path d="M9.80 12.00 L9.70 3.90 Q9.70 0.91 12.00 1.37 Q14.30 1.14 14.30 3.90 L14.20 12.00Z M10.89 10.22 L18.21 5.52 Q20.64 4.01 21.43 6.11 Q22.78 7.86 20.54 9.26 L13.11 13.78Z M13.16 10.07 L19.84 13.91 Q22.51 15.52 20.86 17.33 Q19.83 19.51 17.36 18.02 L10.84 13.93Z M14.15 12.08 L13.96 20.42 Q13.86 23.35 11.62 22.82 Q9.37 22.96 9.46 20.27 L9.85 11.92Z M13.13 13.89 L6.48 18.06 Q3.86 19.63 3.06 17.37 Q1.64 15.48 4.06 14.03 L10.87 10.11Z M10.92 13.80 L3.50 9.46 Q1.04 7.98 2.55 6.32 Q3.50 4.33 5.76 5.68 L13.08 10.20Z" fill="currentColor"/><circle cx="12" cy="12" r="3" fill="currentColor"/></g></symbol>
+      <symbol id="wt-mark-outlined" viewBox="0 0 24 24"><g filter="url(#wt-rough)"><path d="M9.80 12.00 L9.70 3.90 Q9.70 0.91 12.00 1.37 Q14.30 1.14 14.30 3.90 L14.20 12.00Z M10.89 10.22 L18.21 5.52 Q20.64 4.01 21.43 6.11 Q22.78 7.86 20.54 9.26 L13.11 13.78Z M13.16 10.07 L19.84 13.91 Q22.51 15.52 20.86 17.33 Q19.83 19.51 17.36 18.02 L10.84 13.93Z M14.15 12.08 L13.96 20.42 Q13.86 23.35 11.62 22.82 Q9.37 22.96 9.46 20.27 L9.85 11.92Z M13.13 13.89 L6.48 18.06 Q3.86 19.63 3.06 17.37 Q1.64 15.48 4.06 14.03 L10.87 10.11Z M10.92 13.80 L3.50 9.46 Q1.04 7.98 2.55 6.32 Q3.50 4.33 5.76 5.68 L13.08 10.20Z" fill="#fff" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="4.3" fill="#fff"/><path d="M9.80 12.00 L9.70 3.90 Q9.70 0.91 12.00 1.37 Q14.30 1.14 14.30 3.90 L14.20 12.00Z M10.89 10.22 L18.21 5.52 Q20.64 4.01 21.43 6.11 Q22.78 7.86 20.54 9.26 L13.11 13.78Z M13.16 10.07 L19.84 13.91 Q22.51 15.52 20.86 17.33 Q19.83 19.51 17.36 18.02 L10.84 13.93Z M14.15 12.08 L13.96 20.42 Q13.86 23.35 11.62 22.82 Q9.37 22.96 9.46 20.27 L9.85 11.92Z M13.13 13.89 L6.48 18.06 Q3.86 19.63 3.06 17.37 Q1.64 15.48 4.06 14.03 L10.87 10.11Z M10.92 13.80 L3.50 9.46 Q1.04 7.98 2.55 6.32 Q3.50 4.33 5.76 5.68 L13.08 10.20Z" fill="currentColor"/><circle cx="12" cy="12" r="3" fill="currentColor"/></g></symbol>
+    </defs>
+  </svg>
+  <div class="wt-layer">
+    <button class="wt-pin" data-target="cta-standard" aria-label="加藤のスレッド" aria-expanded="false">加</button>
+    <button class="wt-pin" data-target="plan-table" aria-label="田中のスレッド" aria-expanded="false">田</button>
+    <div class="wt-highlight" data-target="price-standard"></div>
+    <div class="wt-highlight is-hover" data-target="price-standard"></div>
+
+    <!-- スレッド -->
+    <section class="wt-pop wt-pop--thread" role="dialog" aria-labelledby="wt-thread-anchor" data-pin="cta-standard">
+      <header class="wt-pop-head">
+        <div class="wt-pop-head-main">
+          <p class="wt-resolved-note"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>解決済み<span>加藤が 12/06 に解決</span></p>
+          <p class="wt-anchor" id="wt-thread-anchor">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M6 6h4v4H6z" fill="currentColor" stroke="none"/></svg>
+            <span>申し込みはこちら</span>
+          </p>
+        </div>
+        <button class="wt-icon-btn" aria-label="閉じる"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </header>
+      <ol class="wt-comments">
+        <li class="wt-comment">
+          <span class="wt-avatar" aria-hidden="true">加</span>
+          <div><p class="wt-meta"><span class="wt-name">加藤</span><time datetime="2026-12-06T10:20">12/06 10:20</time></p>
+          <p class="wt-body">ボタンの文言をもう少し具体的にしたいです。何が始まるのかが分からない。</p></div>
+        </li>
+        <li class="wt-comment">
+          <span class="wt-avatar" aria-hidden="true">佐</span>
+          <div><p class="wt-meta"><span class="wt-name">佐藤</span><time datetime="2026-12-06T11:02">12/06 11:02</time></p>
+          <p class="wt-body">「14日間無料で試す」でどうでしょう</p></div>
+        </li>
+      </ol>
+      <form class="wt-form">
+        <textarea class="wt-textarea" name="body" rows="1" placeholder="返信" aria-label="返信"></textarea>
+        <div class="wt-actions">
+          <button type="button" class="wt-btn wt-btn--quiet wt-resolve">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>解決</button>
+          <button type="button" class="wt-btn wt-btn--quiet wt-reopen">未解決に戻す</button>
+          <span class="wt-spacer"></span>
+          <button type="submit" class="wt-btn wt-btn--primary" disabled>返信</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- コメントの入力欄（箇所を選んだあと） -->
+    <section class="wt-pop wt-pop--compose" role="dialog" aria-labelledby="wt-compose-anchor" data-under="price-standard">
+      <form class="wt-form">
+        <p class="wt-anchor" id="wt-compose-anchor">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M6 6h4v4H6z" fill="currentColor" stroke="none"/></svg>
+          <span>¥980 / 月</span>
+        </p>
+        <textarea class="wt-textarea" name="body" rows="2" aria-label="コメント">税込か税抜きかを書いてください</textarea>
+        <p class="wt-error" role="alert">コメントできませんでした</p>
+        <div class="wt-actions">
+          <span class="wt-spacer"></span>
+          <button type="button" class="wt-btn wt-btn--quiet">キャンセル</button>
+          <button type="submit" class="wt-btn wt-btn--primary">コメント</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div class="wt-dock">
+    <!-- 位置不明のスレッド（メニューの「位置不明」から開く） -->
+    <section class="wt-pop wt-pop--lost" role="dialog" aria-labelledby="wt-lost-anchor">
+      <header class="wt-pop-head">
+        <div class="wt-pop-head-main">
+          <span class="wt-lost">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke-dasharray="2.4 2"/></svg>対象が見つからない</span>
+          <p class="wt-anchor" id="wt-lost-anchor"><span>「年額なら2か月分お得」</span></p>
+        </div>
+        <button class="wt-icon-btn" aria-label="閉じる"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </header>
+      <figure class="wt-shot">
+        <div class="wt-shot-img" role="img" aria-label="コメントしたときの画面">
+          <span class="seg"><span class="on">月額</span><span>年額</span></span><span class="save">年額なら2か月分お得</span>
+        </div>
+      </figure>
+      <ol class="wt-comments">
+        <li class="wt-comment">
+          <span class="wt-avatar" aria-hidden="true">田</span>
+          <div><p class="wt-meta"><span class="wt-name">田中</span><time datetime="2026-12-04T16:40">12/04 16:40</time></p>
+          <p class="wt-body">割引は2か月分ではなく1か月分です</p></div>
+        </li>
+        <li class="wt-comment">
+          <span class="wt-avatar" aria-hidden="true">佐</span>
+          <div><p class="wt-meta"><span class="wt-name">佐藤</span><time datetime="2026-12-05T09:12">12/05 09:12</time></p>
+          <p class="wt-body">確認します</p></div>
+        </li>
+        <li class="wt-comment">
+          <span class="wt-avatar" aria-hidden="true">加</span>
+          <div><p class="wt-meta"><span class="wt-name">加藤</span><time datetime="2026-12-05T13:30">12/05 13:30</time></p>
+          <p class="wt-body">次の更新で直します</p></div>
+        </li>
+      </ol>
+      <form class="wt-form">
+        <textarea class="wt-textarea" name="body" rows="1" placeholder="返信" aria-label="返信"></textarea>
+        <div class="wt-actions">
+          <button type="button" class="wt-btn wt-btn--quiet">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>解決</button>
+          <span class="wt-spacer"></span>
+          <button type="submit" class="wt-btn wt-btn--primary" disabled>返信</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 未ログイン -->
+    <ul class="wt-menu wt-menu--signed-out" role="menu" aria-label="wild-thread">
+      <li role="none"><button role="menuitem" class="is-hover">ログイン</button></li>
+    </ul>
+    <!-- サーバーに接続できない -->
+    <div class="wt-menu wt-menu--offline" role="status">
+      <p class="wt-offline">サーバーに接続できません</p>
+      <button type="button" class="wt-btn wt-btn--quiet">再試行</button>
+    </div>
+    <ul class="wt-menu" role="menu" id="wt-menu" aria-label="wild-thread">
+      <li role="none"><button role="menuitem" class="is-hover">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/><path d="M8 5.5v3M6.5 7h3"/></svg>コメントを追加</button></li>
+      <li role="none"><button role="menuitem">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h0.01M2.5 8h0.01M2.5 12h0.01"/></svg>コメント一覧
+        <svg class="wt-trail" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-label="新しいタブで開く" role="img"><path d="M9 3h4v4M13 3L7.5 8.5M11.5 9.5V13h-8.5V4.5H6.5"/></svg></button></li>
+      <li role="separator"><hr></li>
+      <li role="none"><button role="menuitem">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke-dasharray="2.4 2"/></svg>対象が見つからないコメント<span class="wt-trail">1件</span></button></li>
+    </ul>
+    <div class="wt-dock-row">
+      <span class="wt-mode" role="status"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M8 1.8v3M8 11.2v3M1.8 8h3M11.2 8h3"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/></svg><span class="wt-mode-text">コメントする場所をクリック</span></span>
+      <button class="wt-fab" aria-label="コメント 未解決3件" aria-haspopup="menu" aria-controls="wt-menu" aria-expanded="false">
+        <svg class="wt-bubble" viewBox="0 0 24 24" aria-hidden="true"><use href="#wt-mark-outlined"/></svg>
+        <svg class="wt-x" viewBox="0 0 24 24" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="#fff" stroke-width="8"/><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="4.2"/></svg>
+        <span class="wt-badge" aria-hidden="true">3</span>
+        <span class="wt-alert" aria-hidden="true">!</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const q = new URLSearchParams(location.search);
+const asked = q.get('state') || 'thread';
+// 追加した状態は、元の状態に印を足して描く
+const alias = { resolved: ['thread', 'is-resolved'], failed: ['commenting', 'is-failed'], 'signed-out': ['none', 'is-signed-out'], offline: ['none', 'is-offline'] };
+const [state, extra] = alias[asked] || [asked, ''];
+document.documentElement.dataset.state = state;
+if (extra) document.documentElement.classList.add(extra);
+// 解決済みのコメントは件数に数えない
+if (asked === 'resolved') { document.querySelector('.wt-badge').textContent = '2'; document.querySelector('.wt-fab').setAttribute('aria-label', 'コメント 未解決2件'); }
+if (matchMedia('(pointer: coarse)').matches) document.querySelectorAll('.wt-mode-text').forEach(el => el.textContent = 'コメントする場所をタップ');
+document.documentElement.dataset.ink = q.get('ink') || 'b';
+const fab = document.querySelector('.wt-fab');
+if (state === 'menu') fab.setAttribute('aria-expanded', 'true');
+if (state === 'picking' || state === 'commenting') fab.setAttribute('aria-label', 'コメントをやめる');
+
+const mobile = () => innerWidth < 768;
+const box = el => { const r = el.getBoundingClientRect(); return { l: r.left + scrollX, t: r.top + scrollY, r: r.right + scrollX, b: r.bottom + scrollY, w: r.width, h: r.height }; };
+
+function place() {
+  // スマートフォンでは、開いているスレッドの箇所が画面の上のほうに来るようにする（モックの撮影用）
+  if (mobile() && state !== 'lost') {
+    const id = (state === 'commenting' || state === 'picking') ? 'price-standard' : 'cta-standard';
+    scrollTo(0, box(document.getElementById(id)).t - 150);
+  }
+  // 先に位置を全部読み、そのあとでまとめて書く
+  const pins = [...document.querySelectorAll('.wt-pin')].map(pin => [pin, box(document.getElementById(pin.dataset.target))]);
+  const hls = [...document.querySelectorAll('.wt-highlight')].map(hl => [hl, box(document.getElementById(hl.dataset.target))]);
+  pins.forEach(([pin, b]) => {
+    pin.style.left = (b.r - 8) + 'px';
+    pin.style.top = (b.t - 18) + 'px';
+    if (state === 'thread' && pin.dataset.target === 'cta-standard') pin.setAttribute('aria-expanded', 'true');
+  });
+  hls.forEach(([hl, b]) => Object.assign(hl.style, { left: b.l - 6 + 'px', top: b.t - 4 + 'px', width: b.w + 12 + 'px', height: b.h + 8 + 'px' }));
+  if (mobile()) return;
+
+  // スレッドはピンの右に出す。下にはみ出すときは上にずらす
+  const thread = document.querySelector('.wt-pop--thread');
+  const pin = pins.find(([p]) => p.dataset.target === 'cta-standard')[1];
+  const pinBox = { r: pin.r + 18, t: pin.t - 18 };
+  const h = thread.offsetHeight;
+  thread.style.left = (pinBox.r + 14) + 'px';
+  thread.style.top = Math.min(pinBox.t - 4, scrollY + innerHeight - h - 16) + 'px';
+  // 入力欄は選んだ要素の下に出す
+  const compose = document.querySelector('.wt-pop--compose');
+  const hb = hls[0][1];
+  compose.style.left = (hb.l - 6) + 'px';
+  compose.style.top = (hb.b + 14) + 'px';
+}
+document.fonts.ready.then(() => requestAnimationFrame(place));
+</script>
+</body>
+</html>

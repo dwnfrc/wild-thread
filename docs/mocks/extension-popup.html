@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拡張機能の設定 — wild-thread モック</title>
+<!-- Chrome 拡張のポップアップ（P4）。保存して、サーバーにつながった状態。ライト／ダークは OS の設定に従う。 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --surface: #ffffff; --line: #e1e4e8; --field-line: #8b919a; --text: #1a1d22; --text-2: #5b616b;
+  --ink: #24418a; --ink-ui: #24418a; --ink-ui-text: #ffffff;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --surface: #1d2025; --line: #363b43; --field-line: #6b717b; --text: #e8eaed; --text-2: #a4aab3; --ink-ui: #9fb5ef; --ink-ui-text: #10141c; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: #d9dce1; padding: 16px; font-family: "Inter", "Noto Sans JP", sans-serif; font-size: 13px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+@media (prefers-color-scheme: dark) { body { background: #0e1013; } }
+button, input { font: inherit; color: inherit; }
+.popup {
+  width: 320px; background: var(--surface); color: var(--text); border-radius: 10px; padding: 16px;
+  box-shadow: 0 1px 2px rgba(16, 22, 34, .08), 0 12px 32px -6px rgba(16, 22, 34, .3); display: grid; gap: 14px;
+}
+.brand { display: flex; align-items: center; gap: 8px; }
+.mark { width: 20px; height: 20px; color: var(--ink-ui); }
+.word { font-weight: 600; font-size: 14px; letter-spacing: -.01em; }
+form { display: grid; gap: 6px; margin: 0; }
+label { color: var(--text-2); font-size: 12px; }
+.row { display: flex; gap: 8px; }
+.primary:focus-visible, input:focus-visible { outline: 2px solid var(--ink-ui); outline-offset: 2px; }
+input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--field-line); background: var(--surface); }
+.primary { height: 34px; padding: 0 14px; border: 0; border-radius: 7px; background: var(--ink-ui); color: var(--ink-ui-text); font-weight: 500; cursor: pointer; }
+.status { display: flex; align-items: center; gap: 8px; color: var(--text-2); padding-top: 12px; border-top: 1px solid var(--line); }
+.status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-ui); }
+.status b { color: var(--text); font-weight: 500; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="wt-rough" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.7" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <symbol id="wt-mark" viewBox="0 0 24 24"><g filter="url(#wt-rough)"><path d="M9.80 12.00 L9.70 3.90 Q9.70 0.91 12.00 1.37 Q14.30 1.14 14.30 3.90 L14.20 12.00Z M10.89 10.22 L18.21 5.52 Q20.64 4.01 21.43 6.11 Q22.78 7.86 20.54 9.26 L13.11 13.78Z M13.16 10.07 L19.84 13.91 Q22.51 15.52 20.86 17.33 Q19.83 19.51 17.36 18.02 L10.84 13.93Z M14.15 12.08 L13.96 20.42 Q13.86 23.35 11.62 22.82 Q9.37 22.96 9.46 20.27 L9.85 11.92Z M13.13 13.89 L6.48 18.06 Q3.86 19.63 3.06 17.37 Q1.64 15.48 4.06 14.03 L10.87 10.11Z M10.92 13.80 L3.50 9.46 Q1.04 7.98 2.55 6.32 Q3.50 4.33 5.76 5.68 L13.08 10.20Z" fill="currentColor"/><circle cx="12" cy="12" r="3" fill="currentColor"/></g></symbol>
+  </defs>
+</svg>
+<div class="popup">
+  <div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#wt-mark"/></svg><span class="word" translate="no">wild-thread</span></div>
+  <form>
+    <label for="server-url">サーバーの URL</label>
+    <div class="row"><input id="server-url" name="server-url" type="url" autocomplete="off" spellcheck="false" value="https://review.example.com"><button class="primary" type="submit">保存</button></div>
+  </form>
+  <div class="status" role="status"><span class="dot"></span>接続中<b>サイトリニューアル</b></div>
+</div>
+</body>
+</html>

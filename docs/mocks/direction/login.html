@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ログインの方向性 — wild-thread モック</title>
+<!--
+  ログイン画面の3案。?v=1|2|3 で切り替える。
+    1 印を大きく：左に大きな印、右にフォーム
+    2 付箋：方眼の紙に、印で留めた付箋のようなフォーム
+    3 ページの上：コメントを付けたページの上に、ページ上の画面と同じウィンドウで出す
+  ライト／ダークは OS（ブラウザ）の設定に従う。
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f3f4f6; --paper-dot: #d3d7de; --surface: #ffffff; --surface-2: #f3f4f6; --line: #e1e4e8; --field-line: #8b919a;
+  --text: #1a1d22; --text-2: #5b616b; --ink: #24418a; --ink-ui: #24418a; --ink-ui-text: #ffffff;
+  --shadow: 0 1px 2px rgba(16, 22, 34, .06), 0 14px 36px -8px rgba(16, 22, 34, .2);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #16181c; --paper-dot: #2a2e35; --surface: #1d2025; --surface-2: #272b31; --line: #363b43; --field-line: #6b717b;
+    --text: #e8eaed; --text-2: #a4aab3; --ink-ui: #9fb5ef; --ink-ui-text: #10141c; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 14px 36px -8px rgba(0,0,0,.55); color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { color: var(--text); font-family: "Inter", "Noto Sans JP", sans-serif; font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+svg { display: block; flex: none; }
+.dotted { background-color: var(--paper); background-image: radial-gradient(var(--paper-dot) 1px, transparent 1.2px); background-size: 18px 18px; }
+
+/* フォーム（3案共通） */
+form { display: grid; gap: 14px; margin: 0; }
+label { display: grid; gap: 6px; }
+label span { color: var(--text-2); font-size: 13px; }
+input { height: 42px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--field-line); background: var(--surface); }
+.primary { height: 42px; border: 0; border-radius: 8px; background: var(--ink-ui); color: var(--ink-ui-text); font-weight: 600; cursor: pointer; margin-top: 4px; }
+.form-head { margin: 0 0 4px; }
+.form-head small { display: block; color: var(--text-2); font-size: 13px; }
+.form-head b { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+
+.v { display: none; min-height: 100%; }
+html[data-v="1"] .v1, html[data-v="2"] .v2, html[data-v="3"] .v3 { display: grid; }
+
+/* 1 印を大きく */
+.v1 { grid-template-columns: 1.1fr 1fr; }
+.v1 .left { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 48px 56px; }
+.v1 .big { position: absolute; width: 440px; height: 440px; right: 70px; top: 50%; transform: translateY(-50%) rotate(-8deg); color: var(--ink-ui); }
+.v1 .name { position: relative; font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.v1 .right { background: var(--surface); display: grid; place-items: center; padding: 48px; box-shadow: -1px 0 0 var(--line); }
+.v1 .right > div { width: 100%; max-width: 340px; }
+
+/* 2 付箋 */
+.v2 { place-items: center; padding: 40px; }
+.v2 .note { position: relative; width: 380px; background: var(--surface); border-radius: 4px 14px 14px 14px; box-shadow: var(--shadow); padding: 34px 32px 30px; }
+.v2 .note .pin { position: absolute; left: -26px; top: -30px; width: 64px; height: 64px; color: var(--ink-ui); filter: drop-shadow(0 3px 5px rgba(16, 22, 34, .3)); transform: rotate(12deg); }
+.v2 .name { position: absolute; top: 24px; left: 32px; font-weight: 700; font-size: 15px; }
+
+/* 3 ページの上 */
+.v3 { position: relative; overflow: hidden; background: #fff; }
+.v3 .page { position: absolute; inset: 0; padding: 40px 120px; font-family: "Zen Kaku Gothic New", sans-serif; color: #14213d; filter: saturate(.8); opacity: .55; }
+.v3 .page h1 { font-size: 34px; margin: 30px 0 8px; }
+.v3 .page p { color: #475569; margin: 0 0 28px; }
+.v3 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.v3 .cards div { height: 250px; border: 1px solid #e5e9f2; border-radius: 14px; padding: 22px; font-weight: 700; }
+.v3 .cards div.pick { border: 2px solid #2563eb; }
+.v3 .cards span { display: block; margin-top: 140px; background: #2563eb; color: #fff; border-radius: 8px; text-align: center; padding: 10px 0; }
+.v3 .scrim { position: absolute; inset: 0; background: rgba(243, 244, 246, .55); }
+@media (prefers-color-scheme: dark) { .v3 .scrim { background: rgba(22, 24, 28, .55); } }
+.v3 .vpin { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; font-weight: 600; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(16,22,34,.35); }
+.v3 .win { position: absolute; right: 28px; bottom: 92px; width: 340px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 22px 22px 20px; }
+.v3 .fab { position: absolute; right: 22px; bottom: 22px; width: 48px; height: 48px; color: var(--ink); }
+.v3 .fab svg { width: 44px; height: 44px; filter: drop-shadow(0 3px 6px rgba(16, 22, 34, .35)); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="wt-rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0.7" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <symbol id="wt-mark" viewBox="0 0 24 24"><g filter="url(#wt-rough)"><path d="M9.80 12.00 L9.70 3.90 Q9.70 0.91 12.00 1.37 Q14.30 1.14 14.30 3.90 L14.20 12.00Z M10.89 10.22 L18.21 5.52 Q20.64 4.01 21.43 6.11 Q22.78 7.86 20.54 9.26 L13.11 13.78Z M13.16 10.07 L19.84 13.91 Q22.51 15.53 21.34 17.62 Q20.81 19.91 17.94 18.22 L10.84 13.93Z M14.15 11.93 L14.11 20.48 Q14.10 23.06 11.90 22.85 Q9.60 23.18 9.60 20.53 L9.85 12.07Z M12.94 13.81 L5.61 18.25 Q3.14 19.75 2.27 17.67 Q0.86 15.92 3.28 14.47 L11.06 10.19Z M10.92 13.88 L4.36 9.95 Q1.86 8.42 2.95 6.45 Q3.44 4.17 6.18 5.77 L13.08 10.12Z" fill="currentColor"/><circle cx="12" cy="12" r="3" fill="currentColor"/></g></symbol>
+  <symbol id="wt-mark-outlined" viewBox="0 0 24 24"><g filter="url(#wt-rough)"><path d="M9.80 12.00 L9.70 3.90 Q9.70 0.91 12.00 1.37 Q14.30 1.14 14.30 3.90 L14.20 12.00Z M10.89 10.22 L18.21 5.52 Q20.64 4.01 21.43 6.11 Q22.78 7.86 20.54 9.26 L13.11 13.78Z M13.16 10.07 L19.84 13.91 Q22.51 15.53 21.34 17.62 Q20.81 19.91 17.94 18.22 L10.84 13.93Z M14.15 11.93 L14.11 20.48 Q14.10 23.06 11.90 22.85 Q9.60 23.18 9.60 20.53 L9.85 12.07Z M12.94 13.81 L5.61 18.25 Q3.14 19.75 2.27 17.67 Q0.86 15.92 3.28 14.47 L11.06 10.19Z M10.92 13.88 L4.36 9.95 Q1.86 8.42 2.95 6.45 Q3.44 4.17 6.18 5.77 L13.08 10.12Z" fill="#fff" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="4.3" fill="#fff"/><path d="M9.80 12.00 L9.70 3.90 Q9.70 0.91 12.00 1.37 Q14.30 1.14 14.30 3.90 L14.20 12.00Z M10.89 10.22 L18.21 5.52 Q20.64 4.01 21.43 6.11 Q22.78 7.86 20.54 9.26 L13.11 13.78Z M13.16 10.07 L19.84 13.91 Q22.51 15.53 21.34 17.62 Q20.81 19.91 17.94 18.22 L10.84 13.93Z M14.15 11.93 L14.11 20.48 Q14.10 23.06 11.90 22.85 Q9.60 23.18 9.60 20.53 L9.85 12.07Z M12.94 13.81 L5.61 18.25 Q3.14 19.75 2.27 17.67 Q0.86 15.92 3.28 14.47 L11.06 10.19Z M10.92 13.88 L4.36 9.95 Q1.86 8.42 2.95 6.45 Q3.44 4.17 6.18 5.77 L13.08 10.12Z" fill="currentColor"/><circle cx="12" cy="12" r="3" fill="currentColor"/></g></symbol>
+  <filter id="wt-rough-big" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0.22" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <symbol id="wt-mark-big" viewBox="0 0 24 24"><g filter="url(#wt-rough-big)"><path d="M9.80 12.00 L9.70 3.90 Q9.70 0.91 12.00 1.37 Q14.30 1.14 14.30 3.90 L14.20 12.00Z M10.89 10.22 L18.21 5.52 Q20.64 4.01 21.43 6.11 Q22.78 7.86 20.54 9.26 L13.11 13.78Z M13.16 10.07 L19.84 13.91 Q22.51 15.53 21.34 17.62 Q20.81 19.91 17.94 18.22 L10.84 13.93Z M14.15 11.93 L14.11 20.48 Q14.10 23.06 11.90 22.85 Q9.60 23.18 9.60 20.53 L9.85 12.07Z M12.94 13.81 L5.61 18.25 Q3.14 19.75 2.27 17.67 Q0.86 15.92 3.28 14.47 L11.06 10.19Z M10.92 13.88 L4.36 9.95 Q1.86 8.42 2.95 6.45 Q3.44 4.17 6.18 5.77 L13.08 10.12Z" fill="currentColor"/><circle cx="12" cy="12" r="3" fill="currentColor"/></g></symbol>
+</defs></svg>
+
+<template id="form">
+  <form>
+    <div class="form-head"><small>サイトリニューアル</small><b>ログイン</b></div>
+    <label><span>メールアドレス</span><input type="email" name="email" autocomplete="email" spellcheck="false" value="kato@example.com"></label>
+    <label><span>パスワード</span><input type="password" name="password" autocomplete="current-password" value="password"></label>
+    <button class="primary" type="submit">ログイン</button>
+  </form>
+</template>
+
+<!-- 1 印を大きく -->
+<div class="v v1">
+  <div class="left dotted">
+    <span class="name" translate="no">wild-thread</span>
+    <svg class="big" aria-hidden="true"><use href="#wt-mark-big"/></svg>
+  </div>
+  <div class="right"><div data-form></div></div>
+</div>
+
+<!-- 2 付箋 -->
+<div class="v v2 dotted">
+  <div class="note">
+    <svg class="pin" aria-hidden="true"><use href="#wt-mark-outlined"/></svg>
+    <div data-form></div>
+  </div>
+</div>
+
+<!-- 3 ページの上 -->
+<div class="v v3">
+  <div class="page">
+    <h1>シンプルな料金プラン</h1>
+    <p>チームの人数に合わせて選べます。</p>
+    <div class="cards"><div>フリー<span>無料ではじめる</span></div><div class="pick">スタンダード<span>申し込みはこちら</span></div><div>チーム<span>お問い合わせ</span></div></div>
+  </div>
+  <div class="scrim"></div>
+  <span class="vpin" style="left:742px;top:398px">加</span>
+  <span class="vpin" style="left:1102px;top:156px">田</span>
+  <div class="win"><div data-form></div></div>
+  <span class="fab"><svg aria-hidden="true"><use href="#wt-mark-outlined"/></svg></span>
+</div>
+
+<script>
+document.documentElement.dataset.v = new URLSearchParams(location.search).get('v') || '1';
+const tpl = document.getElementById('form');
+document.querySelectorAll('[data-form]').forEach(el => el.append(tpl.content.cloneNode(true)));
+</script>
+</body>
+</html>

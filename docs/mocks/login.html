@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ログイン — wild-thread モック</title>
+<!--
+  ログイン、招待されて参加する画面、最初に使い始める画面。左に大きな印、右にフォーム。
+  画面は URL のクエリで切り替える。
+    ?page=login          ログイン（既定）
+    ?page=login&error=1  メールアドレスかパスワードが違う
+    ?page=invite         招待リンクから開いた（ゲストとして参加）
+    ?page=first          サーバーを初めて開いた（最初の1人がプロジェクトを作る）
+    ?page=login&return=1 ページ上の画面から来た（戻り先を出す）
+    ?page=login&error=limit  回数の制限に当たった
+    ?page=return         ページ上の画面から来て、すでにログインしている。戻り先が * 付きのサイトの URL に当てはまる
+    ?page=invite&error=password|email|limit  参加の入力の誤り（はじめるも同じ）
+    ?page=first&mode=local  ローカルのサーバーを初めて開いた（入力はプロジェクト名と名前だけ）
+    ?page=first&mode=local&project=1  ローカルで、リポジトリにプロジェクトがすでにある（2人目。入力は名前だけ）
+  ライト／ダークは OS（ブラウザ）の設定に従う。768px 未満では印を小さくして上に置く。
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f3f4f6; --paper-dot: #d3d7de; --surface: #ffffff; --line: #e1e4e8; --field-line: #8b919a;
+  --text: #1a1d22; --text-2: #5b616b; --ink-ui: #24418a; --ink-ui-text: #ffffff; --danger: #b42318;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #16181c; --paper-dot: #2a2e35; --surface: #1d2025; --line: #363b43; --field-line: #6b717b;
+    --text: #e8eaed; --text-2: #a4aab3; --ink-ui: #9fb5ef; --ink-ui-text: #10141c; --danger: #f0857a; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { color: var(--text); font-family: "Inter", "Noto Sans JP", sans-serif; font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+svg { display: block; flex: none; }
+:where(button, input):focus-visible { outline: 2px solid var(--ink-ui); outline-offset: 2px; }
+
+.wrap { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100%; }
+.left { position: relative; overflow: hidden; padding: 48px 56px; background-color: var(--paper); background-image: radial-gradient(var(--paper-dot) 1px, transparent 1.2px); background-size: 18px 18px; }
+.left .name { position: relative; font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.left .big { position: absolute; width: 440px; height: 440px; right: 70px; top: 50%; transform: translateY(-50%) rotate(-8deg); color: var(--ink-ui); }
+.right { background: var(--surface); display: grid; place-items: center; padding: 48px; box-shadow: -1px 0 0 var(--line); }
+.right > div { width: 100%; max-width: 340px; }
+form { display: grid; gap: 14px; margin: 0; }
+.head { margin: 0 0 4px; }
+.head small { display: block; color: var(--text-2); font-size: 13px; }
+.head h1 { word-break: auto-phrase; margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em; line-height: 1.45; }
+.head p { margin: 4px 0 0; color: var(--text-2); }
+label { display: grid; gap: 6px; }
+label span { color: var(--text-2); font-size: 13px; }
+input { height: 42px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--field-line); background: var(--surface); }
+.primary { height: 42px; border: 0; border-radius: 8px; background: var(--ink-ui); color: var(--ink-ui-text); font-weight: 600; cursor: pointer; margin-top: 4px; }
+.primary:hover { background: color-mix(in srgb, var(--ink-ui) 88%, var(--text)); }
+.error { margin: 0; color: var(--danger); font-size: 13px; }
+input[aria-invalid="true"] { border-color: var(--danger); }
+label .error { margin-top: -2px; }
+.note { margin: 0; color: var(--text-2); font-size: 13px; word-break: auto-phrase; overflow-wrap: anywhere; }
+.origin { margin: 0; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .wrap { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .left { padding: 20px 20px 0; background: var(--surface); }
+  .left .big { position: static; width: 56px; height: 56px; transform: rotate(-8deg); margin-top: 16px; }
+  .right { place-items: start center; padding: 20px; box-shadow: none; }
+  input { font-size: 16px; height: 46px; }
+  .primary { height: 46px; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="wt-rough-big" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0.22" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <symbol id="wt-mark-big" viewBox="0 0 24 24"><g filter="url(#wt-rough-big)"><path d="M9.80 12.00 L9.70 3.90 Q9.70 0.91 12.00 1.37 Q14.30 1.14 14.30 3.90 L14.20 12.00Z M10.89 10.22 L18.21 5.52 Q20.64 4.01 21.43 6.11 Q22.78 7.86 20.54 9.26 L13.11 13.78Z M13.16 10.07 L19.84 13.91 Q22.51 15.53 21.34 17.62 Q20.81 19.91 17.94 18.22 L10.84 13.93Z M14.15 11.93 L14.11 20.48 Q14.10 23.06 11.90 22.85 Q9.60 23.18 9.60 20.53 L9.85 12.07Z M12.94 13.81 L5.61 18.25 Q3.14 19.75 2.27 17.67 Q0.86 15.92 3.28 14.47 L11.06 10.19Z M10.92 13.88 L4.36 9.95 Q1.86 8.42 2.95 6.45 Q3.44 4.17 6.18 5.77 L13.08 10.12Z" fill="currentColor"/><circle cx="12" cy="12" r="3" fill="currentColor"/></g></symbol>
+</defs></svg>
+
+<div class="wrap">
+  <div class="left">
+    <span class="name" translate="no">wild-thread</span>
+    <svg class="big" aria-hidden="true"><use href="#wt-mark-big"/></svg>
+  </div>
+  <div class="right"><div id="form"></div></div>
+</div>
+
+<script>
+const q = new URLSearchParams(location.search);
+const page = q.get('page') || 'login';
+const err = q.get('error');
+const field = (label, type, name, value, ac, error) => `<label><span>${label}</span><input type="${type}" name="${name}" autocomplete="${ac}" ${type === 'email' ? 'spellcheck="false"' : ''} value="${value}"${error ? ` aria-invalid="true" aria-describedby="${name}-error"` : ''}>${error ? `<p class="error" id="${name}-error">${error}</p>` : ''}</label>`;
+const origin = '<span translate="no">https://pr-128-myteam.vercel.app</span>';
+const existing = q.get('mode') === 'local' && q.get('project') === '1';
+const limit = err === 'limit' ? '<p class="error" role="alert">しばらく待ってからやり直してください</p>' : '';
+const forms = {
+  login: `<div class="head"><small>サイトリニューアル</small><h1>ログイン</h1></div>
+    ${field('メールアドレス', 'email', 'email', 'kato@example.com', 'email')}
+    ${field('パスワード', 'password', 'password', 'password', 'current-password')}
+    ${err === '1' ? '<p class="error" role="alert">メールアドレスかパスワードが違います</p>' : ''}${limit}
+    <button class="primary" type="submit">ログイン</button>
+    ${q.get('return') ? `<p class="note">ログインすると ${origin} に戻ります</p>` : ''}`,
+  invite: `<div class="head"><h1>「サイトリニューアル」のレビューに招待されています</h1><p>ゲストとして参加します</p></div>
+    ${field('名前', 'text', 'name', '田中', 'name')}
+    ${field('メールアドレス', 'email', 'email', err === 'email' ? 'tanaka@client' : 'tanaka@client.example.jp', 'email', err === 'email' ? 'メールアドレスの形が正しくありません' : '')}
+    ${field('パスワード', 'password', 'password', err === 'password' ? 'pass' : 'password', 'new-password', err === 'password' ? 'パスワードは8文字以上にしてください' : '')}
+    ${limit}
+    <button class="primary" type="submit">アカウントを作成して参加</button>`,
+  first: `<div class="head">${existing ? '<small>サイトリニューアル</small>' : ''}<h1><span translate="no">wild-thread</span> をはじめる</h1></div>
+    ${existing ? '' : field('プロジェクト名', 'text', 'project', 'サイトリニューアル', 'off')}
+    ${field('名前', 'text', 'name', existing ? '佐藤' : '加藤', 'name')}
+    ${q.get('mode') === 'local' ? '' : `${field('メールアドレス', 'email', 'email', 'kato@example.com', 'email')}
+    ${field('パスワード', 'password', 'password', 'password', 'new-password')}`}
+    <button class="primary" type="submit">はじめる</button>`,
+  return: `<div class="head"><small>サイトリニューアル</small><h1>元のページに戻りますか</h1></div>
+    <p class="origin">${origin}</p>
+    <button class="primary" type="submit">戻る</button>`,
+};
+document.getElementById('form').innerHTML = `<form>${forms[page]}</form>`;
+</script>
+</body>
+</html>
