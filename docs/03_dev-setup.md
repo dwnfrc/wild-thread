@@ -10,7 +10,7 @@
 
 | ツール | バージョン | 用途 |
 |--------|-----------|------|
-| Docker（Docker Desktop の WSL 連携、または WSL の中の Docker Engine） | Compose v2 が使えるもの | 開発と E2E のコンテナを動かす |
+| Docker（Docker Desktop の WSL 連携、または WSL の中の Docker Engine） | Compose 2.24 以上 | 開発と E2E のコンテナを動かす |
 | make | 4.x | コマンドの入口（8章） |
 | git | 2.x | |
 | Google Chrome（Windows 側でよい） | 最新 | 拡張機能を読み込んで試す。画面の見た目を人が確かめる |
@@ -35,8 +35,9 @@
 | modern-screenshot | 4.7 | ページ上の画面のスクリーンショット |
 | diff-match-patch | 1.0 | 位置の復元の近似一致 |
 | `@fontsource/inter`、`@fontsource/noto-sans-jp` | 5.3 | フォント |
+| `@fontsource/zen-kaku-gothic-new` | 5.3 | 架空の対象ページのフォント（モックの対象のページと同じ） |
 | Vitest / happy-dom | 5.1 / 21 | 画面、部品、位置の復元のテスト |
-| Playwright（`@playwright/test`、Chromium だけ） | 1.65 | E2E とモックとの見比べ |
+| Playwright（`@playwright/test`、Chromium だけ） | 1.66 | E2E とモックとの見比べ |
 | Biome | 2.6 | lint と整形 |
 
 ### アカウント（公開するときに必要。手元の開発には要らない）
@@ -111,6 +112,7 @@ wild-thread/
 │   ├── i18n/                画面の言葉（ja、en）
 │   └── anchoring/           コメントの位置の記録と復元
 ├── fixtures/host-site/      架空の対象ページ（Acme Notes）。E2E と見比べに使う
+├── e2e/                     Playwright の E2E（make e2e）
 ├── docker/                  dev.Dockerfile、e2e.Dockerfile
 ├── scripts/                 doc-lint.sh、見比べ画像を作るスクリプトなど
 ├── release/version          公開するバージョンの宣言（04 の2章）
@@ -178,13 +180,13 @@ wild-thread/
 | `WILD_THREAD_MODE` | サーバーの動き方。`shared`（共有）か `local`（ローカル。ADR-024） | `shared` |
 | `LOG_LEVEL` | `debug`、`info`、`warn`、`error` | `info` |
 | `SEED_PASSWORD` | デモデータのユーザーのパスワード。開発だけで使う | `wild-thread-demo` |
-| `PUBLIC_PORT`、`HOST_SITE_PORT` | 開発で手元に開くポート。ほかと重なるときに変える | `4310`、`4320` |
+| `PUBLIC_PORT`、`HOST_SITE_PORT` | 開発で開くポート（管理画面と API、架空の対象ページ）。コンテナの中も同じ番号で待ち受ける。ほかと重なるときに変え、`PUBLIC_URL` も合わせる | `4310`、`4320` |
 
 ---
 
 ## 4. SQLite の扱い
 
-スキーマを変えるときは、`apps/server/src/db/schema.ts` を直して `make db-generate` でマイグレーションを作り、コミットする。マイグレーションは `make db-migrate` で当てる（サーバーは起動時にも当てる）。開発でも `drizzle-kit push` は使わない（マイグレーションと手元の DB がずれるため）。そのため `make db-push` は置かない。DB に関わるほかのターゲット（`db-seed`、`db-studio`、`backup`）は8章。バックアップの中身と戻し方は `05_operation-runbook.md` の5章。
+スキーマを変えるときは、`apps/server/src/db/schema.ts` を直して `make db-generate` でマイグレーションを作り、コミットする。マイグレーションは `make db-migrate` で当てる（サーバーは起動時にも当てる）。開発でも `drizzle-kit push` は使わない（マイグレーションと手元の DB がずれるため）。そのため、これに当たる make のターゲットは置かない。DB に関わるほかのターゲット（`db-seed`、`db-studio`、`backup`）は8章。バックアップの中身と戻し方は `05_operation-runbook.md` の5章。
 
 ---
 
@@ -219,7 +221,7 @@ make visual
 
 ## 8. 主要コマンド（Makefile）
 
-**Makefile が開発のコマンドの唯一の真実源。** docs・CLAUDE.md・実装プロンプト・CI は以下のターゲット名だけを参照し、Bun や Docker の実コマンドは Makefile の中にだけ書く。コマンドを変えるときは Makefile だけを直す。ターゲットは、手元からはコンテナを通して動かす。配布イメージを使う人の運用のコマンド（`04_deployment-procedure.md`、`05_operation-runbook.md`）は、Makefile のない環境で打つので対象の外。
+**Makefile が開発のコマンドの唯一の真実源。** docs・CLAUDE.md・実装プロンプト・CI は以下のターゲット名だけを参照し、Bun や Docker の実コマンドは Makefile の中にだけ書く。コマンドを変えるときは Makefile だけを直す。ターゲットは、手元からはコンテナを通して動かす。配布イメージを使う人の運用のコマンド（`04_deployment-procedure.md`、`05_operation-runbook.md`）は、Makefile のない環境で打つので対象の外。`make doc-lint` と、`make setup` の git の設定は、git を使うので手元で動かす（bash と git だけを使う）。
 
 | ターゲット | 説明 |
 |-----------|------|

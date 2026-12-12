@@ -1,0 +1,10 @@
+{
+  "name": "@wild-thread/extension",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@solidjs/web": "2.0.5",
+    "solid-js": "2.0.5"
+  }
+}

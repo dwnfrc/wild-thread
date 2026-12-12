@@ -18,7 +18,7 @@ Claude Code のチャットに **1つずつ** コピペして使う。
 
 ## Step 1: モノレポ骨格と開発環境
 
-Status:
+Status: done 2026-12-12
 
 ```
 docs/03_dev-setup.md のリポジトリ構成と、docs/02-01_system-design-doc.md の2章に従って、
@@ -76,7 +76,8 @@ docs/02-01_system-design-doc.md の6章のスキーマを、そのまま apps/se
 5. /healthz で DB に select 1 を投げる
 6. バックアップのスクリプト（VACUUM INTO で SQLite の写し、screenshots/、secret があれば secret を DATA_DIR/backups/<日時>/ に。docs/05_operation-runbook.md の5章）。
    共有のサーバーのためのもので、ローカルでは作らない（コメントの正はリポジトリのファイルで、git の履歴がバックアップになる。ADR-025）
-7. Makefile に db-generate、db-migrate、db-seed、db-seed-local、backup を足す
+7. Makefile に db-generate、db-migrate、db-seed、db-seed-local、db-studio、backup を足す。make setup に、DB がないときだけ DB を作ってデモデータを入れる手順を足す
+   （Step 1 ではスキーマとシードがなく入れられなかった。DB があるときに作り直さないのは、依存を入れ直すために make setup をやり直しても DB を消さないため）
 8. bun test: シードの件数、マイグレーションを2回当てても壊れないこと、バックアップの写しが開けること
 
 まだやらないこと: API、認証の手続き。

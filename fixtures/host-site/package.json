@@ -1,0 +1,8 @@
+{
+  "name": "@wild-thread/host-site",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fontsource/zen-kaku-gothic-new": "5.3.2"
+  }
+}

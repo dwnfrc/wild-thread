@@ -1,0 +1,6 @@
+{
+  "name": "@wild-thread/ui",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts"
+}

@@ -1,0 +1,13 @@
+node_modules/
+.cache/
+.env*
+!.env.example
+/data/
+/data-local/
+/artifacts/
+/test-results/
+/playwright-report/
+dist/
+.output/
+.wxt/
+*.tsbuildinfo

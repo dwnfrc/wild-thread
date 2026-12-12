@@ -1,0 +1,47 @@
+# Dev environment (docs/03_dev-setup.md). Ports are published on 127.0.0.1 only, and the container listens on
+# the same port numbers as the host so that URLs (PUBLIC_URL, the registered site URLs) are identical inside and outside.
+x-env: &env
+  WILD_THREAD_MODE: ${WILD_THREAD_MODE:-shared}
+  DATA_DIR: ${DATA_DIR:-./data}
+  PORT: ${PORT:-4311}
+  PUBLIC_PORT: ${PUBLIC_PORT:-4310}
+  HOST_SITE_PORT: ${HOST_SITE_PORT:-4320}
+  PUBLIC_URL: ${PUBLIC_URL:-http://localhost:4310}
+
+services:
+  dev:
+    image: wild-thread-dev:local
+    build:
+      context: .
+      dockerfile: docker/dev.Dockerfile
+    init: true
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /app
+    volumes:
+      - .:/app
+    env_file:
+      - path: .env
+        required: false
+    environment: *env
+    ports:
+      - "127.0.0.1:${PUBLIC_PORT:-4310}:${PUBLIC_PORT:-4310}"
+      - "127.0.0.1:${HOST_SITE_PORT:-4320}:${HOST_SITE_PORT:-4320}"
+    command: ["bun", "scripts/dev.ts"]
+
+  # Shares the dev container's network and opens pages via localhost, so the local mode's Host check accepts them (ADR-024).
+  e2e:
+    image: wild-thread-e2e:local
+    build:
+      context: .
+      dockerfile: docker/e2e.Dockerfile
+    init: true
+    profiles: ["e2e"]
+    network_mode: "service:dev"
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /app
+    volumes:
+      - .:/app
+    env_file:
+      - path: .env
+        required: false
+    environment: *env
