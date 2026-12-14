@@ -236,50 +236,155 @@
   {
     "name": "p3-comments",
     "mock": "docs/mocks/comment-list.png",
-    "url": "{hostSite}/ui-gallery/admin.html",
+    "url": "{admin}/comments",
     "width": 1280,
     "height": 860,
-    "scheme": "light"
+    "scheme": "light",
+    "scenario": "comments"
   },
   {
     "name": "p3-comments-dark",
     "mock": "docs/mocks/comment-list-dark.png",
-    "url": "{hostSite}/ui-gallery/admin.html",
+    "url": "{admin}/comments",
     "width": 1280,
     "height": 860,
-    "scheme": "dark"
+    "scheme": "dark",
+    "scenario": "comments"
   },
   {
     "name": "p3-comments-mobile",
     "mock": "docs/mocks/comment-list-mobile.png",
-    "url": "{hostSite}/ui-gallery/admin.html",
+    "url": "{admin}/comments",
     "width": 375,
     "height": 812,
-    "scheme": "light"
+    "scheme": "light",
+    "scenario": "comments"
+  },
+  {
+    "name": "p3-comments-resolved",
+    "mock": "docs/mocks/comment-list-resolved.png",
+    "url": "{admin}/comments?status=resolved",
+    "width": 1280,
+    "height": 860,
+    "scheme": "light",
+    "scenario": "comments"
   },
   {
     "name": "p3-comments-export",
     "mock": "docs/mocks/comment-list-export.png",
-    "url": "{hostSite}/ui-gallery/admin.html?state=export",
+    "url": "{admin}/comments",
     "width": 1280,
     "height": 860,
-    "scheme": "light"
+    "scheme": "light",
+    "scenario": "comments-export"
   },
   {
     "name": "p3-comments-delete",
     "mock": "docs/mocks/comment-list-delete.png",
-    "url": "{hostSite}/ui-gallery/admin.html?state=delete",
+    "url": "{admin}/comments",
     "width": 1280,
     "height": 860,
-    "scheme": "light"
+    "scheme": "light",
+    "scenario": "comments-delete"
+  },
+  {
+    "name": "p3-comments-empty",
+    "mock": "docs/mocks/comment-list-empty.png",
+    "url": "{admin}/comments",
+    "width": 1280,
+    "height": 860,
+    "scheme": "light",
+    "scenario": "comments-empty"
+  },
+  {
+    "name": "p3-comments-error",
+    "mock": "docs/mocks/comment-list-error.png",
+    "url": "{admin}/comments",
+    "width": 1280,
+    "height": 860,
+    "scheme": "light",
+    "scenario": "comments-error"
   },
   {
     "name": "p3-comments-local",
     "mock": "docs/mocks/comment-list-local.png",
-    "url": "{hostSite}/ui-gallery/admin.html?mode=local",
+    "url": "{admin}/comments",
     "width": 1280,
     "height": 860,
-    "scheme": "light"
+    "scheme": "light",
+    "scenario": "comments-local"
+  },
+  {
+    "name": "p3-comments-resolved-dark",
+    "mock": "docs/mocks/comment-list-resolved.png",
+    "url": "{admin}/comments?status=resolved",
+    "width": 1280,
+    "height": 860,
+    "scheme": "dark",
+    "scenario": "comments"
+  },
+  {
+    "name": "p3-comments-export-dark",
+    "mock": "docs/mocks/comment-list-export.png",
+    "url": "{admin}/comments",
+    "width": 1280,
+    "height": 860,
+    "scheme": "dark",
+    "scenario": "comments-export"
+  },
+  {
+    "name": "p3-comments-delete-dark",
+    "mock": "docs/mocks/comment-list-delete.png",
+    "url": "{admin}/comments",
+    "width": 1280,
+    "height": 860,
+    "scheme": "dark",
+    "scenario": "comments-delete"
+  },
+  {
+    "name": "p3-comments-empty-dark",
+    "mock": "docs/mocks/comment-list-empty.png",
+    "url": "{admin}/comments",
+    "width": 1280,
+    "height": 860,
+    "scheme": "dark",
+    "scenario": "comments-empty"
+  },
+  {
+    "name": "p3-comments-error-dark",
+    "mock": "docs/mocks/comment-list-error.png",
+    "url": "{admin}/comments",
+    "width": 1280,
+    "height": 860,
+    "scheme": "dark",
+    "scenario": "comments-error"
+  },
+  {
+    "name": "p3-comments-detail-mobile",
+    "mock": "docs/mocks/comment-list-mobile.png",
+    "url": "{admin}/comments",
+    "width": 375,
+    "height": 812,
+    "scheme": "light",
+    "scenario": "comments-detail-mobile"
+  },
+  {
+    "name": "p3-comments-empty-mobile",
+    "mock": "docs/mocks/comment-list-mobile.png",
+    "url": "{admin}/comments",
+    "width": 375,
+    "height": 812,
+    "scheme": "light",
+    "scenario": "comments-empty"
+  },
+  {
+    "name": "p3-comments-error-mobile",
+    "mock": "docs/mocks/comment-list-mobile.png",
+    "url": "{admin}/comments",
+    "width": 375,
+    "height": 812,
+    "scheme": "light",
+    "scenario": "comments-error"
   },
   {
     "name": "p4-popup",

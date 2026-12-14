@@ -4,6 +4,9 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "e2e",
   outputDir: "test-results",
+  // The specs share the dev server's data: one at a time, so that comments a spec makes for a moment never show up in
+  // another spec's lists and counts.
+  workers: 1,
   reporter: [["list"]],
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });

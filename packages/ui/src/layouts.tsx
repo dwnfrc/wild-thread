@@ -49,7 +49,8 @@ export function FormError(props: ParentProps) {
 export type AdminLayoutProps = ParentProps<{
   projectName: string;
   current: "comments" | "settings";
-  hrefs: { comments: string; settings: string };
+  /** Without `settings`, the header has no 設定 (members and guests; design-spec 6.3). */
+  hrefs: { comments: string; settings?: string };
   /** The signed-in person (shared) or the local person. */
   user: { name: string };
   /** Shared mode only: the local mode has no sign-in, so no "ログアウト" (design-spec 6.3). */
@@ -63,8 +64,8 @@ export type AdminLayoutProps = ParentProps<{
 /** P3: the shared header over dotted paper. */
 export function AdminLayout(props: AdminLayoutProps) {
   const words = useWords();
-  const link = (key: "comments" | "settings") => (
-    <a href={props.hrefs[key]} aria-current={props.current === key ? "page" : undefined}>
+  const link = (key: "comments" | "settings", href: () => string) => (
+    <a href={href()} aria-current={props.current === key ? "page" : undefined}>
       {words.t.admin.header[key]}
       {props.current === key && <Underline />}
     </a>
@@ -80,8 +81,8 @@ export function AdminLayout(props: AdminLayoutProps) {
           <span class="wt-admin__project">{props.projectName}</span>
         </div>
         <nav class="wt-admin__nav">
-          {link("comments")}
-          {link("settings")}
+          {link("comments", () => props.hrefs.comments)}
+          <Show when={props.hrefs.settings}>{(href) => link("settings", href)}</Show>
         </nav>
         <div class="wt-admin__me">
           <Initial name={props.user.name} size="admin" plain />

@@ -80,6 +80,7 @@ export const en: Dictionary = {
       settings: "Settings",
       openCount: (n) => `${num(n)} open`,
       resolvedCount: (n) => `${num(n)} resolved`,
+      allCount: (open, resolved) => `${num(open)} open, ${num(resolved)} resolved`,
     },
     list: {
       replies: (n) => plural(n, "reply", "replies"),
@@ -118,6 +119,7 @@ export const en: Dictionary = {
       copied: "Copied",
       unreadableFile: "This file can't be read",
       importFailed: "Couldn't import",
+      exportFailed: "Couldn't export",
       deleteFailed: "Couldn't delete",
       copyFailed: "Couldn't copy",
       changeFailed: "Couldn't save the change",
@@ -127,6 +129,9 @@ export const en: Dictionary = {
       noMatch: "No matching comments",
       loadFailed: "Couldn't load",
       retry: "Retry",
+    },
+    announce: {
+      deleted: "Deleted",
     },
     deleteConfirm: {
       title: "Delete this comment and its replies?",

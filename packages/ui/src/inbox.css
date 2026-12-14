@@ -1,0 +1,308 @@
+/* P3's comment list (design-spec 6.3), from docs/mocks/comment-list.html. */
+
+.wt-inbox__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wt-space-10);
+  margin-bottom: var(--wt-space-16);
+}
+.wt-inbox__spacer {
+  flex: 1;
+}
+.wt-inbox__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-10);
+  min-width: 0;
+}
+/* 「開く環境がありません」 in the field's frame: nothing to choose, so not a control. */
+.wt-inbox__no-environment {
+  cursor: default;
+}
+
+.wt-inbox {
+  display: grid;
+  grid-template-columns: var(--wt-size-list-width) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--wt-space-16);
+}
+.wt-inbox__list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+.wt-row {
+  display: grid;
+  grid-template-columns: var(--wt-size-row-thumb-width) minmax(0, 1fr);
+  gap: var(--wt-space-12);
+  padding: var(--wt-space-12) var(--wt-space-14);
+  border-bottom: var(--wt-size-border) solid var(--wt-color-line);
+  color: inherit;
+  text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.wt-row:hover {
+  background: var(--wt-color-surface-2);
+}
+.wt-row[aria-current] {
+  background: var(--wt-color-ink-wash);
+  box-shadow: inset var(--wt-size-selected-rule) 0 0 var(--wt-color-ink-ui);
+}
+.wt-row:focus-visible {
+  outline: var(--wt-size-focus-ring) solid var(--wt-color-ink-ui);
+  outline-offset: calc(-1 * var(--wt-size-focus-ring));
+}
+.wt-inbox__list > li:last-child .wt-row {
+  border-bottom: 0;
+}
+.wt-row__shot,
+.wt-detail__shot {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--wt-color-screenshot);
+  box-shadow: inset 0 0 0 var(--wt-size-border) var(--wt-color-line);
+}
+.wt-row__shot {
+  width: var(--wt-size-row-thumb-width);
+  height: var(--wt-size-row-thumb-height);
+  border-radius: var(--wt-radius-thumb);
+}
+/* No picture to show: the frame is the list's surface, not a page's white. */
+.wt-row__shot:not(:has(img)) {
+  background: var(--wt-color-surface);
+}
+/* The row's thumbnail fills its frame around the middle, where the chosen place is (ADR-011: captured centred on it),
+   so the place stays large enough to recognise; the edges are cut, as in the mock. */
+.wt-row__shot > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The detail shows the whole capture: marked 2x, a small place at the page's size, a larger one scaled to the frame. */
+.wt-detail__shot > img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.wt-row__body {
+  display: grid;
+  min-width: 0;
+}
+/* On a narrow row the tag and the date go to a second line rather than cutting the path, which tells rows apart. */
+.wt-row__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wt-space-2) var(--wt-space-8);
+  min-width: 0;
+  color: var(--wt-color-text-2);
+  font: var(--wt-font-admin-caption);
+}
+.wt-row__path {
+  overflow: hidden;
+  color: var(--wt-color-text);
+  font-weight: var(--wt-font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-row__date {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.wt-row__text {
+  display: -webkit-box;
+  margin: var(--wt-space-2) 0 var(--wt-space-4);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.wt-row__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-10);
+}
+.wt-who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wt-space-6);
+  min-width: 0;
+  color: var(--wt-color-text-2);
+  font: var(--wt-font-admin-small);
+}
+/* Names run to 40 characters (02-01, section 5); a long one is cut rather than widening the row. */
+.wt-who__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Stays in view beside a long list (the mock); a comment taller than the window scrolls inside, or its last replies
+   would only come into view at the end of the list. */
+.wt-detail {
+  position: sticky;
+  top: var(--wt-space-16);
+  max-height: calc(100vh - 2 * var(--wt-space-16));
+  overflow-y: auto;
+  padding: var(--wt-space-20) var(--wt-space-24) var(--wt-space-24);
+}
+.wt-detail__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wt-space-10);
+  margin-bottom: var(--wt-space-14);
+}
+.wt-detail__path {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: var(--wt-font-admin-path);
+}
+.wt-detail__path:focus {
+  outline: none;
+}
+.wt-detail__spacer {
+  flex: 1;
+}
+.wt-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wt-space-10);
+}
+/* 「開く環境がありません」 beside ページで開く: on a phone, where the 開く環境 field is not shown (design-spec 6.3). */
+.wt-detail__no-environment {
+  display: none;
+  color: var(--wt-color-text-2);
+  font: var(--wt-font-admin-small);
+}
+.wt-detail__resolved-by {
+  color: var(--wt-color-text-2);
+  font: var(--wt-font-admin-small);
+}
+.wt-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wt-space-6);
+  font: var(--wt-font-admin-small);
+  white-space: nowrap;
+}
+.wt-state--done {
+  color: var(--wt-color-text-2);
+}
+.wt-quote--admin {
+  margin-bottom: var(--wt-space-14);
+  font: var(--wt-font-admin-body);
+}
+/* The whole quote: the list has room for it, and nothing else on the screen shows the text in full. */
+.wt-quote--admin > span {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.wt-detail__shot {
+  height: var(--wt-size-screenshot-detail-height);
+  margin: 0 0 var(--wt-space-18);
+  border-radius: var(--wt-radius-screenshot-large);
+}
+.wt-detail__comments {
+  display: grid;
+  gap: var(--wt-space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wt-detail__comments > li {
+  display: grid;
+  grid-template-columns: var(--wt-size-avatar-admin) minmax(0, 1fr);
+  gap: var(--wt-space-12);
+}
+/* Level with the name and the text together, as in the mock. */
+.wt-detail__comments > li > .wt-initial {
+  align-self: center;
+}
+.wt-detail__meta {
+  display: flex;
+  align-items: baseline;
+  gap: var(--wt-space-8);
+}
+.wt-detail__meta b {
+  overflow-wrap: anywhere;
+  font-weight: var(--wt-font-weight-semibold);
+}
+.wt-detail__meta time {
+  color: var(--wt-color-text-2);
+  font: var(--wt-font-admin-caption);
+}
+/* Plain text as written: line breaks kept, nothing read as HTML (design-spec 6.10). */
+.wt-detail__body {
+  margin: var(--wt-space-2) 0 0;
+  font: var(--wt-font-admin-comment);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: auto-phrase;
+}
+
+.wt-inbox__notice {
+  display: grid;
+  justify-items: center;
+  gap: var(--wt-space-14);
+  padding: var(--wt-space-72) var(--wt-space-24);
+  text-align: center;
+}
+.wt-inbox__notice b {
+  font: var(--wt-font-admin-empty);
+}
+.wt-inbox__notice:focus {
+  outline: none;
+}
+.wt-inbox__notice-mark {
+  width: var(--wt-size-empty-mark);
+  height: var(--wt-size-empty-mark);
+  color: var(--wt-color-line);
+}
+
+.wt-result {
+  margin: 0;
+  font: var(--wt-font-admin-small);
+}
+.wt-result--done {
+  color: var(--wt-color-text-2);
+}
+.wt-result--error {
+  color: var(--wt-color-danger);
+}
+/* Kept in the page while empty, so that what it says later is read out; out of the row's flow until then. */
+.wt-result:empty {
+  position: absolute;
+}
+
+/* Phones: the list alone, and a comment on its own in place of the list (design-spec 4.3, 6.3). */
+@media (max-width: 767px) {
+  .wt-inbox {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wt-inbox__wide {
+    display: none;
+  }
+  .wt-row[aria-current] {
+    background: none;
+    box-shadow: none;
+  }
+  .wt-detail {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+  }
+  .wt-detail__no-environment {
+    display: inline;
+  }
+}

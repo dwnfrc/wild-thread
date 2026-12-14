@@ -292,7 +292,7 @@ overlay.html、login.html に合わせる。docs に書いてあることはそ�
 
 ## Step 9: 残り画面：コメント一覧（画面のステップ）
 
-Status:
+Status: done 2026-12-15
 
 ```
 docs/design-spec.md の 6.3（コメント一覧）と 6.5（エクスポートとインポート）に従って、管理画面のコメント一覧を作ってください。

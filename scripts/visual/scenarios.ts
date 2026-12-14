@@ -55,6 +55,20 @@ export async function signedInState(browser: Browser, origins: Origins, who: key
   return state;
 }
 
+/**
+ * The comment list as in docs/mocks/comment-list.html: opened on staging.example.com (the 開く環境 the browser
+ * remembers), with the first comment's replies shown. `answer` swaps a request's answer before the page loads again.
+ */
+async function openComments(page: Page, answer?: (page: Page) => Promise<unknown>) {
+  await page.evaluate(() => localStorage.setItem("wild-thread:environment", "https://staging.example.com"));
+  await answer?.(page);
+  await page.reload({ waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
+  await settle(page);
+}
+
+const emptyList = { json: { threads: [], counts: { open: 0, resolved: 0 }, pages: [] } };
+
 async function openMenu(page: Page) {
   await mark(page).click();
   await settle(page);
@@ -224,6 +238,57 @@ export const scenarios: Record<string, Scenario> = {
       await mark(page).waitFor();
       await openMenu(page);
     },
+  },
+  comments: { session: "kato", run: (page) => openComments(page) },
+  "comments-export": {
+    session: "kato",
+    run: async (page) => {
+      // The mock shows the first item under the pointer (is-hover).
+      await openComments(page);
+      await page.getByRole("button", { name: "エクスポート" }).click();
+      await page.getByRole("menuitem", { name: "Markdown をコピー" }).hover();
+      await settle(page);
+    },
+  },
+  "comments-delete": {
+    session: "kato",
+    run: async (page) => {
+      await openComments(page);
+      await page.getByRole("button", { name: "このコメントの操作" }).click();
+      await page.getByRole("menuitem", { name: "削除" }).click();
+      await settle(page);
+    },
+  },
+  "comments-detail-mobile": {
+    session: "kato",
+    // No mock: a comment opened on a phone, compared with the list's mock for the frame and the header.
+    run: async (page) => {
+      await openComments(page);
+      await page.locator(".wt-row").filter({ hasText: "割引は2か月分ではなく1か月分です" }).tap();
+      await page.locator(".wt-detail__comments li").nth(2).waitFor();
+      await settle(page);
+    },
+  },
+  "comments-empty": {
+    session: "kato",
+    run: (page) =>
+      openComments(page, (p) => p.route("**/rpc/thread/list", (route) => route.fulfill({ json: emptyList }))),
+  },
+  "comments-error": {
+    session: "kato",
+    run: (page) => openComments(page, (p) => p.route("**/rpc/thread/list", (route) => route.abort())),
+  },
+  "comments-local": {
+    session: "kato",
+    // The local mode on the shared dev server: site.check says "local", with the one site URL of this PC. The other
+    // scenarios sign in, which needs the shared mode; the real local mode is covered by make e2e under make dev-local.
+    run: (page) =>
+      openComments(page, (p) =>
+        p.route("**/rpc/site/check", async (route) => {
+          const body = (await (await route.fetch()).json()) as { json: Record<string, unknown> };
+          await route.fulfill({ json: { json: { ...body.json, mode: "local", siteUrls: ["http://localhost:5173"] } } });
+        }),
+      ),
   },
   login: { session: "none", run: signInForm },
   "login-error": {

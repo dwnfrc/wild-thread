@@ -4,6 +4,7 @@ import type { User } from "@wild-thread/contract";
 import { AdminLayout, AuthLayout, Button, FormError, useWords } from "@wild-thread/ui";
 import { createSignal, Match, onSettled, Show, Switch } from "solid-js";
 import { type Api, isSignedOutError, logError } from "./api";
+import { Comments } from "./Comments";
 import { Login } from "./Login";
 import { currentLocation, navigate } from "./router";
 import { route, type Screen } from "./routes";
@@ -15,6 +16,9 @@ type Site = {
   needsSetup: boolean;
   siteUrls: string[];
 };
+
+const hrefsFor = (role: User["role"]) =>
+  role === "owner" ? { comments: "/comments", settings: "/settings" } : { comments: "/comments" };
 
 export function App(props: { api: Api }) {
   const words = useWords();
@@ -78,11 +82,18 @@ export function App(props: { api: Api }) {
     }
   }
 
-  const go = (to: string) => {
+  /** `me` is who is signed in from now on: a setter's value is read only after the next flush. */
+  const go = (to: string, me: User | null = user()) => {
     navigate(to);
     const known = site();
-    if (known) settle(known, user());
+    if (known) settle(known, me);
   };
+
+  // A call came back signed out: to the sign-in, and back here afterwards (02-01, section 8).
+  function signedOut() {
+    setUser(null);
+    go(`/login?${new URLSearchParams({ next: `${window.location.pathname}${window.location.search}` })}`, null);
+  }
 
   onSettled(() => {
     void load();
@@ -99,7 +110,7 @@ export function App(props: { api: Api }) {
     setLogoutFailed(false);
     if (!(await signOut())) return setLogoutFailed(true);
     setUser(null);
-    go("/login");
+    go("/login", null);
   }
 
   return (
@@ -146,12 +157,22 @@ export function App(props: { api: Api }) {
               <AdminLayout
                 projectName={known().projectName ?? ""}
                 current={screen() === "settings" ? "settings" : "comments"}
-                hrefs={{ comments: "/comments", settings: "/settings" }}
+                hrefs={hrefsFor(me().role)}
                 user={me()}
                 onLogout={known().mode === "shared" ? () => void logout() : undefined}
                 logoutFailed={logoutFailed()}
                 width={screen() === "settings" ? "narrow" : "wide"}
-              />
+              >
+                <Show when={screen() === "comments"}>
+                  <Comments
+                    api={props.api}
+                    mode={known().mode}
+                    siteUrls={known().siteUrls}
+                    role={me().role}
+                    onSignedOut={signedOut}
+                  />
+                </Show>
+              </AdminLayout>
             )}
           </Match>
         </Switch>

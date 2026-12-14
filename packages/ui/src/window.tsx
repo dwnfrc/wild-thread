@@ -141,10 +141,16 @@ export function WindowHeader(props: ParentProps<{ onClose: () => void; trail?: J
  * Where the comment was made, behind an ink rule (design-spec 6.2): an element shows its icon and the start of its
  * text; a text selection shows the quote in brackets.
  */
-export function PlaceQuote(props: { kind: "element" | "text"; text: string; id?: string }) {
+export function PlaceQuote(props: {
+  kind: "element" | "text";
+  text: string;
+  id?: string;
+  /** `admin`: the comment list's detail, in the admin's body text. */
+  size?: "overlay" | "admin";
+}) {
   const words = useWords();
   return (
-    <p class="wt-quote" id={props.id}>
+    <p class={["wt-quote", { "wt-quote--admin": props.size === "admin" }]} id={props.id}>
       {props.kind === "element" && <ElementIcon size="small" />}
       <span>{props.kind === "text" ? words.t.common.quote(props.text) : props.text}</span>
     </p>

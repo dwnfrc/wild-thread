@@ -84,6 +84,7 @@ export const ja = {
       settings: "設定",
       openCount: (n: number) => `未解決 ${num(n)}件`,
       resolvedCount: (n: number) => `解決済み ${num(n)}件`,
+      allCount: (open: number, resolved: number) => `未解決 ${num(open)}件、解決済み ${num(resolved)}件`,
     },
     list: {
       replies: (n: number) => `返信 ${num(n)}`,
@@ -122,6 +123,7 @@ export const ja = {
       copied: "コピーしました",
       unreadableFile: "読み込めないファイルです",
       importFailed: "インポートできませんでした",
+      exportFailed: "エクスポートできませんでした",
       deleteFailed: "削除できませんでした",
       copyFailed: "コピーできませんでした",
       changeFailed: "変更できませんでした",
@@ -131,6 +133,9 @@ export const ja = {
       noMatch: "該当するコメントはありません",
       loadFailed: "読み込めませんでした",
       retry: "再試行",
+    },
+    announce: {
+      deleted: "削除しました",
     },
     deleteConfirm: {
       title: "このコメントと返信を削除しますか？",

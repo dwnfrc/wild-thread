@@ -612,6 +612,12 @@
           "value": 64,
           "unit": "px"
         }
+      },
+      "72": {
+        "$value": {
+          "value": 72,
+          "unit": "px"
+        }
       }
     },
     "radius": {
@@ -813,7 +819,7 @@
         }
       },
       "fixed": {
-        "$description": "ページの上に出すもの（印、ピン、ハイライト、件数のバッジ）の色。ライト／ダークに関係なく同じ（設計仕様書 4.4「ページの上での見え方」）",
+        "$description": "ライト／ダークに関係なく同じ色。ページの上に出すもの（印、ピン、ハイライト、件数のバッジ。設計仕様書 4.4「ページの上での見え方」）と、撮ったページを見せる枠",
         "ink": {
           "$value": "{primitive.color.indigo.700}",
           "$description": "印、ピン、選んだ箇所のハイライトの枠"
@@ -848,6 +854,10 @@
         "on-alert": {
           "$value": "{primitive.color.white}",
           "$description": "「!」の文字"
+        },
+        "screenshot": {
+          "$value": "{primitive.color.white}",
+          "$description": "コメント一覧のスクリーンショットの枠の地。撮ったページの地に合わせ、ダークでも白"
         }
       }
     },
@@ -1018,6 +1028,16 @@
           },
           "$description": "中身の見出しのページのパス"
         },
+        "empty": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.16}",
+            "fontWeight": "{primitive.font.weight.bold}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "コメント一覧の空とエラーの面の一行（「まだコメントはありません」）"
+        },
         "brand": {
           "$value": {
             "fontFamily": "{primitive.font.family.sans}",
@@ -1167,6 +1187,9 @@
       },
       "64": {
         "$value": "{primitive.space.64}"
+      },
+      "72": {
+        "$value": "{primitive.space.72}"
       }
     },
     "radius": {
@@ -1342,6 +1365,20 @@
           "unit": "px"
         },
         "$description": "一覧の行の縮小画像の高さ"
+      },
+      "empty-mark": {
+        "$value": {
+          "value": 44,
+          "unit": "px"
+        },
+        "$description": "コメント一覧の「まだコメントはありません」の薄い印の大きさ"
+      },
+      "screenshot-detail-height": {
+        "$value": {
+          "value": 150,
+          "unit": "px"
+        },
+        "$description": "コメント一覧の中身の、コメントしたときの画面の枠の高さ"
       },
       "dialog-width": {
         "$value": {
