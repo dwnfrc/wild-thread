@@ -155,6 +155,81 @@ test("管理画面のメニュー：キーボードで開いてすぐ Esc で閉
   }
 });
 
+// Kobalte moves focus into a menu from a timer and does not check that the menu is still open (packages/ui/src/menu.tsx).
+// Under load that timer ran after Esc had given focus back to the button, which made the test above fail now and then.
+// Here focus is put on an item of the closing menu at a fixed point, with focus before it on the button, on an element
+// outside the menu, or nowhere.
+const lateFocus = [
+  ["button", "ボタンに戻る"],
+  ["outside", "メニューの外の要素に戻る"],
+  ["nothing", "前にどこにもなければ外れる"],
+] as const;
+for (const [where, url, name] of [
+  ["管理画面", "/ui-gallery/admin.html", "エクスポート"],
+  ["右下の印（Shadow DOM の中）", "/pricing?ui-gallery=dock", "コメント 未解決3件"],
+] as const) {
+  for (const [from, outcome] of lateFocus) {
+    test(`${where}のメニュー：閉じかけのメニューに入ったフォーカスは、${outcome}`, async ({ page }) => {
+      await page.goto(`${hostSite}${url}`);
+      const button = page.getByRole("button", { name });
+      await expect(button).toBeVisible();
+      const result = await page.evaluate(
+        async ([name, from]) => {
+          const roots: (Document | ShadowRoot)[] = [document];
+          for (const el of document.querySelectorAll("*")) if (el.shadowRoot) roots.push(el.shadowRoot);
+          const all = (selector: string) => roots.flatMap((r) => [...r.querySelectorAll<HTMLElement>(selector)]);
+          const active = () => {
+            let a = document.activeElement;
+            while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+            return a;
+          };
+          const settle = async (done: () => boolean) => {
+            for (let i = 0; i < 50 && !done(); i++) await Promise.resolve();
+            return done();
+          };
+          const key = (target: Element, k: string) =>
+            target.dispatchEvent(
+              new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, composed: true }),
+            );
+          const opener = all("button").find((b) => (b.getAttribute("aria-label") ?? b.textContent?.trim()) === name);
+          if (!opener) return "no button";
+          const outside = all("a[href], button").find(
+            (e) => e !== opener && !e.closest('[role="menu"]') && e.getClientRects().length > 0,
+          );
+          if (!outside) return "nothing outside the menu to focus";
+          opener.focus();
+          key(opener, "Enter");
+          await settle(() => all('[role="menu"]').length > 0);
+          const menu = all('[role="menu"]')[0];
+          if (!menu) return "menu did not open";
+          if (active() !== opener) return "focus left the button before Esc";
+          if (from === "outside") outside.focus();
+          if (from === "nothing") opener.blur();
+          key(active() ?? document.body, "Escape");
+          if (!(await settle(() => menu.hasAttribute("data-closed")))) return "menu did not close";
+          if (!menu.isConnected) return "menu already removed";
+          const item = menu.querySelector<HTMLElement>('[role="menuitem"]');
+          if (!item) return "no item";
+          item.focus();
+          const now = active();
+          if (now === opener) return "button";
+          if (now === outside) return "outside";
+          if (!now || now === document.body) return "nothing";
+          return `on ${now.getAttribute("role") ?? now.tagName}`;
+        },
+        [name, from] as const,
+      );
+      expect(result).toBe(from);
+      if (from === "button") {
+        // The end state. Without the guard it is the same (Kobalte, or the dock, gives focus back after the item
+        // goes); this checks that the guard does not get in the way.
+        await expect(page.getByRole("menu")).toHaveCount(0);
+        await expect(button).toBeFocused();
+      }
+    });
+  }
+}
+
 test("フォントは wild-thread 専用の名前で、サーバーから読み込まれる（ADR-009）", async ({ page }) => {
   await page.goto(`${hostSite}/ui-gallery/auth.html`, { waitUntil: "networkidle" });
   const families = await page.evaluate(async () => {

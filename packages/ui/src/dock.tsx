@@ -90,15 +90,12 @@ export function Dock(props: DockProps) {
       return;
     }
     if (closedFromOutside && !closedByEscape) return;
-    // Kobalte may still move focus onto the first item a few frames after a quick Esc, and that item is then removed
-    // with the closing menu. Watch for a short while and bring focus back whenever it lands there or nowhere.
-    let frames = 10;
-    const watch = () => {
+    // An item that had focus goes with the closing menu, before or after this frame. A late move into the closing menu
+    // is undone by MenuContent itself; a menu opened again within the frame is not closing and keeps its focus.
+    requestAnimationFrame(() => {
       const active = deepActiveElement();
-      if (!active || active.closest(".wt-menu")) mark?.focus({ preventScroll: true });
-      if (--frames > 0) requestAnimationFrame(watch);
-    };
-    requestAnimationFrame(watch);
+      if (!active || active.closest(".wt-menu[data-closed]")) mark?.focus({ preventScroll: true });
+    });
   };
 
   return (

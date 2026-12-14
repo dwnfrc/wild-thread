@@ -39,6 +39,21 @@ export function MenuContent(props: MenuContentProps) {
       <DropdownMenu.Content
         ref={(el: HTMLElement) => {
           content = el;
+          // Kobalte 2.1.0 moves focus into the menu from a timer after opening (the menu's deferAutoFocus: it picks the
+          // first or last item, which then focuses itself, or focuses the menu) without checking that the menu is still
+          // open. When Esc or a press outside closes the menu before that timer runs and after focus was given back,
+          // focus lands in the closing menu and falls to the page once the menu is removed. Such a move goes back to the
+          // element focus came from, or focus is let go when that element is missing or cannot take it (a disabled
+          // control, a custom element's host). Moving focus out makes Kobalte mark the list unfocused, so the event must
+          // not reach Kobalte's focusin handler (delegated at the root), which would then focus the item again.
+          el.addEventListener("focusin", (e) => {
+            if (!el.hasAttribute("data-closed")) return;
+            e.stopPropagation();
+            const from = e.relatedTarget;
+            if (from instanceof HTMLElement || from instanceof SVGElement) from.focus({ preventScroll: true });
+            const active = (el.getRootNode() as Document | ShadowRoot).activeElement;
+            if ((active instanceof HTMLElement || active instanceof SVGElement) && el.contains(active)) active.blur();
+          });
         }}
         class={["wt-menu", `wt-menu--${props.size ?? "admin"}`, props.class]}
         aria-label={props.label}
