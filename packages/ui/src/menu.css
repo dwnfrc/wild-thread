@@ -92,6 +92,11 @@
   padding: var(--wt-space-6) var(--wt-space-10);
   border-radius: var(--wt-radius-control);
 }
+/* 再試行 takes focus when the box opens (design-spec 6.10); it looks like a focused menu item, not a field. */
+.wt-menu--status .wt-button:focus-visible {
+  outline-offset: calc(-1 * var(--wt-size-focus-ring));
+  background: var(--wt-color-surface-2);
+}
 @media (pointer: coarse) {
   .wt-menu--status .wt-button {
     min-height: var(--wt-size-touch-target);

@@ -1,9 +1,9 @@
-import type { Dictionary } from "./ja";
+import type { Dictionary, PageDictionary } from "./ja";
 
 const num = new Intl.NumberFormat("en").format;
 const plural = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`;
 
-export const en: Dictionary = {
+export const enPage: PageDictionary = {
   common: {
     quote: (text) => `“${text}”`,
   },
@@ -64,11 +64,16 @@ export const en: Dictionary = {
       changeFailed: "Couldn't save the change",
     },
   },
+};
+
+export const en: Dictionary = {
+  ...enPage,
   admin: {
     header: {
       comments: "Comments",
       settings: "Settings",
       logout: "Log out",
+      logoutFailed: "Couldn't log out",
     },
     title: {
       comments: "Comments",
@@ -171,6 +176,7 @@ export const en: Dictionary = {
       invalid: "Wrong email or password",
       accountRemoved: "This account can't be used",
       rateLimited: "Wait a moment and try again",
+      unreachable: "Can't connect to the server",
       returnNote: ["After you log in, you'll go back to ", ""],
       returnTitle: "Go back to the page you came from?",
       back: "Go back",

@@ -16,28 +16,24 @@ import select from "./select.css?inline";
 import windowCss from "./window.css?inline";
 
 // base.css first: its `:host { all: initial }` would otherwise undo the tokens' color-scheme on the shadow host.
-export const uiCss = [
-  base,
-  tokenCss,
-  icons,
-  mark,
-  misc,
-  button,
-  field,
-  chip,
-  select,
-  menu,
-  windowCss,
-  dialog,
-  layouts,
-  dock,
-].join("\n");
+// Functions rather than constants, so that a bundle that never calls one leaves its CSS out.
+const uiCss = () =>
+  [base, tokenCss, icons, mark, misc, button, field, chip, select, menu, windowCss, dialog, layouts, dock].join("\n");
 
-export function uiStyleSheet(): CSSStyleSheet {
+/**
+ * What a page's shadow root needs: the parts of P1 (ページに重ねる) only. The admin's layouts, dialog, chips and
+ * selects stay out of overlay.js, which has a size budget (02-01, section 7).
+ */
+const pageCss = () => [base, tokenCss, icons, mark, misc, button, field, menu, windowCss, dock].join("\n");
+
+const sheetOf = (css: string) => {
   const sheet = new CSSStyleSheet();
-  sheet.replaceSync(uiCss);
+  sheet.replaceSync(css);
   return sheet;
-}
+};
+
+export const uiStyleSheet = (): CSSStyleSheet => sheetOf(uiCss());
+export const pageStyleSheet = (): CSSStyleSheet => sheetOf(pageCss());
 
 /** Adds the CSS to a document (the admin, the popup); pages use mountShadowRoot instead. */
 export function adoptUiStyles(doc: Document = document): void {

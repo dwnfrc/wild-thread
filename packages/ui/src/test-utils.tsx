@@ -1,5 +1,5 @@
 import { type JSX, render } from "@solidjs/web";
-import type { Locale } from "@wild-thread/i18n";
+import { dictionaries, type Locale } from "@wild-thread/i18n";
 import { flush } from "solid-js";
 import { PortalProvider, WordsProvider } from "./context";
 
@@ -10,7 +10,7 @@ export function mount(ui: () => JSX.Element, locale: Locale = "ja") {
   document.body.append(container, portal);
   const dispose = render(
     () => (
-      <WordsProvider locale={locale}>
+      <WordsProvider locale={locale} dictionaries={dictionaries}>
         <PortalProvider mount={portal}>{ui()}</PortalProvider>
       </WordsProvider>
     ),

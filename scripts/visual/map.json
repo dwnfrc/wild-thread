@@ -1,67 +1,237 @@
 [
   {
-    "name": "p1-menu",
-    "mock": "docs/mocks/overlay-menu.png",
-    "url": "{hostSite}/pricing?ui-gallery=dock&state=menu",
+    "name": "p1-thread",
+    "mock": "docs/mocks/overlay-thread.png",
+    "url": "{hostSite}/pricing",
     "width": 1280,
     "height": 800,
-    "scheme": "light"
+    "scheme": "light",
+    "scenario": "overlay-thread"
+  },
+  {
+    "name": "p1-thread-dark",
+    "mock": "docs/mocks/overlay-thread-dark.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "dark",
+    "scenario": "overlay-thread"
+  },
+  {
+    "name": "p1-thread-mobile",
+    "mock": "docs/mocks/overlay-thread-mobile.png",
+    "url": "{hostSite}/pricing",
+    "width": 375,
+    "height": 812,
+    "scheme": "light",
+    "scenario": "overlay-thread-mobile"
+  },
+  {
+    "name": "p1-menu",
+    "mock": "docs/mocks/overlay-menu.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light",
+    "scenario": "overlay-menu"
+  },
+  {
+    "name": "p1-menu-dark",
+    "mock": "docs/mocks/overlay-menu.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "dark",
+    "scenario": "overlay-menu"
   },
   {
     "name": "p1-picking",
     "mock": "docs/mocks/overlay-picking.png",
-    "url": "{hostSite}/pricing?ui-gallery=dock&state=picking",
+    "url": "{hostSite}/pricing",
     "width": 1280,
     "height": 800,
-    "scheme": "light"
+    "scheme": "light",
+    "scenario": "overlay-picking"
   },
   {
-    "name": "p1-offline",
-    "mock": "docs/mocks/overlay-offline.png",
-    "url": "{hostSite}/pricing?ui-gallery=dock&state=offline",
+    "name": "p1-commenting",
+    "mock": "docs/mocks/overlay-commenting.png",
+    "url": "{hostSite}/pricing",
     "width": 1280,
     "height": 800,
-    "scheme": "light"
+    "scheme": "light",
+    "scenario": "overlay-commenting"
+  },
+  {
+    "name": "p1-commenting-dark",
+    "mock": "docs/mocks/overlay-commenting.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "dark",
+    "scenario": "overlay-commenting"
+  },
+  {
+    "name": "p1-commenting-mobile",
+    "mock": "docs/mocks/overlay-thread-mobile.png",
+    "url": "{hostSite}/pricing",
+    "width": 375,
+    "height": 812,
+    "scheme": "light",
+    "scenario": "overlay-commenting-mobile"
+  },
+  {
+    "name": "p1-failed",
+    "mock": "docs/mocks/overlay-failed.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light",
+    "scenario": "overlay-failed"
+  },
+  {
+    "name": "p1-lost",
+    "mock": "docs/mocks/overlay-lost.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light",
+    "scenario": "overlay-lost"
+  },
+  {
+    "name": "p1-lost-dark",
+    "mock": "docs/mocks/overlay-lost.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "dark",
+    "scenario": "overlay-lost"
+  },
+  {
+    "name": "p1-lost-mobile",
+    "mock": "docs/mocks/overlay-lost-mobile.png",
+    "url": "{hostSite}/pricing",
+    "width": 375,
+    "height": 812,
+    "scheme": "light",
+    "scenario": "overlay-lost"
+  },
+  {
+    "name": "p1-resolved",
+    "mock": "docs/mocks/overlay-resolved.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light",
+    "scenario": "overlay-resolved"
   },
   {
     "name": "p1-signed-out",
     "mock": "docs/mocks/overlay-signed-out.png",
-    "url": "{hostSite}/pricing?ui-gallery=dock&state=signed-out",
+    "url": "{hostSite}/pricing",
     "width": 1280,
     "height": 800,
-    "scheme": "light"
+    "scheme": "light",
+    "scenario": "overlay-signed-out"
+  },
+  {
+    "name": "p1-offline",
+    "mock": "docs/mocks/overlay-offline.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light",
+    "scenario": "overlay-offline"
   },
   {
     "name": "p2-login",
     "mock": "docs/mocks/login.png",
-    "url": "{hostSite}/ui-gallery/auth.html",
+    "url": "{admin}/login",
     "width": 1280,
     "height": 760,
-    "scheme": "light"
+    "scheme": "light",
+    "scenario": "login"
   },
   {
     "name": "p2-login-error",
     "mock": "docs/mocks/login-error.png",
-    "url": "{hostSite}/ui-gallery/auth.html?error=1",
+    "url": "{admin}/login",
     "width": 1280,
     "height": 760,
-    "scheme": "light"
+    "scheme": "light",
+    "scenario": "login-error"
+  },
+  {
+    "name": "p2-login-limit",
+    "mock": "docs/mocks/login-limit.png",
+    "url": "{admin}/login",
+    "width": 1280,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "login-limit"
   },
   {
     "name": "p2-login-dark",
     "mock": "docs/mocks/login-dark.png",
-    "url": "{hostSite}/ui-gallery/auth.html",
+    "url": "{admin}/login",
     "width": 1280,
     "height": 760,
-    "scheme": "dark"
+    "scheme": "dark",
+    "scenario": "login"
   },
   {
     "name": "p2-login-mobile",
     "mock": "docs/mocks/login-mobile.png",
-    "url": "{hostSite}/ui-gallery/auth.html",
+    "url": "{admin}/login",
     "width": 375,
     "height": 760,
-    "scheme": "light"
+    "scheme": "light",
+    "scenario": "login"
+  },
+  {
+    "name": "p2-login-return-note",
+    "mock": "docs/mocks/login-return-note.png",
+    "url": "{admin}/login?return=https%3A%2F%2Fpr-128-myteam.vercel.app%2F",
+    "width": 1280,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "login"
+  },
+  {
+    "name": "p2-login-return-note-mobile",
+    "mock": "docs/mocks/login-return-note-mobile.png",
+    "url": "{admin}/login?return=https%3A%2F%2Fpr-128-myteam.vercel.app%2F",
+    "width": 375,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "login"
+  },
+  {
+    "name": "p2-login-return",
+    "mock": "docs/mocks/login-return.png",
+    "url": "{admin}/login?return=https%3A%2F%2Fpr-128-myteam.vercel.app%2F",
+    "width": 1280,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "login-return"
+  },
+  {
+    "name": "p2-login-return-dark",
+    "mock": "docs/mocks/login-return-dark.png",
+    "url": "{admin}/login?return=https%3A%2F%2Fpr-128-myteam.vercel.app%2F",
+    "width": 1280,
+    "height": 760,
+    "scheme": "dark",
+    "scenario": "login-return"
+  },
+  {
+    "name": "p2-login-return-mobile",
+    "mock": "docs/mocks/login-return-mobile.png",
+    "url": "{admin}/login?return=https%3A%2F%2Fpr-128-myteam.vercel.app%2F",
+    "width": 375,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "login-return"
   },
   {
     "name": "p3-comments",

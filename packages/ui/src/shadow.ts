@@ -1,6 +1,6 @@
 // The root of wild-thread on a page (ADR-018): one <wild-thread-root> at the end of <body> with an open shadow root.
 // Everything wild-thread shows on the page renders inside it; styles come in through adoptedStyleSheets.
-import { uiStyleSheet } from "./styles";
+import { pageStyleSheet } from "./styles";
 
 export type ShadowMount = {
   host: HTMLElement;
@@ -33,7 +33,7 @@ export function mountShadowRoot(options: { lang: string; doc?: Document }): Shad
   const doc = options.doc ?? document;
   const host = doc.createElement("wild-thread-root");
   const root = host.attachShadow({ mode: "open" });
-  root.adoptedStyleSheets = [uiStyleSheet()];
+  root.adoptedStyleSheets = [pageStyleSheet()];
   const app = doc.createElement("div");
   const portal = doc.createElement("div");
   for (const el of [app, portal]) {

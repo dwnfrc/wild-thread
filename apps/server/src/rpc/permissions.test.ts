@@ -86,9 +86,12 @@ const calls: { [N in keyof Router]: { [P in keyof Router[N]]: Row } } = {
         }),
       allowed: signedIn,
     },
+    // From the page the code was handed to, as the browser sends it; whoever the caller is otherwise.
     exchangeCode: {
-      call: (c, api) =>
-        c.auth.exchangeCode({ code: issueLoginCode(api.db, api.idOf("sato"), "http://localhost:4320", new Date()) }),
+      call: (_c, api, person) =>
+        api
+          .client(person, { Origin: "http://localhost:4320" })
+          .auth.exchangeCode({ code: issueLoginCode(api.db, api.idOf("sato"), "http://localhost:4320", new Date()) }),
       allowed: everyone,
     },
     setupLocal: {

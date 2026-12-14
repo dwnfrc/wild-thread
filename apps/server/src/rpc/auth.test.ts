@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { and, eq, isNull } from "drizzle-orm";
 import {
+  type ApiClient,
   cookieHeaderOf,
   demo,
   demoPassword,
@@ -328,6 +329,10 @@ describe("招待から参加する", () => {
   });
 });
 
+/** A client calling from the fictional site, where the codes in these tests are handed (the browser sends Origin). */
+const fromPage = (api: { client: (person: null, headers: Record<string, string>) => ApiClient }) =>
+  api.client(null, { Origin: "http://localhost:4320" });
+
 describe("ログインのコード（ADR-005、ADR-020）", () => {
   test("サイトの URL に当てはまる戻り先にコードを付けて返し、引き換えると bearer で呼べる", async () => {
     const api = start();
@@ -341,7 +346,7 @@ describe("ログインのコード（ADR-005、ADR-020）", () => {
     ]);
     expect(JSON.stringify(api.db.select().from(t.loginCode).all())).not.toContain(code);
 
-    const exchanged = await api.client(null).auth.exchangeCode({ code });
+    const exchanged = await fromPage(api).auth.exchangeCode({ code });
     expect(exchanged.user).toMatchObject({ name: "加藤", role: "owner", email: "kato@example.com" });
     const days = (Date.parse(exchanged.expiresAt) - Date.now()) / 86_400_000;
     expect(days).toBeGreaterThan(6.9);
@@ -361,7 +366,7 @@ describe("ログインのコード（ADR-005、ADR-020）", () => {
     expect(withThread.redirectTo).toMatch(
       new RegExp(`^https://staging.example.com/a#wild-thread=${thread}&wild-thread-code=[A-Za-z0-9_-]{43}$`),
     );
-    const wildcard = await sato.auth.createLoginCode({ returnTo: "https://pr-12-myteam.vercel.app/" });
+    const wildcard = await sato.auth.createLoginCode({ returnTo: "https://pr-12-myteam.vercel.app/", confirmed: true });
     expect(codeOf(wildcard.redirectTo)).toHaveLength(43);
     const extension = await sato.auth.createLoginCode({ returnTo: `https://${testExtensionId}.chromiumapp.org/` });
     expect(extension.redirectTo).toStartWith(`https://${testExtensionId}.chromiumapp.org/#wild-thread-code=`);
@@ -389,28 +394,63 @@ describe("ログインのコード（ADR-005、ADR-020）", () => {
     );
   });
 
+  test("* だけで当てはまる戻り先は、確かめた印（confirmed）がなければ渡さない", async () => {
+    const api = start();
+    const kato = await api.cookieClient("kato");
+    const error = await rejection(kato.auth.createLoginCode({ returnTo: "https://pr-12-myteam.vercel.app/" }));
+    expect(error.data.reason).toBe("ORIGIN_NOT_ALLOWED");
+    expect(api.db.select().from(t.loginCode).all()).toEqual([]);
+    // Without "*", no confirmation is needed (the page goes back at once).
+    expect(await kato.auth.createLoginCode({ returnTo: "http://localhost:4320/" })).toHaveProperty("redirectTo");
+  });
+
+  test("渡したページのオリジンからだけ引き換えられる。ほかから試しても、コードはそのページで使える", async () => {
+    const api = start();
+    const kato = await api.cookieClient("kato");
+    const code = codeOf((await kato.auth.createLoginCode({ returnTo: "http://localhost:4320/" })).redirectTo) ?? "";
+    const others: Record<string, string>[] = [
+      { Origin: "https://evil.example" },
+      { Origin: "http://localhost:5173" },
+      {},
+    ];
+    for (const headers of others) {
+      expect(await reasonOf(api.client(null, headers).auth.exchangeCode({ code }))).toBe("CODE_EXPIRED");
+    }
+    expect((await fromPage(api).auth.exchangeCode({ code })).user.name).toBe("加藤");
+  });
+
+  test("拡張機能へのコードは、その拡張機能（chrome-extension://<ID>）から引き換える", async () => {
+    const api = start();
+    const kato = await api.cookieClient("kato");
+    const { redirectTo } = await kato.auth.createLoginCode({ returnTo: `https://${testExtensionId}.chromiumapp.org/` });
+    const code = codeOf(redirectTo) ?? "";
+    expect(await reasonOf(fromPage(api).auth.exchangeCode({ code }))).toBe("CODE_EXPIRED");
+    const extension = api.client(null, { Origin: `chrome-extension://${testExtensionId}` });
+    expect((await extension.auth.exchangeCode({ code })).user.name).toBe("加藤");
+  });
+
   test("コードは1回だけ、60秒で切れる。どちらも CODE_EXPIRED", async () => {
     let at = new Date("2026-12-10T01:00:00Z");
     const api = start({ now: () => at });
     const kato = await api.cookieClient("kato");
     const first = codeOf((await kato.auth.createLoginCode({ returnTo: "http://localhost:4320/" })).redirectTo) ?? "";
-    await api.client(null).auth.exchangeCode({ code: first });
-    const reused = await rejection(api.client(null).auth.exchangeCode({ code: first }));
+    await fromPage(api).auth.exchangeCode({ code: first });
+    const reused = await rejection(fromPage(api).auth.exchangeCode({ code: first }));
     expect(reused).toMatchObject({ status: 401, data: { reason: "CODE_EXPIRED" } });
     expect(api.lines.at(-1)).toMatchObject({ level: "warn", reason: "CODE_EXPIRED" });
 
     const late = codeOf((await kato.auth.createLoginCode({ returnTo: "http://localhost:4320/" })).redirectTo) ?? "";
     at = new Date(at.getTime() + loginCodeTtlMs);
-    expect(await reasonOf(api.client(null).auth.exchangeCode({ code: late }))).toBe("CODE_EXPIRED");
+    expect(await reasonOf(fromPage(api).auth.exchangeCode({ code: late }))).toBe("CODE_EXPIRED");
   });
 
   test("同じコードを同時に引き換えても、通るのは1回", async () => {
     const api = start();
     const kato = await api.cookieClient("kato");
     const code = codeOf((await kato.auth.createLoginCode({ returnTo: "http://localhost:4320/" })).redirectTo) ?? "";
-    const results = await Promise.allSettled([1, 2, 3].map(() => api.client(null).auth.exchangeCode({ code })));
+    const results = await Promise.allSettled([1, 2, 3].map(() => fromPage(api).auth.exchangeCode({ code })));
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
-    expect(consumeLoginCode(api.db, code, new Date())).toBeNull();
+    expect(consumeLoginCode(api.db, code, new Date(), "http://localhost:4320")).toBeNull();
   });
 });
 
@@ -431,7 +471,7 @@ describe("削除したユーザー（02-01 の7章）", () => {
     expect(api.lines.at(-1)).toMatchObject({ event: "request", status: 401, reason: "ACCOUNT_REMOVED" });
     expect(await reasonOf(tanakaAdmin.auth.me())).toBe("NOT_SIGNED_IN");
     expect(await reasonOf(api.client("tanaka").thread.list({ status: "all" }))).toBe("NOT_SIGNED_IN");
-    expect(await reasonOf(api.client(null).auth.exchangeCode({ code: pending ?? "" }))).toBe("CODE_EXPIRED");
+    expect(await reasonOf(fromPage(api).auth.exchangeCode({ code: pending ?? "" }))).toBe("CODE_EXPIRED");
   });
 
   test("削除と行き違いで残ったセッションでも、削除した人は ACCOUNT_REMOVED", async () => {
@@ -451,7 +491,7 @@ describe("ログに秘密を出さない", () => {
     const api = start();
     const kato = await api.cookieClient("kato");
     const code = codeOf((await kato.auth.createLoginCode({ returnTo: "http://localhost:4320/" })).redirectTo) ?? "";
-    const { token } = await api.client(null).auth.exchangeCode({ code });
+    const { token } = await fromPage(api).auth.exchangeCode({ code });
     api.db.$client.exec("ALTER TABLE session RENAME TO session_gone");
     const page = api.client(null, { Authorization: `Bearer ${token}` });
     expect(await reasonOf(page.thread.list({ status: "all" }))).toBe("UNEXPECTED");

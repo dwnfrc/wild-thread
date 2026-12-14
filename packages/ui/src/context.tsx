@@ -1,18 +1,24 @@
-import { type Dictionary, dictionaries, type Locale } from "@wild-thread/i18n";
+import type { Dictionary, Locale, PageDictionary } from "@wild-thread/i18n";
 import { createContext, type ParentProps, useContext } from "solid-js";
 
 export type Words = { readonly locale: Locale; readonly t: Dictionary };
 
 const WordsContext = createContext<Words>();
 
-/** Gives the parts the words of one language (design-spec 1.2 decides which; see pickLocale). */
-export function WordsProvider(props: ParentProps<{ locale: Locale }>) {
+/**
+ * Gives the parts the words of one language (design-spec 1.2 decides which; see pickLocale). The caller passes the
+ * dictionaries: the admin and the popup all of them, a page only its own (`pageDictionaries`), so that overlay.js does
+ * not carry the admin's words (02-01, section 7). The parts drawn on a page read only those.
+ */
+export function WordsProvider(
+  props: ParentProps<{ locale: Locale; dictionaries: Record<Locale, Dictionary> | Record<Locale, PageDictionary> }>,
+) {
   const words: Words = {
     get locale() {
       return props.locale;
     },
     get t() {
-      return dictionaries[props.locale];
+      return props.dictionaries[props.locale] as Dictionary;
     },
   };
   return <WordsContext value={words}>{props.children}</WordsContext>;

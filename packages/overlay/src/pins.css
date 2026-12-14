@@ -1,0 +1,78 @@
+/* The pins and highlights (docs/mocks/overlay.html). They sit in a layer fixed to the viewport, placed from the page's
+   boxes in viewport coordinates, so a positioned or transformed <body> on the page does not move them. */
+.wt-layer {
+  position: fixed;
+  z-index: var(--wt-layer-pins);
+  inset: 0;
+  pointer-events: none;
+}
+
+.wt-pin {
+  position: absolute;
+  width: var(--wt-size-pin);
+  height: var(--wt-size-pin);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--wt-color-ink);
+  box-shadow: var(--wt-shadow-pin);
+  color: var(--wt-color-on-ink);
+  font: var(--wt-font-overlay-pin);
+  line-height: var(--wt-size-pin);
+  text-align: center;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.wt-pin:hover {
+  box-shadow: var(--wt-shadow-pin-hover);
+}
+/* The open thread's pin: an ink ring outside the white edge (design-spec 6.2). */
+.wt-pin[aria-expanded="true"] {
+  box-shadow: var(--wt-shadow-pin-open);
+}
+/* Further out than the open pin's ring, so the two are told apart (design-spec 6.10). White on both sides of the ink,
+   as on the mark, keeps it visible on a dark page or a blue button (design-spec 4.4). */
+.wt-pin:focus-visible {
+  outline: var(--wt-size-focus-ring) solid var(--wt-color-ink);
+  outline-offset: var(--wt-size-focus-offset-marker);
+  box-shadow:
+    var(--wt-shadow-pin),
+    0 0 0 calc(var(--wt-size-focus-offset-marker) + 2 * var(--wt-size-focus-ring)) var(--wt-color-on-ink);
+}
+.wt-pin[aria-expanded="true"]:focus-visible {
+  box-shadow:
+    var(--wt-shadow-pin-open),
+    0 0 0 calc(var(--wt-size-focus-offset-marker) + 2 * var(--wt-size-focus-ring)) var(--wt-color-on-ink);
+}
+/* Touch: the pin looks the same, its pressable circle reaches 44px (design-spec 4.3). Any touch screen counts,
+   a laptop's included, whatever its main pointer is. */
+@media (any-pointer: coarse) {
+  .wt-pin::before {
+    position: absolute;
+    inset: calc((var(--wt-size-pin) - var(--wt-size-pin-hit)) / 2);
+    border-radius: 50%;
+    content: "";
+  }
+}
+
+.wt-highlight {
+  position: absolute;
+  border-radius: var(--wt-radius-thumb);
+  background: var(--wt-color-highlight-fill);
+  box-shadow: var(--wt-shadow-highlight);
+  pointer-events: none;
+}
+/* Where the pointer or the keyboard is while choosing a place: thinner and lighter than the chosen place. */
+.wt-highlight--hover {
+  background: var(--wt-color-highlight-fill-hover);
+  box-shadow: var(--wt-shadow-highlight-hover);
+}
+
+/* Phones: while a window is open from the bottom, the mark and the × are hidden (design-spec 4.1, 4.3). */
+@media (max-width: 767px) {
+  .wt-overlay--sheet .wt-dock {
+    display: none;
+  }
+}

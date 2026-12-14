@@ -1,7 +1,7 @@
 // Shared by the gallery pages: the language (?lang=ja|en, else the browser's), the parts' CSS, and the fonts.
 
 import { type JSX, render } from "@solidjs/web";
-import { type Locale, pickLocale } from "@wild-thread/i18n";
+import { dictionaries, type Locale, pickLocale } from "@wild-thread/i18n";
 import { adoptUiStyles, loadFonts, WordsProvider } from "@wild-thread/ui";
 import galleryCss from "./gallery.css?inline";
 
@@ -27,5 +27,12 @@ export function mountPage(app: () => JSX.Element): void {
   void loadFonts(fontBase);
   const root = document.getElementById("root");
   if (!root) throw new Error("#root missing");
-  render(() => <WordsProvider locale={lang}>{app()}</WordsProvider>, root);
+  render(
+    () => (
+      <WordsProvider locale={lang} dictionaries={dictionaries}>
+        {app()}
+      </WordsProvider>
+    ),
+    root,
+  );
 }

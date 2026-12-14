@@ -16,23 +16,35 @@ const sweepIntervalMs = 60 * 60 * 1000;
 const hashOf = (code: string) => createHash("sha256").update(code).digest("hex");
 
 /**
- * The origin to hand a code to, or null when `returnTo` may not receive one: a page under the site URLs ("*"
- * included; when to ask first is the screen's rule, ADR-020), or the redirect URL of an allowed extension
- * (https://<ID>.chromiumapp.org/, ADR-007).
+ * The origin to hand a code to, or null when `returnTo` may not receive one: a page under the site URLs, or the
+ * redirect URL of an allowed extension (https://<ID>.chromiumapp.org/, ADR-007). `wildcard` when the page matched
+ * only through "*", which needs the person's confirmation first (ADR-020).
  */
 export function loginReturnOrigin(
   returnTo: string,
   siteUrls: readonly string[],
   extensionIds: readonly string[],
-): string | null {
+): { origin: string; wildcard: boolean } | null {
   if (!URL.canParse(returnTo)) return null;
   const url = new URL(returnTo);
   if (url.username !== "" || url.password !== "") return null;
   const extension = /^([a-p]{32})\.chromiumapp\.org$/.exec(url.hostname)?.[1];
   if (extension !== undefined) {
-    return url.protocol === "https:" && url.port === "" && extensionIds.includes(extension) ? url.origin : null;
+    const allowed = url.protocol === "https:" && url.port === "" && extensionIds.includes(extension);
+    return allowed ? { origin: url.origin, wildcard: false } : null;
   }
-  return matchSiteUrl(url.origin, siteUrls) ? url.origin : null;
+  const match = matchSiteUrl(url.origin, siteUrls);
+  return match ? { origin: url.origin, wildcard: match === "wildcard" } : null;
+}
+
+/**
+ * The code's return origin that an exchange from `requestOrigin` may use: the page's own origin, or for an extension
+ * (whose service worker calls from chrome-extension://<ID>) its redirect URL's. Null when there is no Origin.
+ */
+export function returnOriginFor(requestOrigin: string | null): string | null {
+  if (!requestOrigin) return null;
+  const extension = /^chrome-extension:\/\/([a-p]{32})$/.exec(requestOrigin)?.[1];
+  return extension ? `https://${extension}.chromiumapp.org` : requestOrigin;
 }
 
 /** `returnTo` with wild-thread-code=<code> added to its hash, after a #wild-thread=<thread> if one is there. */
@@ -58,14 +70,24 @@ export function issueLoginCode(db: Db, userId: string, returnOrigin: string, now
 }
 
 /**
- * Marks the code used and returns whom it was for, or null when it is unknown, used or expired. One UPDATE does the
- * check and the marking, so two exchanges of the same code cannot both succeed.
+ * Marks the code used and returns whom it was for, or null when it is unknown, used, expired, or exchanged from
+ * another origin than it was handed to (a code copied from a page's URL works on no other site's page, and stays
+ * usable for the page; tools outside a browser can set any Origin, which the 60 seconds and single use limit). One UPDATE does the check and the marking, so two exchanges of the same code cannot both succeed.
  */
-export function consumeLoginCode(db: Db, code: string, now: Date): string | null {
+export function consumeLoginCode(db: Db, code: string, now: Date, requestOrigin: string | null): string | null {
+  const returnOrigin = returnOriginFor(requestOrigin);
+  if (!returnOrigin) return null;
   const row = db
     .update(t.loginCode)
     .set({ usedAt: now })
-    .where(and(eq(t.loginCode.codeHash, hashOf(code)), isNull(t.loginCode.usedAt), gt(t.loginCode.expiresAt, now)))
+    .where(
+      and(
+        eq(t.loginCode.codeHash, hashOf(code)),
+        eq(t.loginCode.returnOrigin, returnOrigin),
+        isNull(t.loginCode.usedAt),
+        gt(t.loginCode.expiresAt, now),
+      ),
+    )
     .returning({ userId: t.loginCode.userId })
     .get();
   return row?.userId ?? null;

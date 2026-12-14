@@ -9,9 +9,10 @@ test("サーバーの /healthz が ok を返す", async ({ request }) => {
   expect(await res.json()).toEqual({ ok: true });
 });
 
-test("管理画面の SPA が開く", async ({ page }) => {
+test("管理画面の SPA が開き、未ログインならログインに送る", async ({ page }) => {
   await page.goto(`${admin}/`);
-  await expect(page.getByTestId("admin-root")).toBeAttached();
+  await expect(page).toHaveURL(new RegExp(`${admin}/(login|comments|setup)`));
+  await expect(page.locator(".wt-auth, .wt-admin").first()).toBeAttached();
 });
 
 test("架空の対象ページが開き、overlay.js を組み込んでいる", async ({ page }) => {

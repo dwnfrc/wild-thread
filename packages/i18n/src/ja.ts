@@ -5,7 +5,7 @@ type Around = readonly [before: string, after: string];
 
 const num = new Intl.NumberFormat("ja").format;
 
-export const ja = {
+export const jaPage = {
   common: {
     // A quoted text selection (design-spec 6.2: 「」で囲んだ引用).
     quote: (text: string) => `「${text}」`,
@@ -68,11 +68,16 @@ export const ja = {
       changeFailed: "変更できませんでした",
     },
   },
+};
+
+export const ja = {
+  ...jaPage,
   admin: {
     header: {
       comments: "コメント",
       settings: "設定",
       logout: "ログアウト",
+      logoutFailed: "ログアウトできませんでした",
     },
     title: {
       comments: "コメント",
@@ -176,6 +181,7 @@ export const ja = {
       invalid: "メールアドレスかパスワードが違います",
       accountRemoved: "このアカウントは使えません",
       rateLimited: "しばらく待ってからやり直してください",
+      unreachable: "サーバーに接続できません",
       returnNote: ["ログインすると ", " に戻ります"] as Around,
       returnTitle: "元のページに戻りますか",
       back: "戻る",
@@ -227,3 +233,5 @@ export const ja = {
 };
 
 export type Dictionary = typeof ja;
+/** The words of the screens on a page only: overlay.js carries these and not the admin's (02-01, section 7). */
+export type PageDictionary = typeof jaPage;

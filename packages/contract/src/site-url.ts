@@ -3,9 +3,18 @@
 
 const isHttp = (url: URL) => url.protocol === "http:" || url.protocol === "https:";
 
-function parse(text: string): URL | null {
+type Parsed = { url: URL; hostname: string; origin: string };
+
+/**
+ * The URL with "*" read back in its hostname. Chromium's URL parser writes "*" in a hostname as "%2A" while Bun and
+ * Node keep it, and the browser (the page side, the admin) and the server must agree. "%" cannot otherwise be in a
+ * parsed hostname, so "%2A" always stands for "*".
+ */
+function parse(text: string): Parsed | null {
   try {
-    return new URL(text);
+    const url = new URL(text);
+    const star = (value: string) => value.replace(/%2a/gi, "*");
+    return { url, hostname: star(url.hostname), origin: star(url.origin) };
   } catch {
     return null;
   }
@@ -17,11 +26,13 @@ function parse(text: string): URL | null {
  * hostname's first label.
  */
 export function normalizeSiteUrl(input: string): string | null {
-  const url = parse(input.trim());
-  if (!url || !isHttp(url) || url.username !== "" || url.password !== "") return null;
-  const [, ...rest] = url.hostname.split(".");
+  const parsed = parse(input.trim());
+  if (!parsed) return null;
+  const { url } = parsed;
+  if (!isHttp(url) || url.username !== "" || url.password !== "") return null;
+  const [, ...rest] = parsed.hostname.split(".");
   if (rest.some((label) => label.includes("*"))) return null;
-  return url.origin;
+  return parsed.origin;
 }
 
 export type SiteUrlMatch = "exact" | "wildcard";
@@ -50,11 +61,11 @@ function wildcardHostMatches(pattern: string, hostname: string): boolean {
  */
 export function matchSiteUrl(origin: string, siteUrls: readonly string[]): SiteUrlMatch | null {
   const page = parse(origin);
-  if (!page || !isHttp(page)) return null;
+  if (!page || !isHttp(page.url) || page.hostname.includes("*")) return null;
   let wildcard = false;
   for (const siteUrl of siteUrls) {
     const site = parse(siteUrl);
-    if (!site || site.protocol !== page.protocol || site.port !== page.port) continue;
+    if (!site || site.url.protocol !== page.url.protocol || site.url.port !== page.url.port) continue;
     if (!site.hostname.includes("*")) {
       if (site.hostname === page.hostname) return "exact";
     } else if (wildcardHostMatches(site.hostname, page.hostname)) {

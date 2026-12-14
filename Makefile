@@ -46,6 +46,7 @@ shell:
 
 build:
 	$(RUN) sh -c 'npx --no -- vite build apps/admin \
+	  && npx --no -- vite build packages/overlay \
 	  && bun build apps/server/src/index.ts --target bun --outfile apps/server/dist/server.js \
 	  && npx --no -- wxt build apps/extension'
 
@@ -55,8 +56,9 @@ test:
 e2e:
 	$(call with_dev_running,$(E2E) npx --no -- playwright test)
 
+# VISUAL_ONLY (a comma-separated list of map.json names) is passed through to shoot only those.
 visual:
-	$(call with_dev_running,$(E2E) node scripts/visual/run.ts)
+	$(call with_dev_running,$(COMPOSE) --profile e2e run --rm --no-deps -e VISUAL_ONLY e2e node scripts/visual/run.ts)
 
 lint:
 	$(RUN) sh -c 'npx --no -- biome check . \

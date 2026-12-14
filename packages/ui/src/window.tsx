@@ -5,6 +5,7 @@
 
 import { space } from "virtual:wild-thread/tokens";
 import { Popover } from "@kobalte/core/popover";
+import type { JSX } from "@solidjs/web";
 import { createEffect, type ParentProps } from "solid-js";
 import { IconButton } from "./button";
 import { usePortalMount, useWords } from "./context";
@@ -21,6 +22,20 @@ export type PageWindowProps = ParentProps<{
   labelledBy: string;
   /** Gets focus back on close. */
   returnFocus?: HTMLElement;
+  /**
+   * The comment field stays open when the page is pressed: only Esc, キャンセル and the × stop commenting
+   * (design-spec 6.1), so typed text is not lost to a stray press. Threads close on a press outside (6.2).
+   */
+  keepOpenOnOutside?: boolean;
+  /** Distance from the anchor in px; 14 unless given. */
+  gutter?: number;
+  /** Move along the anchor's edge in px (negative: up for right-start). */
+  shift?: number;
+  /**
+   * Where focus goes on opening: the first field (default), or the window itself. A thread opened on a touch screen
+   * takes the window, so that the on-screen keyboard does not come up over what is being read.
+   */
+  initialFocus?: "field" | "window";
   class?: string;
 }>;
 
@@ -55,11 +70,16 @@ export function PageWindow(props: PageWindowProps) {
     () => props.open,
     () => content,
     () => props.returnFocus,
+    () => props.initialFocus ?? "field",
   );
   keepAboveKeyboard(
     () => props.open,
     () => content,
   );
+  // Functions rather than `??` in the JSX: Kobalte reads them from its positioning effect, where Solid may not create
+  // the memo it would make for an expression.
+  const placement = () => props.placement ?? "right-start";
+  const gutter = () => props.gutter ?? space["14"];
   return (
     <Popover
       open={props.open}
@@ -67,8 +87,9 @@ export function PageWindow(props: PageWindowProps) {
         if (!open) props.onClose();
       }}
       anchorRef={() => props.anchor}
-      placement={props.placement ?? "right-start"}
-      gutter={space["14"]}
+      placement={placement()}
+      gutter={gutter()}
+      shift={props.shift}
       modal={false}
     >
       <Popover.Portal mount={mount}>
@@ -78,8 +99,22 @@ export function PageWindow(props: PageWindowProps) {
           }}
           class={["wt-window", props.class]}
           aria-labelledby={props.labelledBy}
-          onInteractOutside={focus.outside}
-          onEscapeKeyDown={focus.escape}
+          onInteractOutside={(e: Event) => {
+            // A press on the anchor (an open pin) is the anchor's own: it closes the window itself. Closing here
+            // as well would let the same press open it again.
+            const onAnchor = e.target instanceof Node && props.anchor?.contains(e.target);
+            if (props.keepOpenOnOutside || onAnchor) e.preventDefault();
+            else focus.outside();
+          }}
+          onEscapeKeyDown={(e: KeyboardEvent) => {
+            // Esc while an input method is converting cancels the conversion; it must not close the window and
+            // drop what was typed (design-spec 1.3, 6.10).
+            if (e.isComposing || e.keyCode === 229) {
+              e.preventDefault();
+              return;
+            }
+            focus.escape();
+          }}
         >
           {props.children}
         </Popover.Content>
@@ -88,12 +123,13 @@ export function PageWindow(props: PageWindowProps) {
   );
 }
 
-/** The window's top row: what the comment is about, and the close button. */
-export function WindowHeader(props: ParentProps<{ onClose: () => void }>) {
+/** The window's top row: what the comment is about, and the close button. `trail` goes left of the close button. */
+export function WindowHeader(props: ParentProps<{ onClose: () => void; trail?: JSX.Element }>) {
   const words = useWords();
   return (
     <div class="wt-window__head">
       <div class="wt-window__head-main">{props.children}</div>
+      {props.trail}
       <IconButton size="overlay" class="wt-window__close" label={words.t.overlay.label.close} onClick={props.onClose}>
         <CloseIcon size="small" />
       </IconButton>

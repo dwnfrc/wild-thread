@@ -117,6 +117,7 @@ export function useApiTestResources() {
       secret: mode === "shared" ? testAuthSecret : null,
       local,
       adminDir: join(templateDir, "admin"),
+      overlayFile: join(templateDir, "overlay.js"),
       now: options.now,
       authenticate: options.authenticate,
     });

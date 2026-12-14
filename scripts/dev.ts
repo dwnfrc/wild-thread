@@ -4,6 +4,8 @@ import type { Subprocess } from "bun";
 const procs: Array<{ name: string; cmd: string[] }> = [
   { name: "server", cmd: ["bun", "--watch", "apps/server/src/index.ts"] },
   { name: "admin", cmd: ["npx", "--no", "--", "vite", "apps/admin"] },
+  // overlay.js is one IIFE file the server hands out (ADR-008); in development it is rebuilt on every change.
+  { name: "overlay", cmd: ["npx", "--no", "--", "vite", "build", "packages/overlay", "--watch"] },
   { name: "host-site", cmd: ["bun", "--watch", "fixtures/host-site/server.ts"] },
   { name: "ui-gallery", cmd: ["npx", "--no", "--", "vite", "fixtures/ui-gallery"] },
 ];

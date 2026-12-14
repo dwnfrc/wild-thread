@@ -235,6 +235,16 @@ describe("PageWindow (Kobalte #817)", () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  test("Esc while an input method is converting does not close it: the text being written stays (design-spec 1.3)", async () => {
+    const { portal, open, close } = setup();
+    open(true);
+    await settle();
+    key(portal.querySelector("textarea") as HTMLElement, "Escape", { isComposing: true });
+    await settle();
+    expect(portal.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(close).not.toHaveBeenCalled();
+  });
+
   test("the close button is named 閉じる", async () => {
     const { portal, open } = setup();
     open(true);

@@ -31,6 +31,8 @@ export type AppDeps = {
   local: LocalSync | null;
   /** The admin's build (apps/admin/dist): index.html and assets/. */
   adminDir: string;
+  /** The page-side script's build (packages/overlay/dist/overlay.js), served at /overlay.js (ADR-008). */
+  overlayFile: string;
   /** Replaces how requests are authenticated; tests use it to make authentication fail on purpose. */
   authenticate?: Authenticate;
   /** Current time; tests replace it. */
@@ -93,6 +95,7 @@ export function createApp({
   secret,
   local,
   adminDir,
+  overlayFile,
   authenticate,
   now = () => new Date(),
   buildFonts,
@@ -157,6 +160,19 @@ export function createApp({
     })
     // POST only: no procedure changes state through GET (02-01, section 7). The body is left to oRPC.
     .post("/rpc/*", ({ request, server }) => rpc(request, clientIpOf(request, server)), { parse: "none" })
+    // Pages load it with a plain <script>, so it needs no CORS. Its URL never changes between releases, so browsers
+    // ask again each time instead of keeping an old copy.
+    .get("/overlay.js", async () => {
+      const file = Bun.file(overlayFile);
+      if (!(await file.exists())) return notFound();
+      return new Response(file, {
+        headers: {
+          "Content-Type": "text/javascript; charset=utf-8",
+          "Cache-Control": "no-cache",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    })
     .get("/screenshots/:file", ({ request, params }) => serveScreenshot(request, params.file, services, authenticated))
     .get("/assets/fonts/:file", ({ request, params }) => fontFile(request, params.file))
     .get("/assets/*", ({ params }) =>

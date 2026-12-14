@@ -1,5 +1,6 @@
 // Shared types of docs/02-01_system-design-doc.md, section 5. The tables in that section copy these schemas.
 import { z } from "zod";
+import { commentBodyMax, emailMax, passwordMax, passwordMin, personNameMax, projectNameMax } from "./limits";
 
 export const Role = z.enum(["owner", "member", "guest"]);
 export type Role = z.infer<typeof Role>;
@@ -46,16 +47,16 @@ export const IsoDateTime = z.iso.datetime({ offset: true }).refine(
   { error: "not a time between the years 0000 and 9999 in UTC" },
 );
 
-export const CommentBody = z.string().trim().min(1).max(5000);
-export const PersonName = z.string().trim().min(1).max(40);
-export const ProjectName = z.string().trim().min(1).max(80);
+export const CommentBody = z.string().trim().min(1).max(commentBodyMax);
+export const PersonName = z.string().trim().min(1).max(personNameMax);
+export const ProjectName = z.string().trim().min(1).max(projectNameMax);
 export const PageVersion = z.string().max(200).nullable();
 
 /** Trimmed and lowercased before the check, as Better Auth stores and looks up addresses in lower case. */
-export const Email = z.string().trim().toLowerCase().max(254).pipe(z.email());
+export const Email = z.string().trim().toLowerCase().max(emailMax).pipe(z.email());
 
 /** Not trimmed: spaces may be part of a password. The bounds are Better Auth's (02-01, section 5). */
-export const Password = z.string().min(8).max(128);
+export const Password = z.string().min(passwordMin).max(passwordMax);
 
 /** An invite link's token: 32 random bytes in base64url (02-01, section 6). Longer input cannot be one. */
 export const InviteToken = z.string().min(1).max(200);

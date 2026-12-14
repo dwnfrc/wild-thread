@@ -18,6 +18,8 @@ export type DemoThread = {
   resolved: { by: DemoPerson; at: string } | null;
   /** Oldest first; the first one is the thread's first comment. */
   comments: { by: DemoPerson; at: string; body: string }[];
+  /** Has the screenshot demo-screenshot.webp (seed.ts): the place as it was when the comment was made. */
+  screenshot?: true;
 };
 
 export const demoProjectName = "サイトリニューアル";
@@ -79,6 +81,7 @@ export const demoThreads: DemoThread[] = [
     anchorStatus: "lost",
     lostAt: "2026-12-06T09:00:00+09:00",
     resolved: null,
+    screenshot: true,
     comments: [
       { by: "tanaka", at: "2026-12-04T16:40:00+09:00", body: "割引は2か月分ではなく1か月分です" },
       { by: "sato", at: "2026-12-05T09:12:00+09:00", body: "確認します" },

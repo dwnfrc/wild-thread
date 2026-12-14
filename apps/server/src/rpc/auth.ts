@@ -140,9 +140,13 @@ export const auth = {
         .orderBy(asc(t.projectUrl.id))
         .all()
         .map((row) => row.url);
-      const origin = loginReturnOrigin(input.returnTo, siteUrls, config.extensionIds);
-      if (!origin) throw apiError("ORIGIN_NOT_ALLOWED", "the return URL is not under the site URLs");
-      const code = issueLoginCode(db, user.id, origin, now());
+      const target = loginReturnOrigin(input.returnTo, siteUrls, config.extensionIds);
+      if (!target) throw apiError("ORIGIN_NOT_ALLOWED", "the return URL is not under the site URLs");
+      // ADR-020: a page that matches only through "*" gets a code once the person has seen where it goes.
+      if (target.wildcard && input.confirmed !== true) {
+        throw apiError("ORIGIN_NOT_ALLOWED", "a return URL matched by * needs confirmed: true");
+      }
+      const code = issueLoginCode(db, user.id, target.origin, now());
       return { redirectTo: withLoginCode(input.returnTo, code) };
     }),
 
@@ -150,7 +154,7 @@ export const auth = {
     .use(sharedOnly)
     .use(signUpRateLimit("auth.exchangeCode"))
     .handler(async ({ input, context }) => {
-      const userId = consumeLoginCode(context.db, input.code, context.now());
+      const userId = consumeLoginCode(context.db, input.code, context.now(), context.origin);
       if (!userId) throw apiError("CODE_EXPIRED", "the login code is expired or used");
       const row = context.db
         .select({

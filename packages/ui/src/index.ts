@@ -4,6 +4,7 @@ export { PortalProvider, useWords, type Words, WordsProvider } from "./context";
 export { ConfirmDialog, type ConfirmDialogProps } from "./dialog";
 export { Dock, type DockProps } from "./dock";
 export { TextArea, type TextAreaProps, TextField, type TextFieldProps } from "./field";
+export { deepActiveElement, focusFirst } from "./focus";
 export { loadFonts } from "./fonts";
 export * from "./icons";
 export {

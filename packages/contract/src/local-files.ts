@@ -2,7 +2,7 @@
 // read these files and add comment files. Within wild-thread/v1, fields are only ever added; readers ignore the ones
 // they do not know (Zod drops them) and skip files of a format they do not know.
 import { z } from "zod";
-import { screenshotMaxBytes } from "./contract";
+import { screenshotMaxBytes } from "./limits";
 import { Anchor, CommentBody, EntityId, IsoDateTime, PagePath, PageVersion, PersonName, ProjectName } from "./schemas";
 
 export const localFileFormat = "wild-thread/v1";

@@ -2,6 +2,7 @@
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 import { apiErrors } from "./errors";
+import { importMaxBytes, reportAnchorsMax, screenshotMaxBytes } from "./limits";
 import {
   Anchor,
   CommentBody,
@@ -24,10 +25,6 @@ import {
   TimeZone,
   User,
 } from "./schemas";
-
-export const screenshotMaxBytes = 2 * 1024 * 1024;
-export const importMaxBytes = 5 * 1024 * 1024;
-export const reportAnchorsMax = 100;
 
 const base = oc.errors(apiErrors);
 const Ok = z.object({ ok: z.literal(true) });
@@ -60,9 +57,12 @@ export const contract = {
       .input(z.object({ projectName: ProjectName, name: PersonName, email: Email, password: Password }))
       .output(SignedUp),
     me: base.output(SignedUp),
-    /** Called by the admin with its cookie session; returnTo is the page (or the extension's redirect URL) to go back to. */
+    /**
+     * Called by the admin with its cookie session; returnTo is the page (or the extension's redirect URL) to go back
+     * to. `confirmed`: the person saw where it goes, which a page matched only through "*" needs (ADR-020).
+     */
     createLoginCode: base
-      .input(z.object({ returnTo: z.url({ protocol: /^https?$/ }).max(2048) }))
+      .input(z.object({ returnTo: z.url({ protocol: /^https?$/ }).max(2048), confirmed: z.boolean().optional() }))
       .output(z.object({ redirectTo: z.string() })),
     exchangeCode: base
       .input(z.object({ code: z.string().min(1).max(200) }))

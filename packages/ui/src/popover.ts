@@ -16,6 +16,7 @@ export function focusFollowsOpen(
   open: () => boolean,
   content: () => HTMLElement | undefined,
   returnFocus: () => HTMLElement | undefined,
+  initial: () => "field" | "window" = () => "field",
 ): FocusFollowsOpen {
   let closedFromOutside = false;
   let closedByEscape = false;
@@ -24,7 +25,13 @@ export function focusFollowsOpen(
       closedFromOutside = false;
       closedByEscape = false;
       // The content mounts in the same flush that opens it; wait a frame so it is in the document.
-      const frame = requestAnimationFrame(() => focusFirst(content()));
+      const frame = requestAnimationFrame(() => {
+        const el = content();
+        if (initial() === "window" && el) {
+          if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+          el.focus({ preventScroll: true });
+        } else focusFirst(el);
+      });
       return () => cancelAnimationFrame(frame);
     }
     if (wasOpen && (closedByEscape || !closedFromOutside)) returnFocus()?.focus({ preventScroll: true });

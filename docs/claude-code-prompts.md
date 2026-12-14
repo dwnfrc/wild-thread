@@ -253,7 +253,7 @@ overlay-menu.png（ページに重ねる）と、それぞれの HTML に合わ�
 
 ## Step 8: コア画面：ページ上の画面とログイン（画面のステップ）
 
-Status:
+Status: done 2026-12-14
 
 ```
 docs/design-spec.md の 6.1（コメント表示）、6.2（スレッド）、6.6（位置の扱い）、6.7（ログイン）と、
@@ -305,6 +305,7 @@ docs に書いてあることはそちらが優先し、docs に書いていな�
 1. ルート /、/comments とクエリ（status、page、thread、from。02-01 の4章）、未ログインとロールによる振り分け
 2. ヘッダー（印と製品名、プロジェクト名、コメント／設定、名前、ログアウト。手描きの下線。ローカルはログアウトを出さない）
 3. 受信箱: 左の一覧（縮小画像、パス、タグ、更新日、最初のコメント、名前、返信の数）、右の中身、絞り込み、件数
+   スクリーンショットは2倍の画素で撮ってある（ADR-011）ので、2倍の画像として出す（packages/overlay/src/windows.tsx と同じく srcset の 2x と大きさを付ける）
 4. 開く環境（site.check のサイトの URL、ブラウザに覚える、from のとき。ローカルでは from を開く環境にし、まだなければ project.addUrl で加える）と
    「ページで開く」（コードを付けるかは 02-01 の2章の5、ADR-020、ADR-024。ローカルは付けない）
    「ページで開く」は new URL(ページのパス, 開く環境) のオリジンが開く環境と同じときだけ開く（02-01 の7章）
@@ -363,7 +364,8 @@ Chrome 拡張を作ってください。CLAUDE.md の「画面のステップ」
    秘密鍵はリポジトリに入れない）。決まった ID を、サーバーの EXTENSION_IDS の既定値（apps/server/src/config.ts の distributedExtensionIds。
    Step 4 では ID が決まっておらず空）に入れる
 2. popup: サーバーの URL、保存、確認中、接続中（プロジェクト名）、つながらない、読み上げで状態を伝える
-3. background: site.check の結果（動き方とサイトの URL）を覚える、はじめる前のサーバーでは popup に「接続中」だけを出す、API の中継、chrome.identity.launchWebAuthFlow でのログインとトークンの置き場所、captureVisibleTab
+3. background: site.check の結果（動き方とサイトの URL）を覚える、はじめる前のサーバーでは popup に「接続中」だけを出す、API の中継、chrome.identity.launchWebAuthFlow でのログインとトークンの置き場所、captureVisibleTab。
+   auth.exchangeCode はコードを渡した相手のオリジンからだけ受け付ける（02-01 の5章）ので、拡張機能へのコードは background（Origin が chrome-extension://<ID>）から引き換える
 4. content script: サイトの URL の手元での照合（ローカルのサーバーなら、その PC のオリジンのページ。どちらもサーバー自身のページは除く）、wild-thread-root があれば描かない、packages/overlay を描く。
    フォントは拡張機能の fonts/ から読む（Step 7 で web_accessible_resources に fonts/* を足した）。どのサイトからも fonts/ の URL が読めると、
    拡張機能を入れているかをサイトが調べられるので、use_dynamic_url: true にして、runtime.getURL の URL で読めることを確かめる
@@ -390,7 +392,9 @@ docs/04_deployment-procedure.md（1〜3章）と docs/02-01_system-design-doc.md
    フォントを入れたうえで、Bun の自動インストールを止め（bunfig.toml の install.auto = "disable" か bun --no-install）、外に取りに行かないことを確かめる
    サーバーは管理画面のビルド結果を、apps/server/src/index.ts の adminDir（サーバーの入口から ../../admin/dist）から配るので、
    イメージの中でもその相対の位置に置く。今の入口 /app/dist/server.js のままでは /admin/dist（/app の外）になるので、
-   入口を /app/server/dist/server.js、マイグレーションを /app/server/drizzle、管理画面を /app/admin/dist に置くなど、/app の中に収める
+   入口を /app/server/dist/server.js、マイグレーションを /app/server/drizzle、管理画面を /app/admin/dist に置くなど、/app の中に収める。
+   /overlay.js も同じく apps/server/src/index.ts の overlayFile（サーバーの入口から ../../../packages/overlay/dist/overlay.js）から配るので、
+   make build の packages/overlay/dist/overlay.js をその相対の位置に置く
 2. packages/overlay の npm パッケージの形（名前 wild-thread、ESM、型、repository.url）。リポジトリの中のほかのパッケージは private
 3. release/version（Step 3 で、site.check が返す版のために 0.1.0 で作ってある。サーバーは bun build で値を埋め込む）、CHANGELOG.md
 4. .github/workflows/ci.yml（make lint → make test → make build → make e2e）

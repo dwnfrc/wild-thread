@@ -54,6 +54,8 @@ export type AdminLayoutProps = ParentProps<{
   user: { name: string };
   /** Shared mode only: the local mode has no sign-in, so no "ログアウト" (design-spec 6.3). */
   onLogout?: () => void;
+  /** The last ログアウト failed: the screen stays, and says so beside the button (design-spec 6.7). */
+  logoutFailed?: boolean;
   /** `narrow` is the settings' column. */
   width?: "wide" | "narrow";
 }>;
@@ -86,9 +88,16 @@ export function AdminLayout(props: AdminLayoutProps) {
           <span class="wt-admin__name">{props.user.name}</span>
           <Show when={props.onLogout}>
             {(logout) => (
-              <Button variant="quiet" size="inline" onClick={() => logout()()}>
-                {words.t.admin.header.logout}
-              </Button>
+              <>
+                <Show when={props.logoutFailed}>
+                  <span class="wt-admin__logout-error" role="alert">
+                    {words.t.admin.header.logoutFailed}
+                  </span>
+                </Show>
+                <Button variant="quiet" size="inline" onClick={() => logout()()}>
+                  {words.t.admin.header.logout}
+                </Button>
+              </>
             )}
           </Show>
         </div>

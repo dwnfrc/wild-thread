@@ -7,6 +7,7 @@ import { randomBytes } from "node:crypto";
 import { lstatSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { hashPassword } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
 import { localOwnerEmail, newUserId } from "../auth/users";
@@ -28,6 +29,7 @@ import {
 } from "../local/files";
 import { LocalSync } from "../local/sync";
 import { createLogger, type Logger } from "../log";
+import { screenshotPath } from "../screenshots";
 import { applyMigrations, type Db, openDatabase, repoMigrationsFolder } from "./client";
 import {
   type DemoPerson,
@@ -43,12 +45,20 @@ import {
 } from "./demo-data";
 import * as t from "./schema";
 
+/**
+ * The screenshot of the comment on 「年額なら2か月分お得」: fixtures/host-site's /pricing with that text put back,
+ * captured by overlay.js itself when a comment was posted there (ADR-011), so it looks as a real one does.
+ */
+const demoScreenshotFile = fileURLToPath(new URL("./demo-screenshot.webp", import.meta.url));
+
 /** The shared mode's demo data; the local mode's is seedLocalDemoData. */
 export type SeedOptions = {
   /** Password of every demo user (SEED_PASSWORD). */
   password: string;
   /** Origin of fixtures/host-site, added to the site URLs in development. */
   hostSiteUrl: string;
+  /** DATA_DIR, where the demo screenshot is written; without it the demo threads have no screenshot. */
+  dataDir?: string;
 };
 
 /** Drops every table, including drizzle's migration log, in place. A running dev server keeps its connection and sees the new data. */
@@ -101,7 +111,16 @@ async function demoUserRows(mode: Mode, password: string | null): Promise<DemoUs
 
 /** The shared mode's demo data. Expects a migrated, empty database. */
 export async function seedDemoData(db: Db, options: SeedOptions): Promise<void> {
-  insertDemoData(db, options, await demoUserRows("shared", options.password));
+  const threads = insertDemoData(db, options, await demoUserRows("shared", options.password));
+  if (options.dataDir) await writeDemoScreenshots(options.dataDir, threads);
+}
+
+/** Copies the demo screenshot for the threads that have one (DATA_DIR/screenshots/<id>.webp in both modes). */
+async function writeDemoScreenshots(dataDir: string, threads: { id: string; demo: DemoThread }[]): Promise<void> {
+  const bytes = new Uint8Array(await Bun.file(demoScreenshotFile).arrayBuffer());
+  for (const { id, demo } of threads) {
+    if (demo.screenshot) await writeFileAtomic(join(dataDir, screenshotPath(id)), bytes);
+  }
 }
 
 /**
@@ -112,7 +131,12 @@ export async function rebuildWithDemoData(db: Db, options: SeedOptions): Promise
   const users = await demoUserRows("shared", options.password);
   resetDatabase(db);
   applyMigrations(db, repoMigrationsFolder);
-  insertDemoData(db, options, users);
+  const threads = insertDemoData(db, options, users);
+  if (options.dataDir) {
+    // Screenshots left by the data that was just dropped belong to no thread now.
+    await rm(join(options.dataDir, "screenshots"), { recursive: true, force: true });
+    await writeDemoScreenshots(options.dataDir, threads);
+  }
 }
 
 /** Times the files carry, in the form the server writes. */
@@ -136,6 +160,12 @@ async function writeDemoFiles(dataDir: string): Promise<{ id: string; demo: Demo
       await writeFileAtomic(
         join(dataDir, eventFilePath(id, eventId)),
         eventFileText({ id: eventId, type: "resolved", byName: demoUsers[d.resolved.by].name, at: iso(d.resolved.at) }),
+      );
+    }
+    if (d.screenshot) {
+      await writeFileAtomic(
+        join(dataDir, screenshotPath(id)),
+        new Uint8Array(await Bun.file(demoScreenshotFile).arrayBuffer()),
       );
     }
     // thread.json last, as the server writes a thread (ADR-025).
@@ -223,9 +253,10 @@ export function hasProject(db: Db): boolean {
 }
 
 /** The shared mode's demo data: three accounts, invite links, and the threads with their authors' accounts. */
-function insertDemoData(db: Db, options: SeedOptions, users: DemoUserRow[]): void {
+function insertDemoData(db: Db, options: SeedOptions, users: DemoUserRow[]): { id: string; demo: DemoThread }[] {
   const ids = new Map(users.map((u) => [u.key, u.row.id]));
   const userId = (person: DemoPerson) => ids.get(person) ?? null;
+  const written: { id: string; demo: DemoThread }[] = [];
 
   db.transaction((tx) => {
     tx.insert(t.project)
@@ -296,10 +327,12 @@ function insertDemoData(db: Db, options: SeedOptions, users: DemoUserRow[]): voi
           anchorCheckedAt: at(demoAnchorCheckedAt),
           lostAt: d.lostAt ? at(d.lostAt) : null,
           createdBy: userId(first.by),
+          screenshotPath: d.screenshot && options.dataDir ? screenshotPath(threadId) : null,
           createdAt: at(first.at),
           updatedAt: new Date(lastActivity),
         })
         .run();
+      written.push({ id: threadId, demo: d });
       for (const c of comments) {
         tx.insert(t.comment)
           .values({
@@ -314,6 +347,7 @@ function insertDemoData(db: Db, options: SeedOptions, users: DemoUserRow[]): voi
       }
     }
   });
+  return written;
 }
 
 if (import.meta.main) {
@@ -346,7 +380,11 @@ if (import.meta.main) {
       if (config.mode === "local") {
         await rebuildLocalWithDemoData(db, config.dataDir, hostSiteUrl, log);
       } else {
-        await rebuildWithDemoData(db, { password: process.env.SEED_PASSWORD || "wild-thread-demo", hostSiteUrl });
+        await rebuildWithDemoData(db, {
+          password: process.env.SEED_PASSWORD || "wild-thread-demo",
+          hostSiteUrl,
+          dataDir: config.dataDir,
+        });
       }
       log.info({ event: "db.seeded", mode: config.mode, path });
     }

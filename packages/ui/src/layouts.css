@@ -90,6 +90,21 @@
   margin: var(--wt-space-4) 0 0;
   color: var(--wt-color-text-2);
 }
+/* Under the button when the sign-in came from a page: where it goes back to (design-spec 6.7). */
+.wt-auth__note {
+  margin: 0;
+  color: var(--wt-color-text-2);
+  font-size: var(--wt-font-admin-small-size);
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+}
+/* 「元のページに戻りますか」: the origin it would go back to. */
+.wt-auth__origin {
+  margin: 0;
+  font-size: var(--wt-font-admin-comment-size);
+  font-weight: var(--wt-font-weight-medium);
+  overflow-wrap: anywhere;
+}
 @media (max-width: 767px) {
   .wt-auth {
     grid-template-rows: auto 1fr;
@@ -179,6 +194,10 @@
   min-width: 0;
   color: var(--wt-color-text-2);
   white-space: nowrap;
+}
+.wt-admin__logout-error {
+  color: var(--wt-color-danger);
+  font-size: var(--wt-font-admin-small-size);
 }
 /* Names run to 40 characters (02-01, section 5); a long one is cut rather than pushing the header wider. */
 .wt-admin__name {

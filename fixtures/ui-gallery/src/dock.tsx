@@ -4,6 +4,7 @@
 // opens a window above the mark, inside the same shadow root (for the E2E of the window there).
 
 import { render } from "@solidjs/web";
+import { pageDictionaries } from "@wild-thread/i18n";
 import {
   Button,
   CheckIcon,
@@ -74,7 +75,7 @@ function App() {
 
 render(
   () => (
-    <WordsProvider locale={lang}>
+    <WordsProvider locale={lang} dictionaries={pageDictionaries}>
       <PortalProvider mount={mount.portal}>
         <App />
       </PortalProvider>

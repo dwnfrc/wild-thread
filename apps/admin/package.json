@@ -3,7 +3,15 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@orpc/client": "1.17.3",
+    "@orpc/contract": "1.17.3",
     "@solidjs/web": "2.0.5",
+    "@wild-thread/contract": "workspace:*",
+    "@wild-thread/i18n": "workspace:*",
+    "@wild-thread/ui": "workspace:*",
     "solid-js": "2.0.5"
+  },
+  "devDependencies": {
+    "@wild-thread/tokens": "workspace:*"
   }
 }

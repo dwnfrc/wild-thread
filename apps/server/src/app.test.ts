@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Fonts } from "@wild-thread/tokens/fonts";
 import { createApp } from "./app";
 import { databasePath } from "./config";
@@ -17,11 +19,30 @@ function app(close = false, buildFonts?: () => Fonts) {
     secret: testAuthSecret,
     local: null,
     adminDir: config.dataDir,
+    overlayFile: join(config.dataDir, "overlay.js"),
     buildFonts,
   });
   if (close) db.$client.close();
-  return { server, lines };
+  return { server, lines, config };
 }
+
+describe("GET /overlay.js", () => {
+  test("ページ上の画面のスクリプトを、取り直させる設定で返す", async () => {
+    const { server, config } = app();
+    writeFileSync(join(config.dataDir, "overlay.js"), "console.log(1)");
+    const res = await server.handle(new Request("http://localhost/overlay.js"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
+    expect(res.headers.get("cache-control")).toBe("no-cache");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(await res.text()).toBe("console.log(1)");
+  });
+
+  test("ビルドがなければ 404", async () => {
+    const res = await app().server.handle(new Request("http://localhost/overlay.js"));
+    expect(res.status).toBe(404);
+  });
+});
 
 describe("GET /healthz", () => {
   test("DB の表を読めれば ok を返す", async () => {

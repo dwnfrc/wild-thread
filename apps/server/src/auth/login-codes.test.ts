@@ -24,12 +24,12 @@ describe("login_code の掃除（02-01 の6章）", () => {
     const db = dbWithUser();
     const at = new Date("2026-12-10T01:00:00Z");
     const used = issueLoginCode(db, "u1", "http://localhost:4320", at);
-    consumeLoginCode(db, used, at);
+    consumeLoginCode(db, used, at, "http://localhost:4320");
     issueLoginCode(db, "u1", "http://localhost:4320", new Date(at.getTime() - loginCodeTtlMs));
     const live = issueLoginCode(db, "u1", "http://localhost:4320", at);
     expect(sweepLoginCodes(db, at)).toBe(2);
     expect(db.select().from(t.loginCode).all()).toHaveLength(1);
-    expect(consumeLoginCode(db, live, at)).toBe("u1");
+    expect(consumeLoginCode(db, live, at, "http://localhost:4320")).toBe("u1");
   });
 
   test("起動したときにも掃除する", () => {

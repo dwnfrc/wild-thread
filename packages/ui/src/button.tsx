@@ -17,6 +17,8 @@ type NativeButton = {
    * body, and keyboard users would lose their place. Looks like a disabled button.
    */
   "aria-disabled"?: boolean;
+  /** The button's action is under way (再試行 while asking again). */
+  "aria-busy"?: boolean;
 };
 
 /**
@@ -31,12 +33,13 @@ export type ButtonProps = NativeButton & {
 };
 
 export function Button(props: ButtonProps) {
-  const rest = omit(props, "variant", "size", "full", "class", "type", "onClick", "aria-disabled");
+  const rest = omit(props, "variant", "size", "full", "class", "type", "onClick", "aria-disabled", "aria-busy");
   return (
     <KButton
       {...rest}
       type={props.type ?? "button"}
       aria-disabled={props["aria-disabled"] ? "true" : undefined}
+      aria-busy={props["aria-busy"] ? "true" : undefined}
       onClick={(e: MouseEvent) => {
         if (props["aria-disabled"]) {
           e.preventDefault();

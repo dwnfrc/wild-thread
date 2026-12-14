@@ -1,0 +1,216 @@
+import { ORPCError } from "@orpc/client";
+import type { Thread, User } from "@wild-thread/contract";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { Api } from "./api";
+import { Overlay, type OverlayProps } from "./app";
+import { mount, settle, thread } from "./test-utils";
+
+const owner: User = { id: "u1", name: "加藤", email: "kato@example.com", role: "owner" };
+const found = thread();
+const lost: Thread = thread({
+  id: "01a23ffe-e880-742e-b4a1-055b30c2237d",
+  anchor: { version: 1, kind: "text", selector: "#gone", text: "年額なら2か月分お得", prefix: null, suffix: null },
+});
+
+let cleanup: (() => void) | undefined;
+beforeEach(() => {
+  document.body.innerHTML = '<main><a id="cta" href="#">申し込みはこちら</a></main>';
+  history.replaceState(null, "", "/pricing");
+});
+afterEach(() => {
+  cleanup?.();
+  cleanup = undefined;
+});
+
+function fakeApi(over: { me?: () => Promise<{ user: User }>; reply?: () => Promise<unknown> } = {}) {
+  const reportAnchors = vi.fn(async (_input: { results: { threadId: string; status: string }[] }) => ({
+    ok: true as const,
+  }));
+  const api = {
+    auth: { me: vi.fn(over.me ?? (async () => ({ user: owner }))) },
+    thread: {
+      listForPage: vi.fn(async () => ({ threads: [lost, found] })),
+      reportAnchors,
+      get: vi.fn(async () => ({ thread: found })),
+      reply: vi.fn(over.reply ?? (async () => ({}))),
+    },
+  } as unknown as Api;
+  return { api, reportAnchors };
+}
+
+function start(props: Partial<OverlayProps>) {
+  const host = document.createElement("wild-thread-root");
+  host.attachShadow({ mode: "open" });
+  document.body.append(host);
+  const { api } = fakeApi();
+  const m = mount(() => (
+    <Overlay
+      server="http://localhost:4310"
+      mode="shared"
+      api={api}
+      host={host}
+      token={() => "t"}
+      forgetToken={() => {}}
+      exchangeCode={async () => "ok"}
+      hash={null}
+      startOffline={false}
+      recheck={async () => "draw"}
+      stop={() => {}}
+      {...props}
+    />
+  ));
+  cleanup = () => {
+    m.dispose();
+    host.remove();
+  };
+  return m;
+}
+
+const markLabel = (root: ParentNode) => root.querySelector(".wt-mark-button")?.getAttribute("aria-label");
+
+describe("ページ上の画面の状態（design-spec 6.1）", () => {
+  test("未ログイン：印は「コメント」、ピンは出さず、サーバーに何も聞かない", async () => {
+    const { api } = fakeApi();
+    const { container } = start({ api, token: () => null });
+    await settle();
+    expect(markLabel(container)).toBe("コメント");
+    expect(container.querySelectorAll(".wt-pin")).toHaveLength(0);
+    expect(api.auth.me).not.toHaveBeenCalled();
+  });
+
+  test("つながらない：印に「!」と、読み上げの名前", async () => {
+    const { container } = start({ startOffline: true });
+    await settle();
+    expect(markLabel(container)).toBe("コメント サーバーに接続できません");
+    expect(container.querySelector(".wt-alert-dot")).not.toBeNull();
+  });
+
+  test("読み込むと件数を出し、ピンを置き、見つかったかどうかをサーバーに記録する（6.6）", async () => {
+    const { api, reportAnchors } = fakeApi();
+    const { container } = start({ api });
+    expect(container.querySelector(".wt-mark-button")?.getAttribute("aria-busy")).toBe("true");
+    await vi.waitFor(() => expect(markLabel(container)).toBe("コメント 未解決2件"), { timeout: 4000 });
+    expect(container.querySelector(".wt-count-badge")?.textContent).toBe("2");
+    expect(reportAnchors).toHaveBeenCalledWith({
+      results: [
+        { threadId: lost.id, status: "lost" },
+        { threadId: found.id, status: "found" },
+      ],
+    });
+    const pins = [...container.querySelectorAll(".wt-pin")];
+    expect(pins.map((p) => p.getAttribute("aria-label"))).toEqual(["加藤のコメント"]);
+  });
+
+  test("トークンが使えない（削除された人など）なら、捨てて未ログインにする", async () => {
+    const forgetToken = vi.fn();
+    const { api } = fakeApi({
+      me: async () => {
+        throw new ORPCError("UNAUTHORIZED", { data: { reason: "ACCOUNT_REMOVED", requestId: "r" } });
+      },
+    });
+    const { container } = start({ api, forgetToken });
+    await vi.waitFor(() => expect(forgetToken).toHaveBeenCalled());
+    await settle();
+    expect(markLabel(container)).toBe("コメント");
+  });
+
+  test("起動のときにつながらなくても、再試行でサーバーが戻っていれば読み込む。ログインのコードは使い直さない", async () => {
+    const { api } = fakeApi();
+    const exchangeCode = vi.fn(async () => "ok" as const);
+    const recheck = vi.fn(async () => "draw" as const);
+    const m = start({
+      api,
+      startOffline: true,
+      recheck,
+      exchangeCode,
+      hash: { threadId: null, code: "c" },
+    });
+    await settle();
+    (m.container.querySelector(".wt-mark-button") as HTMLButtonElement).click();
+    await settle();
+    const retry = [...m.portal.querySelectorAll("button")].find((b) => b.textContent === "再試行");
+    retry?.click();
+    await vi.waitFor(() => expect(markLabel(m.container)).toBe("コメント 未解決2件"), { timeout: 4000 });
+    expect(recheck).toHaveBeenCalledTimes(1);
+    expect(exchangeCode).toHaveBeenCalledTimes(1);
+  });
+
+  test("ログインのコードを引き換えたあとで読み込みにつながらなくても、再試行でコードを使い直さない", async () => {
+    let calls = 0;
+    const { api } = fakeApi({
+      me: async () => {
+        calls += 1;
+        if (calls === 1) throw new TypeError("Failed to fetch");
+        return { user: owner };
+      },
+    });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const exchangeCode = vi.fn(async () => "ok" as const);
+    const m = start({ api, exchangeCode, hash: { threadId: null, code: "c" } });
+    await vi.waitFor(() => expect(markLabel(m.container)).toBe("コメント サーバーに接続できません"));
+    (m.container.querySelector(".wt-mark-button") as HTMLButtonElement).click();
+    await settle();
+    [...m.portal.querySelectorAll("button")].find((b) => b.textContent === "再試行")?.click();
+    await vi.waitFor(() => expect(markLabel(m.container)).toBe("コメント 未解決2件"), { timeout: 4000 });
+    expect(exchangeCode).toHaveBeenCalledTimes(1);
+  });
+
+  test("返信を送ったときにログインが切れていたら、ウィンドウと書いた文を残して失敗を知らせ、印は未ログインにする", async () => {
+    const forgetToken = vi.fn();
+    const { api } = fakeApi({
+      reply: async () => {
+        throw new ORPCError("UNAUTHORIZED", { data: { reason: "NOT_SIGNED_IN", requestId: "r" } });
+      },
+    });
+    const m = start({ api, forgetToken });
+    await vi.waitFor(() => expect(markLabel(m.container)).toBe("コメント 未解決2件"), { timeout: 4000 });
+    (m.container.querySelector(".wt-pin") as HTMLButtonElement).click();
+    await settle();
+    const field = m.portal.querySelector("textarea") as HTMLTextAreaElement;
+    field.value = "内税です";
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    await settle();
+    field.form?.requestSubmit();
+    await settle();
+    expect(forgetToken).toHaveBeenCalled();
+    expect(markLabel(m.container)).toBe("コメント");
+    expect((m.portal.querySelector("textarea") as HTMLTextAreaElement).value).toBe("内税です");
+    expect(m.portal.querySelector(".wt-window__error")?.textContent).toBe("返信できませんでした");
+
+    // Closed while signed out: its pin is gone too, so focus goes to the mark, and ログイン does not bring the
+    // closed thread back.
+    (m.portal.querySelector(".wt-window__close") as HTMLButtonElement).click();
+    await settle();
+    expect(m.portal.querySelector("textarea")).toBeNull();
+    expect(m.container.querySelector(".wt-pin")).toBeNull();
+    await vi.waitFor(() => expect(document.activeElement).toBe(m.container.querySelector(".wt-mark-button")));
+  });
+
+  test("同じパスのまま描き直して箇所がページから外れたら、そのコメントだけ復元し直して記録する（6.6）", async () => {
+    const { api, reportAnchors } = fakeApi();
+    const m = start({ api });
+    await vi.waitFor(() => expect(markLabel(m.container)).toBe("コメント 未解決2件"), { timeout: 4000 });
+    reportAnchors.mockClear();
+    // The page draws the same button again, as a new element.
+    const main = document.querySelector("main") as HTMLElement;
+    main.innerHTML = '<a id="cta" href="#">申し込みはこちら</a>';
+    await vi.waitFor(() => expect(reportAnchors).toHaveBeenCalled(), { timeout: 4000 });
+    expect(reportAnchors).toHaveBeenCalledWith({ results: [{ threadId: found.id, status: "found" }] });
+    // Taken out for good: the comment joins those whose target is not found.
+    reportAnchors.mockClear();
+    main.innerHTML = "<p>別の中身</p>";
+    await vi.waitFor(() => expect(reportAnchors).toHaveBeenCalled(), { timeout: 4000 });
+    expect(reportAnchors).toHaveBeenCalledWith({ results: [{ threadId: found.id, status: "lost" }] });
+  });
+
+  test("サーバーにつながらなくなったら、つながらない状態にする", async () => {
+    const { api } = fakeApi({
+      me: async () => {
+        throw new TypeError("Failed to fetch");
+      },
+    });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { container } = start({ api });
+    await vi.waitFor(() => expect(markLabel(container)).toBe("コメント サーバーに接続できません"));
+  });
+});

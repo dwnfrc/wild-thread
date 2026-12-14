@@ -155,6 +155,39 @@ describe("開発の架空の対象ページの URL", () => {
   });
 });
 
+describe("デモのスクリーンショット", () => {
+  const shotOf = (db: Db) =>
+    db
+      .select({ id: t.thread.id, path: t.thread.screenshotPath, text: t.thread.anchorText })
+      .from(t.thread)
+      .all()
+      .filter((row) => row.path !== null);
+
+  test("共有：対象が見つからない「年額なら2か月分お得」だけに、DATA_DIR の screenshots/ のファイルを付ける", async () => {
+    const dataDir = tempDataDir();
+    const db = migratedDb(join(dataDir, "wild-thread.sqlite"));
+    await seedDemoData(db, { password, hostSiteUrl, dataDir });
+    const shots = shotOf(db);
+    expect(shots.map((s) => s.text)).toEqual(["年額なら2か月分お得"]);
+    const file = readFileSync(join(dataDir, `screenshots/${shots[0]?.id}.webp`));
+    expect(file.subarray(0, 4).toString()).toBe("RIFF");
+    expect(file.subarray(8, 12).toString()).toBe("WEBP");
+  });
+
+  test("共有：DATA_DIR を渡さなければ、スクリーンショットなし", async () => {
+    expect(shotOf(await seeded())).toEqual([]);
+  });
+
+  test("ローカル：同じスレッドのスクリーンショットをファイルで置き、作業用の SQLite も読む", async () => {
+    const dataDir = tempDataDir();
+    const db = migratedDb(databasePath({ mode: "local", dataDir }));
+    await seedLocalDemoData(db, dataDir, hostSiteUrl, memoryLogger("error").log);
+    const shots = shotOf(db);
+    expect(shots.map((s) => s.text)).toEqual(["年額なら2か月分お得"]);
+    expect(readdirSync(join(dataDir, "screenshots"))).toEqual([`${shots[0]?.id}.webp`]);
+  });
+});
+
 describe("ローカルのデモデータ（コメントのファイル）", () => {
   test("同じスレッドをファイルに書き、作業用の SQLite はそれを読む。位置の復元の結果は SQLite にだけ置く", async () => {
     const dataDir = tempDataDir();

@@ -1,0 +1,117 @@
+/* Inside the windows on a page: the comments, the screenshot, the states (docs/mocks/overlay.html). */
+.wt-comments {
+  display: grid;
+  gap: var(--wt-space-14);
+  max-height: var(--wt-size-comments-max-height);
+  margin: 0;
+  padding: var(--wt-space-12) var(--wt-space-14) var(--wt-space-4);
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.wt-comment {
+  display: grid;
+  grid-template-columns: var(--wt-size-avatar-overlay) minmax(0, 1fr);
+  gap: var(--wt-space-10);
+}
+.wt-comment__meta {
+  display: flex;
+  align-items: baseline;
+  gap: var(--wt-space-8);
+  min-width: 0;
+  margin: 0;
+  line-height: var(--wt-font-overlay-meta-line-height);
+}
+.wt-comment__name {
+  overflow: hidden;
+  font-weight: var(--wt-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-comment__time {
+  color: var(--wt-color-text-2);
+  font: var(--wt-font-overlay-meta);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* One step larger than the name and the time (design-spec 4.4). Line breaks the writer typed are kept. */
+.wt-comment__body {
+  margin: var(--wt-space-2) 0 0;
+  font: var(--wt-font-overlay-comment);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: auto-phrase;
+}
+
+/* The comment field: the place quote comes first inside the form. */
+.wt-window--compose .wt-window__form {
+  padding-top: var(--wt-space-12);
+}
+
+/* The screen as it was when the comment was made, under the quote of a comment whose target is not found. */
+.wt-shot {
+  margin: var(--wt-space-12) var(--wt-space-14) 0;
+  overflow: hidden;
+  border-radius: var(--wt-radius-control);
+}
+/* Never stretched: a small place makes a small image. srcset marks it 2x (screenshot.ts), so it shows at the page's size. */
+.wt-shot > img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: var(--wt-radius-control);
+}
+
+.wt-window__error {
+  margin: 0;
+  color: var(--wt-color-danger);
+}
+
+/* 「解決済み」 and who resolved it, above the quote. */
+.wt-resolved-note {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-6);
+  margin: 0;
+  color: var(--wt-color-text-2);
+  font: var(--wt-font-overlay-meta);
+}
+.wt-resolved-note > span {
+  margin-left: var(--wt-space-4);
+}
+
+/* 前へ／次へ, left of the × (comments whose target is not found, more than one). */
+.wt-window__nav {
+  display: flex;
+  gap: var(--wt-space-2);
+  margin-top: calc(-1 * var(--wt-space-4));
+}
+
+/* A window with nothing to show but a state: deleted, or not loaded (with 再試行). */
+.wt-window__state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wt-space-8);
+  margin: 0;
+  padding: var(--wt-space-12) var(--wt-space-14);
+}
+.wt-window__state--error > p {
+  margin: 0;
+  color: var(--wt-color-danger);
+}
+
+@media (max-width: 767px) {
+  .wt-comments {
+    flex: 1;
+    max-height: none;
+  }
+  .wt-comment__body {
+    font: var(--wt-font-overlay-comment-mobile);
+  }
+  /* The bottom sheet's last line stays above the home indicator, as the forms' does (window.css). */
+  .wt-window__state {
+    padding-bottom: calc(var(--wt-space-12) + env(safe-area-inset-bottom));
+  }
+}

@@ -1,6 +1,8 @@
 // Wait until the dev servers respond, before `make e2e` and `make visual`.
 const targets = [
   `http://localhost:${process.env.PUBLIC_PORT ?? 4310}/healthz`,
+  // Built by the dev processes after they start (scripts/dev.ts); pages show nothing until it exists.
+  `http://localhost:${process.env.PUBLIC_PORT ?? 4310}/overlay.js`,
   `http://localhost:${process.env.HOST_SITE_PORT ?? 4320}/`,
 ];
 const deadline = Date.now() + 120_000;

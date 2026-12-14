@@ -1,0 +1,240 @@
+// States of the real screens for `make visual` (docs/mocks/overlay.html's ?state=, login.html's ?page=). A map.json
+// entry names one with `scenario`; it runs after the entry's URL has loaded. Nothing here changes the dev data:
+// failures are made by answering requests in the browser, and the comment field is never sent.
+import type { Browser, BrowserContext, Page } from "@playwright/test";
+
+export type Origins = { admin: string; hostSite: string };
+
+/** Who is signed in for an entry: a demo user (design-spec 8), or nobody. */
+export type Session = "kato" | "none";
+
+const emails = { kato: "kato@example.com" } as const;
+const password = process.env.SEED_PASSWORD || "wild-thread-demo";
+
+/**
+ * Requests to anything but this PC are refused. The sign-in hands login codes to pages under the site URLs, and the
+ * demo's include real hosting domains (https://*-myteam.vercel.app); a code must never leave for one of them.
+ */
+export async function stayLocal(context: BrowserContext): Promise<void> {
+  await context.route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, (route) => route.abort());
+}
+
+const root = (page: Page) => page.locator("wild-thread-root");
+const mark = (page: Page) => root(page).locator(".wt-mark-button");
+
+/** Waits until the page side has loaded the comments (the mark reads out the count). */
+async function overlayReady(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document.querySelector("wild-thread-root")?.shadowRoot?.querySelector('.wt-mark-button[aria-label*="未解決"]'),
+  );
+}
+
+async function settle(page: Page): Promise<void> {
+  // Menus and windows open on the next frame; the pins follow the page a frame later.
+  await page.waitForTimeout(400);
+}
+
+/**
+ * Signs in once and keeps the session: Better Auth allows ten sign-ins a minute (02-01, section 7), fewer than the
+ * entries. The admin's cookie and the page's token (from the login code) both land in the saved state.
+ */
+export async function signedInState(browser: Browser, origins: Origins, who: keyof typeof emails) {
+  const context = await browser.newContext({ locale: "ja-JP" });
+  await stayLocal(context);
+  const page = await context.newPage();
+  await page.goto(`${origins.admin}/login`);
+  await page.getByLabel("メールアドレス").fill(emails[who]);
+  await page.getByLabel("パスワード").fill(password);
+  await page.getByRole("button", { name: "ログイン" }).click();
+  await page.waitForURL(/\/comments/);
+  await page.goto(`${origins.admin}/login?return=${encodeURIComponent(`${origins.hostSite}/pricing`)}`);
+  await page.waitForURL(`${origins.hostSite}/pricing`);
+  await overlayReady(page);
+  const state = await context.storageState();
+  await context.close();
+  return state;
+}
+
+async function openMenu(page: Page) {
+  await mark(page).click();
+  await settle(page);
+}
+
+async function pick(page: Page, selector: string) {
+  await openMenu(page);
+  await page.getByRole("menuitem", { name: "コメントを追加" }).click();
+  const box = await page.locator(selector).boundingBox();
+  if (!box) throw new Error(`${selector} has no box`);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await settle(page);
+  return box;
+}
+
+async function compose(page: Page) {
+  const box = await pick(page, "#price-standard");
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await settle(page);
+  await page.keyboard.type("税込か税抜きかを書いてください");
+  await settle(page);
+}
+
+/** As overlay.html does for phones: the place of the open comment near the top of the screen. */
+async function scrollPlaceUp(page: Page, selector: string) {
+  await page.locator(selector).evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 150));
+  await settle(page);
+}
+
+async function openPin(page: Page, name: string) {
+  await root(page).locator(`.wt-pin[aria-label="${name}のコメント"]`).click();
+  await settle(page);
+}
+
+/** The mocks show the form filled in, with nothing focused. */
+async function signInForm(page: Page) {
+  await page.getByLabel("メールアドレス").fill(emails.kato);
+  await page.getByLabel("パスワード").fill(password);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.waitForFunction(() => document.activeElement === document.body);
+}
+
+/** The sign-in answers as Better Auth would, without trying (a wrong password would count against the limit). */
+async function signInAnswer(page: Page, status: number, body: object) {
+  await page.route("**/api/auth/sign-in/email", (route) => route.fulfill({ status, json: body }));
+  await signInForm(page);
+  await page.getByRole("button", { name: "ログイン" }).click();
+  await page.locator(".wt-form-error").waitFor();
+  // Nothing focused or hovered, as in the mocks.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.mouse.move(0, 0);
+}
+
+type Scenario = { session: Session; run: (page: Page, context: BrowserContext, origins: Origins) => Promise<void> };
+
+export const scenarios: Record<string, Scenario> = {
+  "overlay-thread": {
+    session: "kato",
+    run: async (page) => {
+      await overlayReady(page);
+      await openPin(page, "加藤");
+    },
+  },
+  "overlay-thread-mobile": {
+    session: "kato",
+    run: async (page) => {
+      await overlayReady(page);
+      await scrollPlaceUp(page, "#cta-standard");
+      await openPin(page, "加藤");
+    },
+  },
+  "overlay-menu": {
+    session: "kato",
+    run: async (page) => {
+      await overlayReady(page);
+      await openMenu(page);
+    },
+  },
+  "overlay-picking": {
+    session: "kato",
+    run: async (page) => {
+      await overlayReady(page);
+      await pick(page, "#price-standard");
+    },
+  },
+  "overlay-commenting": {
+    session: "kato",
+    run: async (page) => {
+      await overlayReady(page);
+      await compose(page);
+    },
+  },
+  "overlay-commenting-mobile": {
+    session: "kato",
+    run: async (page) => {
+      await overlayReady(page);
+      await scrollPlaceUp(page, "#price-standard");
+      const box = await page.locator("#price-standard").boundingBox();
+      if (!box) throw new Error("#price-standard has no box");
+      await openMenu(page);
+      await page.getByRole("menuitem", { name: "コメントを追加" }).click();
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await settle(page);
+      await page.keyboard.type("税込か税抜きかを書いてください");
+      await settle(page);
+    },
+  },
+  "overlay-failed": {
+    session: "kato",
+    run: async (page) => {
+      await overlayReady(page);
+      await page.route("**/rpc/thread/create", (route) => route.abort());
+      await compose(page);
+      await page.keyboard.press("Control+Enter");
+      await root(page).locator(".wt-window__error").waitFor();
+      await settle(page);
+    },
+  },
+  "overlay-lost": {
+    session: "kato",
+    run: async (page) => {
+      await overlayReady(page);
+      await openMenu(page);
+      await page.getByRole("menuitem", { name: /対象が見つからないコメント/ }).click();
+      await root(page).locator(".wt-shot img").waitFor();
+      await settle(page);
+    },
+  },
+  "overlay-resolved": {
+    session: "kato",
+    run: async (page, _context, origins) => {
+      // A resolved comment opened from the comment list: "/#wild-thread=<id>" (02-01, section 2). The entry starts on
+      // another path, so this is a new page that reads the hash.
+      const id = await page.evaluate(async (server) => {
+        const res = await fetch(`${server}/rpc/thread/list`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${JSON.parse(localStorage.getItem(`wild-thread:${server}`) ?? "{}").token?.value}`,
+          },
+          body: JSON.stringify({ json: { status: "resolved", pagePath: "/" } }),
+        });
+        const body = (await res.json()) as { json: { threads: { id: string; anchor: { text: string } }[] } };
+        return body.json.threads.find((t) => t.anchor.text === "3つの特長")?.id;
+      }, origins.admin);
+      if (!id) throw new Error("the resolved demo comment is missing");
+      await page.goto(`${origins.hostSite}/#wild-thread=${id}`, { waitUntil: "networkidle" });
+      await overlayReady(page);
+      await root(page).locator(".wt-resolved-note").waitFor();
+      await settle(page);
+    },
+  },
+  "overlay-signed-out": {
+    session: "none",
+    run: async (page) => {
+      await mark(page).waitFor();
+      await openMenu(page);
+    },
+  },
+  "overlay-offline": {
+    session: "kato",
+    run: async (page) => {
+      // The page remembers the server from the signed-in visit; now no request gets through (design-spec 6.1).
+      await overlayReady(page);
+      await page.route("**/rpc/**", (route) => route.abort());
+      await page.reload({ waitUntil: "networkidle" });
+      await mark(page).waitFor();
+      await openMenu(page);
+    },
+  },
+  login: { session: "none", run: signInForm },
+  "login-error": {
+    session: "none",
+    run: (page) => signInAnswer(page, 401, { code: "INVALID_EMAIL_OR_PASSWORD", message: "Invalid email or password" }),
+  },
+  "login-limit": { session: "none", run: (page) => signInAnswer(page, 429, { message: "Too many requests" }) },
+  "login-return": {
+    session: "kato",
+    run: async (page) => {
+      await page.getByRole("button", { name: "戻る" }).waitFor();
+    },
+  },
+};

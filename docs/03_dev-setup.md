@@ -161,7 +161,7 @@ wild-thread/
    | http://localhost:4320/ui-gallery/ | 部品と枠を並べた確認用のページ（`fixtures/ui-gallery`。開発だけ）。`index.html` に部品と状態、`auth.html`、`admin.html`、`popup.html` に枠（`?lang=en` で英語）。右下の印とメニューの枠は、架空の対象ページに `?ui-gallery=dock&state=menu` を付けて開く（`state` は `menu`、`picking`、`offline`、`signed-out`、`idle`） |
 
 4. http://localhost:4310 を開き、デモデータのオーナー（`design-spec.md` 8章）のメールアドレスでログインする。パスワードは `.env` の `SEED_PASSWORD`。
-5. http://localhost:4320/pricing を開き、右下の印のメニューの「ログイン」からログインすると、ピンが出る。
+5. http://localhost:4320/pricing を開き、右下の印のメニューの「ログイン」からログインすると、ピンが出る。ページ上の画面（`overlay.js`）は、`make dev` が `packages/overlay` を変更のたびにビルドし直す。
 6. 拡張機能を試すときは、ビルドして Chrome に読み込む。
 
    ```bash
@@ -225,7 +225,9 @@ make visual
 
 `make test` は Vitest のカバレッジも測り、`packages/anchoring` の行カバレッジが 90% を下回ると失敗する（02-01 の10章）。
 
-`make visual` が何を撮って、どう確かめるかは ADR-016。
+`make e2e` と `make visual` は、起動している開発サーバー（`make dev` か `make dev-local`）のデータを使う。E2E は作ったコメントを最後に消す。どちらもデモデータ（`make db-seed`、`make db-seed-local`）の状態を前提にし、ログインするときは `.env` の `SEED_PASSWORD` を使う。ログインは同じアドレスから1分に10回までなので（02-01 の7章）、共有の動き方で `make e2e` を続けて流すと、後の回のログインが 429 で断られて失敗する。続けて流すときは1分あける。ブラウザからは、その PC のアドレス（localhost、127.0.0.1）の外へは要求を出さない（デモのサイトの URL には実在するホスティングのドメインが入っているため）。
+
+`make visual` は共有の動き方の開発サーバー（`make dev`）で撮る（ログインを通って状態を作るため）。何を撮って、どう確かめるかは ADR-016。撮る画面と状態は `scripts/visual/map.json`、状態の作り方は `scripts/visual/scenarios.ts`。一部だけ撮り直すときは、`VISUAL_ONLY=p1-thread,p2-login make visual` のように名前を並べる。
 
 ---
 

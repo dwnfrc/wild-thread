@@ -1,10 +1,12 @@
-import { en } from "./en";
-import { type Dictionary, ja } from "./ja";
+import { en, enPage } from "./en";
+import { type Dictionary, ja, jaPage, type PageDictionary } from "./ja";
 
 export type Locale = "ja" | "en";
-export type { Dictionary };
+export type { Dictionary, PageDictionary };
 
 export const dictionaries: Record<Locale, Dictionary> = { ja, en };
+/** The page side's words only (common and overlay), so that overlay.js leaves the rest out. */
+export const pageDictionaries: Record<Locale, PageDictionary> = { ja: jaPage, en: enPage };
 
 /**
  * The first of the browser's languages (navigator.languages, in order of preference) that is Japanese or English;
@@ -20,3 +22,5 @@ export function pickLocale(languages: readonly string[]): Locale {
 
 /** Never translated (design-spec 6.10); screens mark it translate="no". */
 export const productName = "wild-thread";
+
+export { formatDate, formatDateTime } from "./dates";

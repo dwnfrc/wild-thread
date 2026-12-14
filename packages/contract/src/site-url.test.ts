@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { matchSiteUrl, normalizeSiteUrl } from "./site-url";
 
 describe("サイトの URL の登録の形（design-spec 6.4）", () => {
@@ -76,5 +76,32 @@ describe("サイトの URL との照合（ADR-020）", () => {
     expect(matchSiteUrl("", urls)).toBeNull();
     expect(matchSiteUrl("file:///tmp/a.html", ["file:///tmp"])).toBeNull();
     expect(matchSiteUrl("https://staging.example.com", [])).toBeNull();
+  });
+});
+
+// Chromium writes "*" in a hostname as "%2A" (Bun and Node keep it). The page side and the admin run there.
+class ChromiumUrl extends URL {
+  override get hostname() {
+    return super.hostname.replaceAll("*", "%2A");
+  }
+  override get origin() {
+    return super.origin.replaceAll("*", "%2A");
+  }
+}
+
+describe("ブラウザの URL の読み方でも同じに扱う", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("Chromium の書き方（%2A）でも、* として照合し、登録の形も同じになる", () => {
+    vi.stubGlobal("URL", ChromiumUrl);
+    expect(new URL("https://*-myteam.vercel.app").hostname).toBe("%2A-myteam.vercel.app");
+    expect(matchSiteUrl("https://pr-12-myteam.vercel.app", ["https://*-myteam.vercel.app"])).toBe("wildcard");
+    expect(matchSiteUrl("https://pr-12-otherteam.vercel.app", ["https://*-myteam.vercel.app"])).toBeNull();
+    expect(normalizeSiteUrl("https://*-myteam.vercel.app/x")).toBe("https://*-myteam.vercel.app");
+    expect(normalizeSiteUrl("https://preview.*.example.com")).toBeNull();
+  });
+
+  test("* を含むオリジンのページは、どのサイトの URL にも当てはまらない", () => {
+    expect(matchSiteUrl("https://*-myteam.vercel.app", ["https://*-myteam.vercel.app"])).toBeNull();
   });
 });

@@ -2,7 +2,12 @@
   "name": "@wild-thread/contract",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./site-url": "./src/site-url.ts",
+    "./local-origin": "./src/local-origin.ts",
+    "./limits": "./src/limits.ts"
+  },
   "dependencies": {
     "@orpc/contract": "1.17.3",
     "zod": "4.6.7"

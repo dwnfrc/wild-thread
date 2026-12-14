@@ -14,8 +14,12 @@ import { CountBadge } from "./misc";
 import { focusFollowsOpen } from "./popover";
 
 export type DockProps = {
-  /** `picking`: choosing where to comment, and while the comment field is open (design-spec 6.1). */
-  state: "idle" | "picking" | "offline" | "signed-out";
+  /**
+   * `loading`: the page's comments are on their way; the mark shows no count yet (design-spec 6.1). `picking`:
+   * choosing where to comment, with the hint beside the ×. `commenting`: the comment field is open; the × stays, the
+   * hint goes.
+   */
+  state: "loading" | "idle" | "picking" | "commenting" | "offline" | "signed-out";
   /** Open threads on this page, those whose target is not found included. Read out only in the idle state. */
   open: number;
   /** Threads on this page whose target is not found; the menu shows the row only when there are some. */
@@ -59,17 +63,22 @@ export function Dock(props: DockProps) {
   const menuOpen = () => props.menuOpen ?? ownOpen();
   let closedFromOutside = false;
   let closedByEscape = false;
+  // As Kobalte's menu does: opened with the pointer, focus goes to the box itself (no item shows a focus ring); opened
+  // with the keyboard, straight to 再試行.
+  let openedByPointer = false;
   const offlineFocus = focusFollowsOpen(
     () => props.state === "offline" && menuOpen(),
     () => offlineContent,
     () => mark,
+    () => (openedByPointer ? "window" : "field"),
   );
   // design-spec 6.10: the count only when it is known.
   const label = () => {
     if (props.state === "offline") return words.t.overlay.label.markOffline;
-    if (props.state === "signed-out") return words.t.overlay.label.markPlain;
+    if (props.state === "signed-out" || props.state === "loading") return words.t.overlay.label.markPlain;
     return words.t.overlay.label.mark(props.open);
   };
+  const stopping = () => props.state === "picking" || props.state === "commenting";
   // The menu is not modal, so the page can scroll and be used while it is open; Kobalte then leaves focus on body
   // when it closes (as with #817). Focus goes back to the mark unless a press or focus outside closed the menu.
   const menuOpenChange = (open: boolean) => {
@@ -102,13 +111,13 @@ export function Dock(props: DockProps) {
           </span>
         </Show>
         <Switch>
-          <Match when={props.state === "picking"}>
+          <Match when={stopping()}>
             <button
               type="button"
               class="wt-mark-button"
               ref={setMark}
               aria-label={words.t.overlay.label.stopCommenting}
-              aria-describedby={ids.mode}
+              aria-describedby={props.state === "picking" ? ids.mode : undefined}
               onClick={() => props.onStopPicking?.()}
             >
               <Cross />
@@ -122,7 +131,17 @@ export function Dock(props: DockProps) {
               gutter={space["10"]}
               modal={false}
             >
-              <Popover.Trigger class="wt-mark-button" ref={setMark} aria-label={label()}>
+              <Popover.Trigger
+                class="wt-mark-button"
+                ref={setMark}
+                aria-label={label()}
+                onPointerDown={() => {
+                  openedByPointer = true;
+                }}
+                onKeyDown={() => {
+                  openedByPointer = false;
+                }}
+              >
                 <Mark outlined />
                 <span class="wt-alert-dot" aria-hidden="true">
                   !
@@ -161,7 +180,12 @@ export function Dock(props: DockProps) {
               gutter={space["10"]}
               modal={false}
             >
-              <MenuTrigger class="wt-mark-button" ref={setMark} aria-label={label()}>
+              <MenuTrigger
+                class="wt-mark-button"
+                ref={setMark}
+                aria-label={label()}
+                aria-busy={props.state === "loading" ? "true" : undefined}
+              >
                 <Mark outlined />
                 <Show when={props.state === "idle"}>
                   <CountBadge count={props.open} />
@@ -178,7 +202,7 @@ export function Dock(props: DockProps) {
                 }}
               >
                 <Show
-                  when={props.state === "idle"}
+                  when={props.state !== "signed-out"}
                   fallback={<MenuItem onSelect={() => props.onLogin?.()}>{words.t.overlay.menu.login}</MenuItem>}
                 >
                   <MenuItem icon={<AddCommentIcon />} onSelect={() => props.onAddComment?.()}>
