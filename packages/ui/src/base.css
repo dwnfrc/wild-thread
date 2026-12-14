@@ -1,0 +1,40 @@
+/* Shared by every surface: the shadow root on a page, the admin, the popup. All values come from the tokens. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+:where(button, input, textarea, select) {
+  font: inherit;
+  color: inherit;
+}
+body:has(.wt-admin, .wt-auth, .wt-popup) {
+  margin: 0;
+}
+
+/* On a page: undo what the page's CSS hands down through the shadow host (ADR-018). Sizes are px, never rem.
+   `all` leaves direction alone, so a right-to-left page would otherwise turn the windows around. */
+:host {
+  all: initial;
+  direction: ltr;
+  font: var(--wt-font-overlay-ui);
+  color: var(--wt-color-text);
+  -webkit-font-smoothing: antialiased;
+}
+@media (max-width: 767px) {
+  :host {
+    font: var(--wt-font-overlay-ui-mobile);
+  }
+}
+
+/* Japanese lines break between phrases, not inside words (design-spec 4.4). word-break is inherited, so the roots of
+   each surface and of the parts rendered outside them (portals) carry it; it applies where lang is ja. */
+:host,
+.wt-admin,
+.wt-auth,
+.wt-popup,
+.wt-menu,
+.wt-dialog,
+.wt-window {
+  word-break: auto-phrase;
+}

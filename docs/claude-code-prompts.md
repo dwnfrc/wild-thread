@@ -221,7 +221,7 @@ docs/02-01_system-design-doc.md の ADR-010 と ADR-021 に従って、packages/
 
 ## Step 7: トークン、言葉、共通の部品（画面のステップ）
 
-Status:
+Status: done 2026-12-13
 
 ```
 docs/design-spec.md の4章（デザインシステム）と docs/06_design-tokens.json に従って、
@@ -364,7 +364,9 @@ Chrome 拡張を作ってください。CLAUDE.md の「画面のステップ」
    Step 4 では ID が決まっておらず空）に入れる
 2. popup: サーバーの URL、保存、確認中、接続中（プロジェクト名）、つながらない、読み上げで状態を伝える
 3. background: site.check の結果（動き方とサイトの URL）を覚える、はじめる前のサーバーでは popup に「接続中」だけを出す、API の中継、chrome.identity.launchWebAuthFlow でのログインとトークンの置き場所、captureVisibleTab
-4. content script: サイトの URL の手元での照合（ローカルのサーバーなら、その PC のオリジンのページ。どちらもサーバー自身のページは除く）、wild-thread-root があれば描かない、packages/overlay を描く
+4. content script: サイトの URL の手元での照合（ローカルのサーバーなら、その PC のオリジンのページ。どちらもサーバー自身のページは除く）、wild-thread-root があれば描かない、packages/overlay を描く。
+   フォントは拡張機能の fonts/ から読む（Step 7 で web_accessible_resources に fonts/* を足した）。どのサイトからも fonts/ の URL が読めると、
+   拡張機能を入れているかをサイトが調べられるので、use_dynamic_url: true にして、runtime.getURL の URL で読めることを確かめる
 5. make visual の対応表に popup を足す。Playwright で拡張機能を読み込む E2E（--load-extension）
 
 ゴール: make ext-build したものを Chrome に読み込み、サーバーの URL を入れて、http://localhost:4320/pricing?embed=0 でログイン → コメント → 返信 → 解決、が通る。
@@ -382,6 +384,10 @@ docs/04_deployment-procedure.md（1〜3章）と docs/02-01_system-design-doc.md
 
 やること:
 1. 配布用の Dockerfile の仕上げ（管理画面、overlay.js、フォントを含める。backup のスクリプトを bun run backup で呼べる）。
+   フォントは、サーバーが最初の /assets/fonts/ の要求で packages/tokens/src/fonts.ts の buildFonts を呼び、@fontsource/inter と
+   @fontsource/noto-sans-jp の CSS と woff2 を require.resolve で探す。イメージにも、その場所で見つかるように入れる。
+   今のイメージ（node_modules なし）では、見つからないパッケージを Bun が実行時に npm から自動で入れて動いてしまう（Step 7 で確かめた）。
+   フォントを入れたうえで、Bun の自動インストールを止め（bunfig.toml の install.auto = "disable" か bun --no-install）、外に取りに行かないことを確かめる
    サーバーは管理画面のビルド結果を、apps/server/src/index.ts の adminDir（サーバーの入口から ../../admin/dist）から配るので、
    イメージの中でもその相対の位置に置く。今の入口 /app/dist/server.js のままでは /admin/dist（/app の外）になるので、
    入口を /app/server/dist/server.js、マイグレーションを /app/server/drizzle、管理画面を /app/admin/dist に置くなど、/app の中に収める

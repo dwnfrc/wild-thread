@@ -2,5 +2,13 @@
   "name": "@wild-thread/tokens",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts"
+  "exports": {
+    ".": "./src/index.ts",
+    "./vite": "./src/vite.ts",
+    "./fonts": "./src/fonts.ts"
+  },
+  "dependencies": {
+    "@fontsource/inter": "5.3.2",
+    "@fontsource/noto-sans-jp": "5.3.2"
+  }
 }

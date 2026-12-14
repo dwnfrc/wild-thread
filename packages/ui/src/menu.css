@@ -1,0 +1,99 @@
+/* Kept inside the viewport: Kobalte gives the space left on the page; long lists (pages) scroll inside. */
+.wt-menu {
+  max-width: var(--kb-popper-content-available-width);
+  margin: 0;
+  padding: var(--wt-space-6);
+  border: var(--wt-size-border) solid var(--wt-color-line);
+  border-radius: var(--wt-radius-surface);
+  background: var(--wt-color-surface);
+  color: var(--wt-color-text);
+  outline: none;
+}
+/* Menus render outside the screen's root (a portal), so they set their own type. */
+.wt-menu--admin {
+  min-width: var(--wt-size-menu-min-width-admin);
+  box-shadow: var(--wt-shadow-popover);
+  font: var(--wt-font-admin-body);
+}
+.wt-menu--overlay {
+  z-index: var(--wt-layer-window);
+  min-width: var(--wt-size-menu-min-width);
+  box-shadow: var(--wt-shadow-window);
+  font: var(--wt-font-overlay-ui);
+}
+.wt-menu__list {
+  max-height: var(--kb-popper-content-available-height);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  outline: none;
+}
+.wt-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-10);
+  border-radius: var(--wt-radius-control);
+  cursor: pointer;
+  outline: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.wt-menu--admin .wt-menu__item {
+  padding: var(--wt-space-8) var(--wt-space-10);
+}
+.wt-menu--overlay .wt-menu__item {
+  min-height: var(--wt-size-menu-item);
+  padding: var(--wt-space-6) var(--wt-space-10);
+}
+.wt-menu__item[data-highlighted] {
+  background: var(--wt-color-surface-2);
+}
+.wt-menu__item:focus-visible {
+  outline: var(--wt-size-focus-ring) solid var(--wt-color-ink-ui);
+  outline-offset: calc(-1 * var(--wt-size-focus-ring));
+}
+.wt-menu__item > .wt-icon {
+  color: var(--wt-color-text-2);
+}
+.wt-menu__trail {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--wt-color-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.wt-menu__separator {
+  margin: var(--wt-space-6) var(--wt-space-4);
+  border: 0;
+  border-top: var(--wt-size-border) solid var(--wt-color-line);
+}
+/* "サーバーに接続できません" and "再試行" in place of the menu. */
+.wt-menu--status {
+  padding: var(--wt-space-8);
+}
+.wt-menu__error {
+  margin: var(--wt-space-4) var(--wt-space-8) var(--wt-space-6);
+  color: var(--wt-color-danger);
+}
+@media (pointer: coarse) {
+  .wt-menu__item,
+  .wt-menu--overlay .wt-menu__item {
+    min-height: var(--wt-size-touch-target);
+  }
+}
+
+/* "再試行" sits in the menu's place as a row: full width, the row's height and padding (docs/mocks/overlay.html). */
+.wt-menu--status .wt-button {
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  min-height: var(--wt-size-menu-item);
+  padding: var(--wt-space-6) var(--wt-space-10);
+  border-radius: var(--wt-radius-control);
+}
+@media (pointer: coarse) {
+  .wt-menu--status .wt-button {
+    min-height: var(--wt-size-touch-target);
+  }
+}

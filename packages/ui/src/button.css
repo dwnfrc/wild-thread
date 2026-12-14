@@ -1,0 +1,155 @@
+.wt-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wt-space-6);
+  border: var(--wt-size-border) solid transparent;
+  background: none;
+  color: inherit;
+  font-weight: var(--wt-font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.wt-button:focus-visible {
+  outline: var(--wt-size-focus-ring) solid var(--wt-color-ink-ui);
+  outline-offset: var(--wt-size-focus-offset);
+}
+
+.wt-button--primary {
+  background: var(--wt-color-ink-ui);
+  color: var(--wt-color-on-ink-ui);
+}
+.wt-button--primary:hover {
+  background: var(--wt-color-ink-ui-hover);
+}
+.wt-button--outline {
+  border-color: var(--wt-color-field-line);
+  background: var(--wt-color-surface);
+  color: var(--wt-color-text);
+}
+.wt-button--outline:hover {
+  background: var(--wt-color-surface-2);
+}
+.wt-button--quiet {
+  color: var(--wt-color-text-2);
+}
+.wt-button--quiet:hover {
+  color: var(--wt-color-text);
+}
+.wt-button--quiet.wt-button--overlay:hover {
+  background: var(--wt-color-surface-2);
+}
+.wt-button--danger {
+  background: var(--wt-color-danger);
+  color: var(--wt-color-on-danger);
+}
+.wt-button:disabled,
+.wt-button:disabled:hover,
+.wt-button[aria-disabled="true"],
+.wt-button[aria-disabled="true"]:hover {
+  border-color: transparent;
+  background: var(--wt-color-surface-2);
+  color: var(--wt-color-text-2);
+  cursor: default;
+}
+
+/* Sizes: where the button sits. */
+.wt-button--overlay {
+  height: var(--wt-size-control-overlay);
+  padding: 0 var(--wt-space-12);
+  border-width: 0;
+  border-radius: var(--wt-radius-button-overlay);
+}
+.wt-button--admin {
+  height: var(--wt-size-control-admin);
+  padding: 0 var(--wt-space-14);
+  border-radius: var(--wt-radius-control);
+}
+.wt-button--settings {
+  height: var(--wt-size-control-settings);
+  padding: 0 var(--wt-space-14);
+  border-radius: var(--wt-radius-control);
+}
+.wt-button--popup {
+  height: var(--wt-size-control-popup);
+  padding: 0 var(--wt-space-14);
+  border-width: 0;
+  border-radius: var(--wt-radius-button-overlay);
+}
+.wt-button--auth {
+  height: var(--wt-size-field-auth);
+  padding: 0 var(--wt-space-14);
+  border-width: 0;
+  border-radius: var(--wt-radius-control);
+  font-weight: var(--wt-font-weight-semibold);
+}
+.wt-button--inline {
+  padding: var(--wt-space-4) var(--wt-space-6);
+  border-width: 0;
+  border-radius: var(--wt-radius-thumb);
+  font-weight: inherit;
+}
+.wt-button--full {
+  width: 100%;
+}
+
+.wt-icon-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wt-color-text-2);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.wt-icon-button--overlay {
+  width: var(--wt-size-icon-button-overlay);
+  height: var(--wt-size-icon-button-overlay);
+  border-radius: var(--wt-radius-thumb);
+}
+.wt-icon-button--admin {
+  width: var(--wt-size-icon-button-admin);
+  height: var(--wt-size-icon-button-admin);
+  border-radius: var(--wt-radius-control);
+}
+
+.wt-icon-button:focus-visible {
+  outline: var(--wt-size-focus-ring) solid var(--wt-color-ink-ui);
+  outline-offset: var(--wt-size-focus-offset);
+}
+.wt-icon-button:disabled {
+  background: none;
+  color: var(--wt-color-text-2);
+  cursor: default;
+}
+.wt-icon-button:not(:disabled):hover {
+  background: var(--wt-color-surface-2);
+}
+.wt-icon-button--admin:hover {
+  color: var(--wt-color-text);
+}
+
+/* Touch: the parts on a page grow to 44px (design-spec 4.3); misc.css widens the hit area of the admin's smaller parts. */
+@media (pointer: coarse) {
+  .wt-button--overlay {
+    height: var(--wt-size-touch-target);
+    padding: 0 var(--wt-space-16);
+  }
+  .wt-icon-button--overlay {
+    width: var(--wt-size-touch-target);
+    height: var(--wt-size-touch-target);
+  }
+}
+@media (max-width: 767px) {
+  .wt-button--settings {
+    height: var(--wt-size-touch-target);
+  }
+  .wt-button--auth {
+    height: var(--wt-size-field-auth-mobile);
+  }
+}

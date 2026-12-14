@@ -29,6 +29,7 @@
 - packages/i18n: 画面の言葉（ja、en）
 - packages/anchoring: コメントの位置の記録と復元
 - fixtures/host-site: 架空の対象ページ（Acme Notes）
+- fixtures/ui-gallery: 部品と枠を並べた確認用のページ（開発だけ。http://localhost:4320/ui-gallery/）
 
 ## Key Design Decisions
 

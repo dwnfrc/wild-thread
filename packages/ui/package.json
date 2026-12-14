@@ -2,5 +2,12 @@
   "name": "@wild-thread/ui",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts"
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@kobalte/core": "2.1.0",
+    "@solidjs/web": "2.0.5",
+    "@wild-thread/i18n": "workspace:*",
+    "@wild-thread/tokens": "workspace:*",
+    "solid-js": "2.0.5"
+  }
 }

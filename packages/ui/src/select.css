@@ -1,0 +1,40 @@
+/* The height comes from the appearance: chip.css for chips (taller on phones), below for the field. */
+.wt-select {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wt-space-6);
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+/* A long URL or path is cut with "…" rather than pushing the row wider. */
+.wt-select__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wt-select:focus-visible {
+  outline: var(--wt-size-focus-ring) solid var(--wt-color-ink-ui);
+  outline-offset: var(--wt-size-focus-offset);
+}
+.wt-select__icon {
+  display: inline-flex;
+  color: var(--wt-color-text-2);
+}
+/* "開く環境 staging.example.com ▾": the label inside the control. */
+.wt-select--field {
+  height: var(--wt-size-control-admin);
+  padding: 0 var(--wt-space-10);
+  border: var(--wt-size-border) solid var(--wt-color-field-line);
+  border-radius: var(--wt-radius-control);
+  background: var(--wt-color-surface);
+  color: var(--wt-color-text-2);
+  font-size: var(--wt-font-admin-small-size);
+}
+.wt-select--field .wt-select__value {
+  color: var(--wt-color-text);
+  font-weight: var(--wt-font-weight-medium);
+}

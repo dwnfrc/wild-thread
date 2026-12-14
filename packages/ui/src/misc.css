@@ -1,0 +1,96 @@
+.wt-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.wt-initial {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--wt-color-surface-2);
+  box-shadow: inset 0 0 0 var(--wt-size-border) var(--wt-color-line);
+  color: var(--wt-color-text);
+  font-weight: var(--wt-font-weight-semibold);
+  line-height: 1;
+}
+.wt-initial--plain {
+  background: var(--wt-color-surface);
+}
+.wt-initial--row {
+  width: var(--wt-size-avatar-row);
+  height: var(--wt-size-avatar-row);
+  font-size: var(--wt-font-admin-initial-small-size);
+}
+.wt-initial--overlay {
+  width: var(--wt-size-avatar-overlay);
+  height: var(--wt-size-avatar-overlay);
+  font-size: var(--wt-font-overlay-badge-size);
+}
+.wt-initial--admin {
+  width: var(--wt-size-avatar-admin);
+  height: var(--wt-size-avatar-admin);
+  font-size: var(--wt-font-admin-caption-size);
+}
+
+.wt-lost-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--wt-space-4);
+  height: var(--wt-size-tag-height);
+  padding: 0 var(--wt-space-7);
+  border: var(--wt-size-border) dashed var(--wt-color-ink-ui);
+  border-radius: var(--wt-radius-tag);
+  color: var(--wt-color-ink-ui);
+  font-size: var(--wt-font-overlay-meta-size);
+  white-space: nowrap;
+}
+
+.wt-status-dot {
+  flex: none;
+  width: var(--wt-size-status-dot);
+  height: var(--wt-size-status-dot);
+  border-radius: 50%;
+  background: var(--wt-color-ink-ui);
+}
+
+/* Touch devices: pressable parts reach 44px (design-spec 4.3) without changing how they look; the hit area grows
+   around them, as it does for the pins. */
+@media (pointer: coarse) {
+  :where(
+    .wt-button--admin,
+    .wt-button--settings,
+    .wt-button--inline,
+    .wt-icon-button--admin,
+    .wt-chip,
+    .wt-select,
+    .wt-admin__nav a
+  ) {
+    position: relative;
+  }
+  :where(
+    .wt-button--admin,
+    .wt-button--settings,
+    .wt-button--inline,
+    .wt-icon-button--admin,
+    .wt-chip,
+    .wt-select,
+    .wt-admin__nav a
+  )::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--wt-size-touch-target));
+    height: max(100%, var(--wt-size-touch-target));
+    transform: translate(-50%, -50%);
+    content: "";
+  }
+}

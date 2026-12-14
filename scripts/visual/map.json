@@ -1,1 +1,130 @@
-[]
+[
+  {
+    "name": "p1-menu",
+    "mock": "docs/mocks/overlay-menu.png",
+    "url": "{hostSite}/pricing?ui-gallery=dock&state=menu",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light"
+  },
+  {
+    "name": "p1-picking",
+    "mock": "docs/mocks/overlay-picking.png",
+    "url": "{hostSite}/pricing?ui-gallery=dock&state=picking",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light"
+  },
+  {
+    "name": "p1-offline",
+    "mock": "docs/mocks/overlay-offline.png",
+    "url": "{hostSite}/pricing?ui-gallery=dock&state=offline",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light"
+  },
+  {
+    "name": "p1-signed-out",
+    "mock": "docs/mocks/overlay-signed-out.png",
+    "url": "{hostSite}/pricing?ui-gallery=dock&state=signed-out",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light"
+  },
+  {
+    "name": "p2-login",
+    "mock": "docs/mocks/login.png",
+    "url": "{hostSite}/ui-gallery/auth.html",
+    "width": 1280,
+    "height": 760,
+    "scheme": "light"
+  },
+  {
+    "name": "p2-login-error",
+    "mock": "docs/mocks/login-error.png",
+    "url": "{hostSite}/ui-gallery/auth.html?error=1",
+    "width": 1280,
+    "height": 760,
+    "scheme": "light"
+  },
+  {
+    "name": "p2-login-dark",
+    "mock": "docs/mocks/login-dark.png",
+    "url": "{hostSite}/ui-gallery/auth.html",
+    "width": 1280,
+    "height": 760,
+    "scheme": "dark"
+  },
+  {
+    "name": "p2-login-mobile",
+    "mock": "docs/mocks/login-mobile.png",
+    "url": "{hostSite}/ui-gallery/auth.html",
+    "width": 375,
+    "height": 760,
+    "scheme": "light"
+  },
+  {
+    "name": "p3-comments",
+    "mock": "docs/mocks/comment-list.png",
+    "url": "{hostSite}/ui-gallery/admin.html",
+    "width": 1280,
+    "height": 860,
+    "scheme": "light"
+  },
+  {
+    "name": "p3-comments-dark",
+    "mock": "docs/mocks/comment-list-dark.png",
+    "url": "{hostSite}/ui-gallery/admin.html",
+    "width": 1280,
+    "height": 860,
+    "scheme": "dark"
+  },
+  {
+    "name": "p3-comments-mobile",
+    "mock": "docs/mocks/comment-list-mobile.png",
+    "url": "{hostSite}/ui-gallery/admin.html",
+    "width": 375,
+    "height": 812,
+    "scheme": "light"
+  },
+  {
+    "name": "p3-comments-export",
+    "mock": "docs/mocks/comment-list-export.png",
+    "url": "{hostSite}/ui-gallery/admin.html?state=export",
+    "width": 1280,
+    "height": 860,
+    "scheme": "light"
+  },
+  {
+    "name": "p3-comments-delete",
+    "mock": "docs/mocks/comment-list-delete.png",
+    "url": "{hostSite}/ui-gallery/admin.html?state=delete",
+    "width": 1280,
+    "height": 860,
+    "scheme": "light"
+  },
+  {
+    "name": "p3-comments-local",
+    "mock": "docs/mocks/comment-list-local.png",
+    "url": "{hostSite}/ui-gallery/admin.html?mode=local",
+    "width": 1280,
+    "height": 860,
+    "scheme": "light"
+  },
+  {
+    "name": "p4-popup",
+    "mock": "docs/mocks/extension-popup.png",
+    "url": "{hostSite}/ui-gallery/popup.html",
+    "width": 352,
+    "height": 216,
+    "scheme": "light"
+  },
+  {
+    "name": "p4-popup-dark",
+    "mock": "docs/mocks/extension-popup-dark.png",
+    "url": "{hostSite}/ui-gallery/popup.html",
+    "width": 352,
+    "height": 216,
+    "scheme": "dark"
+  }
+]

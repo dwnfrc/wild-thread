@@ -1,0 +1,89 @@
+.wt-field {
+  display: grid;
+  gap: var(--wt-space-6);
+}
+.wt-field__label {
+  color: var(--wt-color-text-2);
+  font-size: var(--wt-font-admin-small-size);
+}
+.wt-field__error {
+  margin: 0;
+  color: var(--wt-color-danger);
+  font-size: var(--wt-font-admin-small-size);
+}
+
+.wt-input {
+  min-width: 0;
+  padding: 0 var(--wt-space-12);
+  border: var(--wt-size-border) solid var(--wt-color-field-line);
+  border-radius: var(--wt-radius-control);
+  background: var(--wt-color-surface);
+  color: var(--wt-color-text);
+}
+.wt-input:focus-visible {
+  outline: var(--wt-size-focus-ring) solid var(--wt-color-ink-ui);
+  outline-offset: var(--wt-size-focus-offset);
+}
+.wt-input[aria-invalid="true"] {
+  border-color: var(--wt-color-danger);
+}
+.wt-input--auth {
+  height: var(--wt-size-field-auth);
+}
+.wt-input--settings {
+  height: var(--wt-size-control-settings);
+}
+.wt-input--popup {
+  height: var(--wt-size-control-popup);
+  padding: 0 var(--wt-space-10);
+  border-radius: var(--wt-radius-button-overlay);
+}
+
+/* The comment and reply fields in a window on a page. */
+.wt-textarea {
+  display: block;
+  width: 100%;
+  min-height: var(--wt-size-textarea-min-height);
+  padding: var(--wt-space-8) var(--wt-space-10);
+  resize: none;
+  border: var(--wt-size-border) solid var(--wt-color-field-line);
+  border-radius: var(--wt-radius-control);
+  background: var(--wt-color-surface);
+  color: var(--wt-color-text);
+  font-size: var(--wt-font-overlay-comment-size);
+  line-height: var(--wt-font-overlay-ui-line-height);
+}
+.wt-textarea:focus {
+  outline: var(--wt-size-focus-ring) solid var(--wt-color-ink-ui);
+  outline-offset: calc(-1 * var(--wt-size-border));
+  border-color: transparent;
+}
+.wt-textarea::placeholder {
+  color: var(--wt-color-text-2);
+}
+
+/* Touch at any width (tablets included): fields reach 44px (design-spec 4.3). */
+@media (pointer: coarse) {
+  .wt-input--settings {
+    min-height: var(--wt-size-touch-target);
+  }
+  .wt-input--auth {
+    min-height: var(--wt-size-field-auth-mobile);
+  }
+}
+
+/* Phones: 16px text so iPhone does not zoom in, and a 44px target. */
+@media (max-width: 767px) {
+  .wt-input--auth {
+    height: var(--wt-size-field-auth-mobile);
+    font-size: var(--wt-font-overlay-field-mobile-size);
+  }
+  .wt-input--settings {
+    height: var(--wt-size-touch-target);
+    font-size: var(--wt-font-overlay-field-mobile-size);
+  }
+  .wt-textarea {
+    min-height: var(--wt-size-touch-target);
+    font-size: var(--wt-font-overlay-field-mobile-size);
+  }
+}

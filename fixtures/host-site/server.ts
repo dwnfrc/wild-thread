@@ -7,13 +7,25 @@ const pagesDir = join(import.meta.dir, "pages");
 const fontsDir = join(import.meta.dir, "node_modules/@fontsource/zen-kaku-gothic-new/files");
 const pages: Record<string, string> = { "/": "index.html", "/pricing": "pricing.html" };
 
-// ?embed=0 leaves overlay.js out, for trying the extension (docs/03_dev-setup.md, section 3).
-async function renderPage(file: string, embed: boolean): Promise<Response> {
+const galleryOrigin = `http://127.0.0.1:${Number(process.env.UI_GALLERY_PORT ?? 4330)}`;
+
+// ?embed=0 leaves overlay.js out, for trying the extension (docs/03_dev-setup.md, section 3). ?ui-gallery=dock loads
+// the gallery's dock (P1) in its place.
+async function renderPage(file: string, params: URLSearchParams): Promise<Response> {
   const html = await Bun.file(join(pagesDir, file)).text();
-  const script = embed ? `<script src="${serverUrl}/overlay.js" defer></script>` : "";
-  return new Response(html.replace("<!--wild-thread-embed-->", script), {
-    headers: { "content-type": "text/html; charset=utf-8" },
-  });
+  const script =
+    params.get("ui-gallery") === "dock"
+      ? '<script type="module" src="/ui-gallery/src/dock.tsx"></script>'
+      : params.get("embed") === "0"
+        ? ""
+        : `<script src="${serverUrl}/overlay.js" defer></script>`;
+  const headers: Record<string, string> = { "content-type": "text/html; charset=utf-8" };
+  // ?csp=strict allows only the page's own styles and scripts; ?csp=no-styles allows no styles at all. For checking
+  // what a page's CSP does to the shadow root's adoptedStyleSheets (ADR-018).
+  const csp = { strict: "default-src 'self'; style-src 'self'", "no-styles": "default-src 'self'; style-src 'none'" };
+  const policy = csp[params.get("csp") as keyof typeof csp];
+  if (policy) headers["content-security-policy"] = policy;
+  return new Response(html.replace("<!--wild-thread-embed-->", script), { headers });
 }
 
 Bun.serve({
@@ -22,7 +34,21 @@ Bun.serve({
   async fetch(req) {
     const url = new URL(req.url);
     const page = pages[url.pathname];
-    if (page) return renderPage(page, url.searchParams.get("embed") !== "0");
+    if (page) return renderPage(page, url.searchParams);
+    // The ui-gallery's Vite server (fixtures/ui-gallery), development only. Forwarding drops the Host Vite would check,
+    // so this side refuses other hosts (DNS rebinding). Responses come back decoded: only the content type is passed on.
+    if (url.pathname.startsWith("/ui-gallery/")) {
+      const host = req.headers.get("host") ?? "";
+      if (host !== `localhost:${port}` && host !== `127.0.0.1:${port}`)
+        return new Response("Forbidden", { status: 403 });
+      try {
+        const res = await fetch(`${galleryOrigin}${url.pathname}${url.search}`);
+        const type = res.headers.get("content-type");
+        return new Response(res.body, { status: res.status, headers: type ? { "content-type": type } : {} });
+      } catch {
+        return new Response("ui-gallery is not running", { status: 502 });
+      }
+    }
     if (url.pathname === "/site.css") return new Response(Bun.file(join(import.meta.dir, "site.css")));
     const font = /^\/fonts\/([a-z0-9-]+\.woff2)$/.exec(url.pathname);
     if (font?.[1]) {

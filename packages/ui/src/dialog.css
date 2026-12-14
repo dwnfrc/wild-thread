@@ -1,0 +1,44 @@
+.wt-scrim {
+  position: fixed;
+  z-index: var(--wt-layer-window);
+  inset: 0;
+  background: var(--wt-color-scrim);
+}
+.wt-dialog {
+  position: fixed;
+  z-index: var(--wt-layer-window);
+  top: 50%;
+  left: 50%;
+  width: min(var(--wt-size-dialog-width), calc(100vw - 2 * var(--wt-space-16)));
+  padding: var(--wt-space-22) var(--wt-space-24) var(--wt-space-20);
+  transform: translate(-50%, -50%);
+  border-radius: var(--wt-radius-dialog);
+  background: var(--wt-color-surface);
+  box-shadow: var(--wt-shadow-popover);
+  color: var(--wt-color-text);
+  max-height: calc(100dvh - 2 * var(--wt-space-16));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font: var(--wt-font-admin-body);
+  outline: none;
+}
+/* A site URL in the title runs to 2048 characters with nowhere to break. */
+.wt-dialog__title,
+.wt-dialog__body {
+  overflow-wrap: anywhere;
+}
+.wt-dialog__title {
+  margin: 0 0 var(--wt-space-6);
+  text-wrap: balance;
+  font: var(--wt-font-admin-brand);
+  letter-spacing: var(--wt-font-admin-brand-letter-spacing);
+}
+.wt-dialog__body {
+  margin: 0 0 var(--wt-space-18);
+  color: var(--wt-color-text-2);
+}
+.wt-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--wt-space-8);
+}

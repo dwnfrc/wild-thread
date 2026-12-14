@@ -1,0 +1,119 @@
+/* P1: ページに重ねる. The mark and the pins keep the same ink in light and dark (design-spec 4.4). */
+.wt-dock {
+  position: fixed;
+  z-index: var(--wt-layer-dock);
+  right: var(--wt-size-dock-offset);
+  bottom: var(--wt-size-dock-offset);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--wt-space-10);
+}
+.wt-dock__row {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-10);
+}
+
+/* The mark itself is the button: no circle behind it, a white edge and a shadow instead. The hit area is a circle. */
+.wt-mark-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--wt-size-mark-hit);
+  height: var(--wt-size-mark-hit);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--wt-color-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The ink ring alone disappears on a dark page or a blue button; white on both sides keeps it visible anywhere. */
+.wt-mark-button:focus-visible {
+  outline: var(--wt-size-focus-ring) solid var(--wt-color-ink);
+  outline-offset: var(--wt-size-focus-offset-marker);
+  box-shadow: 0 0 0 calc(var(--wt-size-focus-offset-marker) + 2 * var(--wt-size-focus-ring)) var(--wt-color-on-ink);
+}
+.wt-mark-button > .wt-mark,
+.wt-mark-button__cross {
+  width: var(--wt-size-mark);
+  height: var(--wt-size-mark);
+  overflow: visible;
+  color: var(--wt-color-ink);
+  filter: drop-shadow(var(--wt-shadow-mark));
+}
+.wt-mark-button > .wt-mark {
+  transition: transform var(--wt-motion-mark-hover-duration) var(--wt-motion-mark-hover-easing);
+}
+.wt-mark-button:hover > .wt-mark {
+  transform: rotate(calc(var(--wt-motion-mark-hover-rotate) * 1deg));
+}
+/* Someone who asked the OS for less motion sees no turn at all (design-spec 4.4). */
+@media (prefers-reduced-motion: reduce) {
+  .wt-mark-button > .wt-mark {
+    transition: none;
+  }
+  .wt-mark-button:hover > .wt-mark {
+    transform: none;
+  }
+}
+.wt-mark-button__cross-edge {
+  stroke: var(--wt-color-on-ink);
+}
+.wt-mark-button__cross-ink {
+  stroke: var(--wt-color-ink);
+}
+
+.wt-count-badge,
+.wt-alert-dot {
+  position: absolute;
+  top: calc(-1 * var(--wt-space-2));
+  right: calc(-1 * var(--wt-space-4));
+  height: var(--wt-size-badge);
+  line-height: var(--wt-size-badge);
+  text-align: center;
+}
+.wt-count-badge {
+  min-width: var(--wt-size-badge);
+  padding: 0 var(--wt-space-5);
+  border-radius: var(--wt-radius-pill);
+  background: var(--wt-color-badge);
+  box-shadow: var(--wt-shadow-badge);
+  color: var(--wt-color-ink);
+  font: var(--wt-font-overlay-badge);
+  line-height: var(--wt-size-badge);
+}
+.wt-alert-dot {
+  width: var(--wt-size-badge);
+  border-radius: 50%;
+  background: var(--wt-color-alert);
+  box-shadow: var(--wt-shadow-alert);
+  color: var(--wt-color-on-alert);
+  font: var(--wt-font-overlay-alert);
+  line-height: var(--wt-size-badge);
+}
+
+/* "コメントする場所をクリック" beside the ×. Its face follows the OS setting like the windows. */
+.wt-mode {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-6);
+  height: var(--wt-size-control-admin);
+  padding: 0 var(--wt-space-14) 0 var(--wt-space-12);
+  border: var(--wt-size-border) solid var(--wt-color-line);
+  border-radius: var(--wt-radius-pill);
+  background: var(--wt-color-surface);
+  box-shadow: var(--wt-shadow-window);
+  color: var(--wt-color-text);
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .wt-dock {
+    right: calc(var(--wt-size-dock-offset-mobile) + env(safe-area-inset-right));
+    bottom: calc(var(--wt-size-dock-offset-mobile) + env(safe-area-inset-bottom));
+  }
+}

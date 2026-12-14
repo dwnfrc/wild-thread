@@ -5,6 +5,7 @@ const procs: Array<{ name: string; cmd: string[] }> = [
   { name: "server", cmd: ["bun", "--watch", "apps/server/src/index.ts"] },
   { name: "admin", cmd: ["npx", "--no", "--", "vite", "apps/admin"] },
   { name: "host-site", cmd: ["bun", "--watch", "fixtures/host-site/server.ts"] },
+  { name: "ui-gallery", cmd: ["npx", "--no", "--", "vite", "fixtures/ui-gallery"] },
 ];
 
 async function pipe(name: string, stream: ReadableStream<Uint8Array>): Promise<void> {

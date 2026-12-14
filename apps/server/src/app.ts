@@ -1,6 +1,7 @@
 import { stat } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
 import { isErrorReason } from "@wild-thread/contract";
+import type { Fonts } from "@wild-thread/tokens/fonts";
 import { Elysia } from "elysia";
 import { localAuthenticate, sharedAuthenticate } from "./auth/authenticate";
 import { type Auth, clientIpHeader, createAuth } from "./auth/better-auth";
@@ -8,6 +9,7 @@ import { clientAddress, trustedProxyList } from "./client-ip";
 import type { Config } from "./config";
 import { corsFor } from "./cors";
 import type { Db } from "./db/client";
+import { fontHandler } from "./fonts";
 import { KeyedLock } from "./keyed-lock";
 import type { LocalSync } from "./local/sync";
 import { localRejection } from "./local-guard";
@@ -33,6 +35,8 @@ export type AppDeps = {
   authenticate?: Authenticate;
   /** Current time; tests replace it. */
   now?: () => Date;
+  /** Builds the font list (fonts.ts); tests make it fail. */
+  buildFonts?: () => Fonts;
 };
 
 /** The admin's screens (02-01, section 4); the SPA picks the screen, the server only hands out its entry. */
@@ -82,7 +86,17 @@ async function adminFile(adminDir: string, relative: string, headers: Record<str
   return isFile ? new Response(Bun.file(path), { headers }) : notFound();
 }
 
-export function createApp({ db, log, config, secret, local, adminDir, authenticate, now = () => new Date() }: AppDeps) {
+export function createApp({
+  db,
+  log,
+  config,
+  secret,
+  local,
+  adminDir,
+  authenticate,
+  now = () => new Date(),
+  buildFonts,
+}: AppDeps) {
   let auth: Auth | null = null;
   if (config.mode === "shared") {
     if (!secret) throw new Error("the shared mode needs Better Auth's secret");
@@ -102,6 +116,7 @@ export function createApp({ db, log, config, secret, local, adminDir, authentica
   };
   const authenticated: Authenticate = authenticate ?? (auth ? sharedAuthenticate(auth, config) : localAuthenticate(db));
   const rpc = createRpcHandler(services, authenticated);
+  const fontFile = fontHandler(log, config.mode, buildFonts);
   const trusted = trustedProxyList(config.trustedProxies);
   const clientIpOf = (request: Request, server: { requestIP(request: Request): { address: string } | null } | null) =>
     clientAddress(server?.requestIP(request)?.address ?? null, request.headers.get("x-forwarded-for"), trusted);
@@ -143,6 +158,7 @@ export function createApp({ db, log, config, secret, local, adminDir, authentica
     // POST only: no procedure changes state through GET (02-01, section 7). The body is left to oRPC.
     .post("/rpc/*", ({ request, server }) => rpc(request, clientIpOf(request, server)), { parse: "none" })
     .get("/screenshots/:file", ({ request, params }) => serveScreenshot(request, params.file, services, authenticated))
+    .get("/assets/fonts/:file", ({ request, params }) => fontFile(request, params.file))
     .get("/assets/*", ({ params }) =>
       adminFile(join(adminDir, "assets"), params["*"], {
         // Vite names the files after their content, so a name never changes meaning.

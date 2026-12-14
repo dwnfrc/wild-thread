@@ -76,12 +76,13 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.545,
-              0.569,
-              0.604
+              0.518,
+              0.541,
+              0.576
             ],
-            "hex": "#8b919a"
-          }
+            "hex": "#848a93"
+          },
+          "$description": "モックの #8b919a を少し濃くした色。紙（gray.50）の上でも 3:1 を超える（紙に 3.16:1、白に 3.48:1）"
         },
         "500": {
           "$value": {
@@ -504,9 +505,21 @@
           "unit": "px"
         }
       },
+      "5": {
+        "$value": {
+          "value": 5,
+          "unit": "px"
+        }
+      },
       "6": {
         "$value": {
           "value": 6,
+          "unit": "px"
+        }
+      },
+      "7": {
+        "$value": {
+          "value": 7,
           "unit": "px"
         }
       },
@@ -591,6 +604,12 @@
       "56": {
         "$value": {
           "value": 56,
+          "unit": "px"
+        }
+      },
+      "64": {
+        "$value": {
+          "value": 64,
           "unit": "px"
         }
       }
@@ -706,7 +725,7 @@
         },
         "field-line": {
           "$value": "{primitive.color.gray.400}",
-          "$description": "入力欄と選択欄の枠（コントラストの下限は design-spec 4.4）"
+          "$description": "入力欄と選択欄の枠（コントラストの下限は design-spec 4.4。紙の上の開く環境も含めて 3:1 以上）"
         },
         "text": {
           "$value": "{primitive.color.gray.900}"
@@ -864,7 +883,7 @@
             "letterSpacing": "{primitive.font.letter-spacing.normal}",
             "lineHeight": "{primitive.font.line-height.tight}"
           },
-          "$description": "日時、コメントした箇所の引用（引用は line-height.snug）、「対象が見つからない」のタグ"
+          "$description": "日時、「対象が見つからない」のタグ。コメントした箇所の引用は quote"
         },
         "pin": {
           "$value": {
@@ -914,7 +933,27 @@
             "letterSpacing": "{primitive.font.letter-spacing.normal}",
             "lineHeight": "{primitive.font.line-height.normal}"
           },
-          "$description": "スマートフォンの入力欄（16px 未満だと iPhone で拡大される）"
+          "$description": "スマートフォンの入力欄。管理画面の入力欄も同じ（16px 未満だと iPhone で拡大される）"
+        },
+        "quote": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.12}",
+            "fontWeight": "{primitive.font.weight.regular}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.snug}"
+          },
+          "$description": "コメントした箇所の引用（ウィンドウの上の藍の線の右）"
+        },
+        "alert": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.12}",
+            "fontWeight": "{primitive.font.weight.bold}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "サーバーにつながらないときに、件数のバッジの位置に出す「!」"
         }
       },
       "admin": {
@@ -957,7 +996,7 @@
             "letterSpacing": "{primitive.font.letter-spacing.normal}",
             "lineHeight": "{primitive.font.line-height.normal}"
           },
-          "$description": "一覧の行の見出し、日時"
+          "$description": "一覧の行の見出し、日時。管理画面の頭文字の丸の文字（太さは font-weight.semibold）"
         },
         "initial-small": {
           "$value": {
@@ -1054,6 +1093,18 @@
         }
       }
     },
+    "font-weight": {
+      "$type": "fontWeight",
+      "$description": "文字の組み合わせ（typography）と違う太さで書く文字。ボタン、名前、選んでいる絞り込み、画面の切り替え",
+      "medium": {
+        "$value": "{primitive.font.weight.medium}",
+        "$description": "管理画面と拡張機能の設定のボタン、画面の切り替え、選んでいる絞り込み、開く環境の値"
+      },
+      "semibold": {
+        "$value": "{primitive.font.weight.semibold}",
+        "$description": "名前、頭文字の丸、ログイン・参加・はじめるのボタン"
+      }
+    },
     "space": {
       "$type": "dimension",
       "$description": "余白。モックの CSS の値を段階で参照する。キーは px の値",
@@ -1063,8 +1114,14 @@
       "4": {
         "$value": "{primitive.space.4}"
       },
+      "5": {
+        "$value": "{primitive.space.5}"
+      },
       "6": {
         "$value": "{primitive.space.6}"
+      },
+      "7": {
+        "$value": "{primitive.space.7}"
       },
       "8": {
         "$value": "{primitive.space.8}"
@@ -1107,6 +1164,9 @@
       },
       "56": {
         "$value": "{primitive.space.56}"
+      },
+      "64": {
+        "$value": "{primitive.space.64}"
       }
     },
     "radius": {
@@ -1117,7 +1177,7 @@
       },
       "thumb": {
         "$value": "{primitive.radius.6}",
-        "$description": "一覧の行の縮小画像、ハイライト、アイコンだけのボタン"
+        "$description": "一覧の行の縮小画像、ハイライト、アイコンだけのボタン、ヘッダーの「ログアウト」と行の「削除」「再発行」（文字だけのボタン）"
       },
       "button-overlay": {
         "$value": "{primitive.radius.7}",
@@ -1239,7 +1299,7 @@
           "value": 32,
           "unit": "px"
         },
-        "$description": "管理画面のボタン、絞り込み、開く環境の高さ"
+        "$description": "管理画面のボタン、絞り込み、開く環境の高さ。ページ上の、場所を選ぶ状態の札の高さ"
       },
       "menu-item": {
         "$value": {
@@ -1436,6 +1496,60 @@
           "unit": "px"
         },
         "$description": "スマートフォンで、右下の印の画面の右と下からの距離"
+      },
+      "icon-small": {
+        "$value": {
+          "value": 14,
+          "unit": "px"
+        },
+        "$description": "小さめのアイコン（viewBox 16）。要素、チェック、閉じる、外向きの矢印、照準"
+      },
+      "icon-tiny": {
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        },
+        "$description": "「対象が見つからない」のタグの中の点線の丸"
+      },
+      "border": {
+        "$value": {
+          "value": 1,
+          "unit": "px"
+        },
+        "$description": "区切り線、面の縁、入力欄と選択欄の枠の太さ。コメントした箇所の引用の上下の余白（藍の線を文字より少し長くする）"
+      },
+      "menu-min-width-admin": {
+        "$value": {
+          "value": 220,
+          "unit": "px"
+        },
+        "$description": "管理画面のメニュー（エクスポートなど）の最小の幅"
+      },
+      "tag-height": {
+        "$value": {
+          "value": 20,
+          "unit": "px"
+        },
+        "$description": "「対象が見つからない」のタグの高さ"
+      },
+      "touch-target": {
+        "$value": {
+          "value": 44,
+          "unit": "px"
+        },
+        "$description": "タッチ操作で押せる部分の最小の大きさ（design-spec 4.3）。スマートフォンの設定の入力欄とボタンの高さ"
+      },
+      "textarea-min-height": {
+        "$value": {
+          "value": 38,
+          "unit": "px"
+        },
+        "$description": "ページ上のコメントと返信の入力欄の最小の高さ"
+      },
+      "sheet-max-height": {
+        "$type": "number",
+        "$value": 62,
+        "$description": "スマートフォンで下から開くウィンドウの最大の高さ。画面の高さに対する割合（dvh）"
       }
     },
     "stroke": {
@@ -1498,6 +1612,14 @@
           "value": 56,
           "unit": "px"
         }
+      },
+      "large-offset": {
+        "$type": "dimension",
+        "$value": {
+          "value": 70,
+          "unit": "px"
+        },
+        "$description": "ログインの大きな印の、左の面の右の端からの距離"
       },
       "header": {
         "$type": "dimension",
@@ -2286,6 +2408,37 @@
               }
             }
           ]
+        },
+        "alert": {
+          "$value": {
+            "color": {
+              "colorSpace": "srgb",
+              "components": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "alpha": 1,
+              "hex": "#ffffff"
+            },
+            "offsetX": {
+              "value": 0,
+              "unit": "px"
+            },
+            "offsetY": {
+              "value": 0,
+              "unit": "px"
+            },
+            "blur": {
+              "value": 0,
+              "unit": "px"
+            },
+            "spread": {
+              "value": 2,
+              "unit": "px"
+            }
+          },
+          "$description": "「!」の白い縁"
         }
       }
     },

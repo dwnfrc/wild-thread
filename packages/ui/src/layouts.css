@@ -1,0 +1,309 @@
+/* Dotted paper (design-spec 4.4): the admin and the sign-in screens. */
+.wt-admin,
+.wt-auth__side {
+  background-color: var(--wt-color-paper);
+  background-image: radial-gradient(
+    var(--wt-color-paper-dot) var(--wt-size-paper-dot),
+    transparent calc(var(--wt-size-paper-dot) * 1.2)
+  );
+  background-size: var(--wt-size-paper-grid) var(--wt-size-paper-grid);
+}
+.wt-admin,
+.wt-auth,
+.wt-popup {
+  color: var(--wt-color-text);
+  -webkit-font-smoothing: antialiased;
+}
+.wt-admin,
+.wt-auth {
+  font: var(--wt-font-admin-body);
+}
+:where(.wt-admin, .wt-auth, .wt-popup) a:focus-visible {
+  outline: var(--wt-size-focus-ring) solid var(--wt-color-ink-ui);
+  outline-offset: var(--wt-size-focus-offset);
+}
+
+/* P2: 印とフォーム */
+.wt-auth {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  min-height: 100vh;
+}
+.wt-auth__side {
+  position: relative;
+  overflow: hidden;
+  padding: var(--wt-space-48) var(--wt-space-56);
+}
+.wt-auth__product {
+  position: relative;
+  /* The line keeps the body's line height, as in the mock; only the type changes. */
+  font-size: var(--wt-font-admin-auth-title-size);
+  font-weight: var(--wt-font-admin-auth-title-weight);
+  letter-spacing: var(--wt-font-admin-auth-title-letter-spacing);
+}
+.wt-auth__mark {
+  position: absolute;
+  top: 50%;
+  right: var(--wt-mark-large-offset);
+  width: var(--wt-mark-large);
+  height: var(--wt-mark-large);
+  transform: translateY(-50%) rotate(calc(var(--wt-mark-tilt-large) * 1deg));
+}
+.wt-auth__main {
+  display: grid;
+  place-items: center;
+  padding: var(--wt-space-48);
+  background: var(--wt-color-surface);
+  box-shadow: calc(-1 * var(--wt-size-border)) 0 0 var(--wt-color-line);
+}
+.wt-auth__body {
+  width: 100%;
+  max-width: var(--wt-size-auth-form-max-width);
+}
+.wt-auth__form {
+  display: grid;
+  gap: var(--wt-space-14);
+  margin: 0;
+}
+.wt-auth__form > .wt-button--auth {
+  margin-top: var(--wt-space-4);
+}
+.wt-auth__head {
+  margin: 0 0 var(--wt-space-4);
+}
+.wt-auth__head small {
+  display: block;
+  color: var(--wt-color-text-2);
+  font-size: var(--wt-font-admin-small-size);
+}
+.wt-auth__head h1 {
+  margin: 0;
+  font: var(--wt-font-admin-auth-title);
+  letter-spacing: var(--wt-font-admin-auth-title-letter-spacing);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.wt-auth__head small {
+  overflow-wrap: anywhere;
+}
+.wt-auth__head p {
+  margin: var(--wt-space-4) 0 0;
+  color: var(--wt-color-text-2);
+}
+@media (max-width: 767px) {
+  .wt-auth {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: 1fr;
+  }
+  /* Phones: no paper on the sign-in screens, a small mark above the form (design-spec 4.4). */
+  .wt-auth__side {
+    padding: var(--wt-space-20) var(--wt-space-20) 0;
+    background: var(--wt-color-surface);
+  }
+  .wt-auth__mark {
+    position: static;
+    width: var(--wt-mark-large-mobile);
+    height: var(--wt-mark-large-mobile);
+    margin-top: var(--wt-space-16);
+    transform: rotate(calc(var(--wt-mark-tilt-large) * 1deg));
+  }
+  .wt-auth__main {
+    place-items: start center;
+    padding: var(--wt-space-20);
+    box-shadow: none;
+  }
+}
+
+/* P3: ヘッダーと紙 */
+.wt-admin {
+  min-height: 100vh;
+}
+.wt-admin__top {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-28);
+  max-width: var(--wt-size-content-max-width);
+  margin: 0 auto;
+  padding: var(--wt-space-22) var(--wt-space-32) 0;
+}
+.wt-admin__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-10);
+  min-width: 0;
+}
+.wt-admin__mark {
+  width: var(--wt-mark-header);
+  height: var(--wt-mark-header);
+}
+.wt-admin__product {
+  font: var(--wt-font-admin-brand);
+  letter-spacing: var(--wt-font-admin-brand-letter-spacing);
+  white-space: nowrap;
+}
+.wt-admin__project {
+  overflow: hidden;
+  padding-left: var(--wt-space-12);
+  border-left: var(--wt-size-border) solid var(--wt-color-line);
+  color: var(--wt-color-text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-admin__nav {
+  display: flex;
+  flex: 1;
+  gap: var(--wt-space-22);
+}
+.wt-admin__nav a {
+  position: relative;
+  padding: var(--wt-space-4) 0;
+  color: var(--wt-color-text-2);
+  font-weight: var(--wt-font-weight-medium);
+  text-decoration: none;
+}
+.wt-admin__nav a:hover,
+.wt-admin__nav a[aria-current] {
+  color: var(--wt-color-text);
+}
+.wt-admin__nav .wt-underline {
+  position: absolute;
+  bottom: calc(-1 * var(--wt-space-6));
+  left: calc(-1 * var(--wt-space-4));
+  width: calc(100% + 2 * var(--wt-space-4));
+  height: var(--wt-size-underline-height);
+}
+.wt-admin__me {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-10);
+  min-width: 0;
+  color: var(--wt-color-text-2);
+  white-space: nowrap;
+}
+/* Names run to 40 characters (02-01, section 5); a long one is cut rather than pushing the header wider. */
+.wt-admin__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wt-admin__main {
+  max-width: var(--wt-size-content-max-width);
+  margin: 0 auto;
+  padding: var(--wt-space-22) var(--wt-space-32) var(--wt-space-48);
+}
+.wt-admin__main--narrow {
+  max-width: var(--wt-size-settings-max-width);
+  padding-bottom: var(--wt-space-64);
+}
+.wt-admin__title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--wt-space-14);
+  margin: 0 0 var(--wt-space-16);
+}
+.wt-admin__title h1 {
+  margin: 0;
+  font: var(--wt-font-admin-title);
+  letter-spacing: var(--wt-font-admin-title-letter-spacing);
+}
+.wt-admin__count {
+  color: var(--wt-color-text-2);
+}
+.wt-surface {
+  border-radius: var(--wt-radius-surface);
+  background: var(--wt-color-surface);
+  box-shadow: var(--wt-shadow-card);
+}
+@media (max-width: 767px) {
+  .wt-admin__top {
+    flex-wrap: wrap;
+    gap: var(--wt-space-12);
+    padding: var(--wt-space-14) var(--wt-space-16) 0;
+  }
+  .wt-admin__brand {
+    flex: 1;
+  }
+  .wt-admin__mark {
+    width: var(--wt-mark-header-mobile);
+    height: var(--wt-mark-header-mobile);
+  }
+  /* Phones: no name in the header, the project name cut with "…", the screens on a second row (design-spec 4.3). */
+  .wt-admin__me .wt-initial,
+  .wt-admin__name {
+    display: none;
+  }
+  .wt-admin__nav {
+    flex-basis: 100%;
+    order: 3;
+    gap: var(--wt-space-18);
+  }
+  .wt-admin__main {
+    padding: var(--wt-space-16) var(--wt-space-16) var(--wt-space-32);
+  }
+  .wt-admin__title h1 {
+    font: var(--wt-font-admin-title-mobile);
+    letter-spacing: var(--wt-font-admin-title-mobile-letter-spacing);
+  }
+}
+
+/* P4: ポップアップ */
+.wt-popup {
+  display: grid;
+  gap: var(--wt-space-14);
+  width: var(--wt-size-popup-width);
+  padding: var(--wt-space-16);
+  background: var(--wt-color-surface);
+  font: var(--wt-font-popup-body);
+}
+.wt-popup__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-8);
+}
+.wt-popup__mark {
+  width: var(--wt-mark-popup);
+  height: var(--wt-mark-popup);
+}
+.wt-popup__product {
+  font: var(--wt-font-popup-brand);
+  letter-spacing: var(--wt-font-popup-brand-letter-spacing);
+}
+/* Label above, the field and its button on one row. */
+.wt-popup__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--wt-space-6) var(--wt-space-8);
+  margin: 0;
+}
+.wt-popup__form .wt-field {
+  display: contents;
+}
+.wt-popup__form .wt-field__label,
+.wt-popup__form .wt-field__error {
+  grid-column: 1 / -1;
+}
+.wt-popup__form .wt-field__label {
+  font-size: var(--wt-font-popup-label-size);
+}
+.wt-popup__status {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-8);
+  padding-top: var(--wt-space-12);
+  border-top: var(--wt-size-border) solid var(--wt-color-line);
+  color: var(--wt-color-text-2);
+}
+.wt-popup__status b {
+  min-width: 0;
+  color: var(--wt-color-text);
+  font-weight: var(--wt-font-weight-medium);
+  overflow-wrap: anywhere;
+}
+.wt-popup__status--offline {
+  color: var(--wt-color-danger);
+}
+
+.wt-form-error {
+  margin: 0;
+  color: var(--wt-color-danger);
+  font-size: var(--wt-font-admin-small-size);
+}

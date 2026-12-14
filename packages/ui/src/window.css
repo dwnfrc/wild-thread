@@ -1,0 +1,96 @@
+.wt-window {
+  z-index: var(--wt-layer-window);
+  width: var(--wt-size-window-width);
+  border: var(--wt-size-border) solid var(--wt-color-line);
+  border-radius: var(--wt-radius-surface);
+  background: var(--wt-color-surface);
+  box-shadow: var(--wt-shadow-window);
+  color: var(--wt-color-text);
+  font: var(--wt-font-overlay-ui);
+  outline: none;
+}
+.wt-window__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wt-space-8);
+  padding: var(--wt-space-12) var(--wt-space-10) var(--wt-space-10) var(--wt-space-14);
+  border-bottom: var(--wt-size-border) solid var(--wt-color-line);
+}
+.wt-window__head-main {
+  display: grid;
+  flex: 1;
+  gap: var(--wt-space-6);
+  min-width: 0;
+}
+.wt-window__close {
+  margin-top: calc(-1 * var(--wt-space-4));
+}
+.wt-window__form {
+  display: grid;
+  gap: var(--wt-space-8);
+  margin: 0;
+  padding: var(--wt-space-10) var(--wt-space-14) var(--wt-space-12);
+}
+.wt-window__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-6);
+}
+.wt-window__spacer {
+  flex: 1;
+}
+
+/* Where the comment was made: an ink rule, then the element's icon and text, or the quote. */
+.wt-quote {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-6);
+  min-width: 0;
+  margin: 0;
+  padding: var(--wt-size-border) 0 var(--wt-size-border) var(--wt-space-10);
+  border-left: var(--wt-size-anchor-rule) solid var(--wt-color-ink-ui);
+  color: var(--wt-color-text-2);
+  font: var(--wt-font-overlay-quote);
+}
+.wt-quote > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .wt-window__close {
+    margin: calc(-1 * var(--wt-space-10)) calc(-1 * var(--wt-space-6)) calc(-1 * var(--wt-space-10)) 0;
+  }
+}
+
+/* Phones: the window opens from the bottom, full width, top corners rounded, the page not dimmed (design-spec 4.1). */
+@media (max-width: 767px) {
+  /* Kobalte places the window with inline styles on its positioner; on phones the sheet replaces that placement. */
+  [data-popper-positioner]:has(> .wt-window) {
+    /* biome-ignore lint/complexity/noImportantStyles: overrides the positioner's inline style */
+    position: fixed !important;
+    /* biome-ignore lint/complexity/noImportantStyles: overrides the positioner's inline style */
+    inset: auto 0 0 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: overrides the positioner's inline style */
+    min-width: 0 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: overrides the positioner's inline style */
+    transform: none !important;
+  }
+  /* Scrolls inside without moving the page (design-spec 4.2); lifted above an on-screen keyboard (window.tsx). */
+  .wt-window {
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    margin-bottom: var(--wt-keyboard-inset, 0px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    max-height: calc(var(--wt-size-sheet-max-height) * 1dvh);
+    border-bottom: 0;
+    border-radius: var(--wt-radius-sheet) var(--wt-radius-sheet) 0 0;
+    font: var(--wt-font-overlay-ui-mobile);
+  }
+  .wt-window__form {
+    padding-bottom: calc(var(--wt-space-12) + env(safe-area-inset-bottom));
+  }
+}

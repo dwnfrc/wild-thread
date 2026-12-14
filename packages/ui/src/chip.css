@@ -1,0 +1,33 @@
+/* The filter chip; a Select drawn as a chip ("すべてのページ ▾") shares the look. */
+.wt-chip,
+.wt-select--chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wt-space-6);
+  height: var(--wt-size-control-admin);
+  padding: 0 var(--wt-space-12);
+  border: var(--wt-size-border) solid var(--wt-color-line);
+  border-radius: var(--wt-radius-pill);
+  background: var(--wt-color-surface);
+  color: var(--wt-color-text);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.wt-chip[aria-pressed="true"] {
+  border-color: var(--wt-color-ink-ui);
+  background: var(--wt-color-ink-wash);
+  color: var(--wt-color-ink-ui);
+  font-weight: var(--wt-font-weight-medium);
+}
+.wt-chip:focus-visible {
+  outline: var(--wt-size-focus-ring) solid var(--wt-color-ink-ui);
+  outline-offset: var(--wt-size-focus-offset);
+}
+@media (max-width: 767px) {
+  .wt-chip,
+  .wt-select--chip {
+    height: var(--wt-size-chip-mobile);
+  }
+}

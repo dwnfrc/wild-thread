@@ -1,0 +1,93 @@
+/* The gallery's own arrangement. Not part of the product: the product's look lives in packages/ui. */
+.g-page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+  background: var(--wt-color-paper);
+  color: var(--wt-color-text);
+  font: var(--wt-font-admin-body);
+}
+body:has(.g-page) {
+  margin: 0;
+  background: var(--wt-color-paper);
+}
+.g-page h1 {
+  margin: 0 0 24px;
+  font: var(--wt-font-admin-title);
+}
+.g-section {
+  margin: 0 0 24px;
+  padding: 20px 22px;
+}
+.g-section h2 {
+  margin: 0 0 14px;
+  font: var(--wt-font-admin-path);
+}
+.g-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.g-label {
+  width: 120px;
+  color: var(--wt-color-text-2);
+  font-size: var(--wt-font-admin-caption-size);
+}
+.g-column {
+  display: grid;
+  gap: 12px;
+  max-width: 340px;
+}
+.g-mark {
+  width: 64px;
+  height: 64px;
+}
+.g-mark--large {
+  width: 160px;
+  height: 160px;
+}
+.g-window {
+  position: relative;
+  width: var(--wt-size-window-width);
+}
+
+/* The comment list's row of filters and actions, as in docs/mocks/comment-list.html (the screen comes in Step 9). */
+.g-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wt-space-10);
+  margin-bottom: var(--wt-space-16);
+}
+.g-spacer {
+  flex: 1;
+}
+@media (max-width: 767px) {
+  .g-spacer,
+  .g-bar .wt-select--field,
+  .g-bar .wt-button {
+    display: none;
+  }
+}
+
+/* Chrome draws the popup's frame; the mock shows it on a grey page with a shadow, and so does the gallery. */
+.g-popup-page {
+  min-height: 100vh;
+  padding: 16px;
+  background: #d9dce1;
+}
+.g-popup-frame {
+  width: max-content;
+  overflow: hidden;
+  border-radius: var(--wt-radius-screenshot-large);
+  box-shadow:
+    0 1px 2px rgb(16 22 34 / 0.08),
+    0 12px 32px -6px rgb(16 22 34 / 0.3);
+}
+@media (prefers-color-scheme: dark) {
+  .g-popup-page {
+    background: #0e1013;
+  }
+}

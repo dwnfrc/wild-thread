@@ -114,6 +114,7 @@ wild-thread/
 │   ├── i18n/                画面の言葉（ja、en）
 │   └── anchoring/           コメントの位置の記録と復元。fixtures/ に変更前と変更後のページの組
 ├── fixtures/host-site/      架空の対象ページ（Acme Notes）。E2E と見比べに使う
+├── fixtures/ui-gallery/     部品と枠を並べた確認用のページ。開発だけで配り、見比べと E2E に使う
 ├── e2e/                     Playwright の E2E（make e2e）
 ├── docker/                  dev.Dockerfile、e2e.Dockerfile
 ├── scripts/                 doc-lint.sh、見比べ画像を作るスクリプトなど
@@ -156,7 +157,8 @@ wild-thread/
    | URL | 中身 |
    |-----|------|
    | http://localhost:4310 | 管理画面と API。開発では Vite が受け、API はコンテナの中の Elysia（4311）に渡す。配布イメージでは Elysia が直接受ける |
-   | http://localhost:4320 | 架空の対象ページ（Acme Notes）。`/overlay.js` を script タグで組み込んである。`?embed=0` を付けると組み込まない（拡張機能を試すとき） |
+   | http://localhost:4320 | 架空の対象ページ（Acme Notes）。`/overlay.js` を script タグで組み込んである。`?embed=0` を付けると組み込まない（拡張機能を試すとき）。`?csp=strict` を付けると、自分のオリジンのものだけを許す CSP（`default-src 'self'`）を、`?csp=no-styles` を付けると、さらにスタイルを一切許さない CSP を付ける。どちらも `/overlay.js`（サーバーのオリジン）が止まるので、`?ui-gallery=dock` と合わせて使う |
+   | http://localhost:4320/ui-gallery/ | 部品と枠を並べた確認用のページ（`fixtures/ui-gallery`。開発だけ）。`index.html` に部品と状態、`auth.html`、`admin.html`、`popup.html` に枠（`?lang=en` で英語）。右下の印とメニューの枠は、架空の対象ページに `?ui-gallery=dock&state=menu` を付けて開く（`state` は `menu`、`picking`、`offline`、`signed-out`、`idle`） |
 
 4. http://localhost:4310 を開き、デモデータのオーナー（`design-spec.md` 8章）のメールアドレスでログインする。パスワードは `.env` の `SEED_PASSWORD`。
 5. http://localhost:4320/pricing を開き、右下の印のメニューの「ログイン」からログインすると、ピンが出る。
@@ -184,6 +186,7 @@ wild-thread/
 | `LOG_LEVEL` | `debug`、`info`、`warn`、`error` | `info` |
 | `SEED_PASSWORD` | デモデータのユーザーのパスワード。開発だけで使う | `wild-thread-demo` |
 | `PUBLIC_PORT`、`HOST_SITE_PORT` | 開発で開くポート（管理画面と API、架空の対象ページ）。コンテナの中も同じ番号で待ち受ける。ほかと重なるときに変え、`PUBLIC_URL` も合わせる | `4310`、`4320` |
+| `UI_GALLERY_PORT` | 開発だけ。`fixtures/ui-gallery` の Vite がコンテナの中で待ち受けるポート。外には出さず、架空の対象ページが `/ui-gallery/` をここに渡す | `4330` |
 
 `WILD_THREAD_MODE`、`LOG_LEVEL` に表にない値を、`PORT`、`HOST_SITE_PORT` に 1〜65535 の整数でない値を、`PUBLIC_URL` に http(s) でない値や、パス、クエリ、ハッシュ、ユーザー名かパスワードを含む URL を、`EXTENSION_IDS` に拡張機能の ID の形（a〜p の32文字）でないものを、`TRUSTED_PROXIES` に IP アドレスか CIDR でないものを渡すと、サーバーとシードは起動せずに理由をログに出す。空のときは既定値を使う。
 

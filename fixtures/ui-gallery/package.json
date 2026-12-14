@@ -1,0 +1,12 @@
+{
+  "name": "@wild-thread/ui-gallery",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@solidjs/web": "2.0.5",
+    "@wild-thread/i18n": "workspace:*",
+    "@wild-thread/tokens": "workspace:*",
+    "@wild-thread/ui": "workspace:*",
+    "solid-js": "2.0.5"
+  }
+}

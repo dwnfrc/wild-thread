@@ -1,0 +1,17 @@
+.wt-mark {
+  display: block;
+  flex: none;
+  overflow: visible;
+  color: var(--wt-color-ink-ui);
+}
+.wt-mark__edge {
+  fill: var(--wt-color-on-ink);
+  stroke: var(--wt-color-on-ink);
+}
+.wt-underline {
+  display: block;
+  color: var(--wt-color-ink-ui);
+}
+.wt-underline path {
+  stroke-width: var(--wt-stroke-underline);
+}

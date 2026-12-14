@@ -34,8 +34,11 @@ try {
       isMobile: e.width < 768,
       hasTouch: e.width < 768,
       colorScheme: e.scheme,
+      // The mocks are in Japanese; the screens pick their language from the browser's (design-spec 1.2).
+      locale: "ja-JP",
     });
-    await page.goto(expand(e.url));
+    // Fonts and menus arrive after load (fonts.css is fetched, menus open on the next frame).
+    await page.goto(expand(e.url), { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
     const actual = await page.screenshot();
     await page.close();

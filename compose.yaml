@@ -6,6 +6,8 @@ x-env: &env
   PORT: ${PORT:-4311}
   PUBLIC_PORT: ${PUBLIC_PORT:-4310}
   HOST_SITE_PORT: ${HOST_SITE_PORT:-4320}
+  # Inside the container only; the host site forwards /ui-gallery/ to it.
+  UI_GALLERY_PORT: ${UI_GALLERY_PORT:-4330}
   PUBLIC_URL: ${PUBLIC_URL:-http://localhost:4310}
 
 services:

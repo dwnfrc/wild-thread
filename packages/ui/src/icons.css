@@ -1,0 +1,15 @@
+.wt-icon {
+  display: block;
+  flex: none;
+  width: var(--wt-size-icon);
+  height: var(--wt-size-icon);
+  stroke-width: var(--wt-stroke-icon);
+}
+.wt-icon--small {
+  width: var(--wt-size-icon-small);
+  height: var(--wt-size-icon-small);
+}
+.wt-icon--tiny {
+  width: var(--wt-size-icon-tiny);
+  height: var(--wt-size-icon-tiny);
+}
