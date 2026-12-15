@@ -81,7 +81,7 @@ npm publish --access public
 
 `npm publish` と `npm unpublish` は、ブラウザでの認証（2 段階認証）を求める。npm は一度使った版の番号を、消しても使い直せないので、出す前に `npm pack --dry-run` で中身（README を含む）を確かめる。新しいパッケージの最初の公開では、出した版が見えるようになるまで数分かかり、その間は npm が作る仮の版 `0.0.0-stage` だけが見える。版を消すと `latest` は残った版に移るので、消すのは出した版が見えるようになってからにし、消したあとは `npm view wild-thread dist-tags` で `latest` を確かめる（違えば `npm dist-tag add wild-thread@<版> latest`）。`latest` が出した版を指していないと、`npm install wild-thread` でほかの版が入り、Step 2 の `release.yml` も最後に `latest` を付け替えようとして失敗する（trusted publisher をまだ登録していないため）。仮の版は、出した版が見えるようになってから `npm unpublish wild-thread@0.0.0-stage` で消してよい。
 
-次の版を出す直前に、npmjs.com の `wild-thread` の Settings → Trusted Publisher で、GitHub Actions のリポジトリ（`dwnfrc/wild-thread`）とワークフロー（`release.yml`）を登録し、「Allow npm dist-tag」をオンにする（`release.yml` が最後に `latest` を付け替えるため）。登録してから2日以内に CI からの公開を通さないと、登録が無効になる（無効になったら登録し直す）。
+次の版を出す直前に、npmjs.com の `wild-thread` の Settings → Trusted Publisher で、GitHub Actions のリポジトリ（`dwnfrc/wild-thread`）とワークフロー（`release.yml`）を登録する。Environment name は空のままにする（`release.yml` は GitHub の environment を使わない）。Allowed actions は「Allow npm publish」と「Allow npm dist-tag」の両方をオンにする（`release.yml` は `npm publish` で出し、最後に `npm dist-tag` で `latest` を付け替える。どちらもオフだと、許されるのは承認待ちにする `npm stage publish` だけになる）。登録してから2日以内に CI からの公開を通さないと、登録が無効になる（無効になったら、消して登録し直す）。
 
 ### Step 2: GitHub のリポジトリ
 
