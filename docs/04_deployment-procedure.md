@@ -79,6 +79,8 @@ npm login
 npm publish --access public
 ```
 
+npm は、2 段階認証を通らないトークンでの直接の公開を制限していて、`npm publish` が承認待ち（staged）になることがある。そのときは、npmjs.com のアカウントの設定の「Staged Packages」で承認する（2 段階認証が要る。ブラウザでの承認を求められたら、そこで承認する）。承認するまでは、仮の版 `0.0.0-stage` だけが見え、出した版は見えない。npm は一度使った版の番号を、消しても使い直せないので、出す前に `npm pack --dry-run` で中身（README を含む）を確かめる。
+
 次の版を出す直前に、npmjs.com の `wild-thread` の Settings → Trusted Publisher で、GitHub Actions のリポジトリ（`dwnfrc/wild-thread`）とワークフロー（`release.yml`）を登録し、「Allow npm dist-tag」をオンにする（`release.yml` が最後に `latest` を付け替えるため）。登録してから2日以内に CI からの公開を通さないと、登録が無効になる（無効になったら登録し直す）。
 
 ### Step 2: GitHub のリポジトリ
