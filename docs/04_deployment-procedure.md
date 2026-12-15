@@ -64,12 +64,9 @@ publish  まだないものだけ：git タグ、GHCR へ push（skopeo）、npm
 
 ## 3. 初回のセットアップ
 
-### Step 1: GitHub のリポジトリ
+npm を先に出してから、リポジトリに push する。最初の push は、すべてのファイルを変わったものとして扱うので、`release/version` も含まれ、`release.yml` がその場で動く。npm がまだないと、git タグと GHCR のイメージを出したところで、npm の公開で失敗する。
 
-- `dwnfrc/wild-thread` を作り、main を push する
-- Settings → Actions → General → Workflow permissions は既定の読むだけのままにする。`release.yml` は仕事ごとに要る権限だけを求め（2章）、GHCR への push も `GITHUB_TOKEN` で行うので、Secrets は要らない
-
-### Step 2: npm（最初の版だけ手元から公開する）
+### Step 1: npm（最初の版だけ手元から公開する）
 
 npm の trusted publishing は、npm にすでにあるパッケージにしか設定できない。最初の版だけ、開発のコンテナから手で公開する。公開するのは、`make build` が作る `packages/overlay/npm-dist/`（1章）。
 
@@ -84,6 +81,11 @@ npm publish --access public
 
 次の版を出す直前に、npmjs.com の `wild-thread` の Settings → Trusted Publisher で、GitHub Actions のリポジトリ（`dwnfrc/wild-thread`）とワークフロー（`release.yml`）を登録し、「Allow npm dist-tag」をオンにする（`release.yml` が最後に `latest` を付け替えるため）。登録してから2日以内に CI からの公開を通さないと、登録が無効になる（無効になったら登録し直す）。
 
+### Step 2: GitHub のリポジトリ
+
+- `dwnfrc/wild-thread` を作り、main を push する。`ci.yml` と `release.yml` が動く。`release.yml` は、`release/version` の版の git タグ、GHCR のイメージ、GitHub Release を出す（npm は Step 1 で出ているので出さず、`latest` も付け替えない）
+- Settings → Actions → General → Workflow permissions は既定の読むだけのままにする。`release.yml` は仕事ごとに要る権限だけを求め（2章）、GHCR への push も `GITHUB_TOKEN` で行うので、Secrets は要らない
+
 ### Step 3: 拡張機能の ID
 
 拡張機能の ID は、manifest の `key`（`apps/extension/wxt.config.ts` の公開鍵）で決まっている。ID は `packages/contract/src/extension-id.ts` にあり、サーバーの `EXTENSION_IDS` の既定値になる。対になる秘密鍵はリポジトリに入れず、パスワードマネージャーなどに保管する（Chrome ウェブストアに出すときに同じ ID を保つのに使う。ADR-007）。鍵をなくして作り直すときは、ID が変わるので、公開鍵と `extension-id.ts` を直す。
@@ -93,9 +95,9 @@ openssl genrsa 2048 | openssl pkcs8 -topk8 -nocrypt -out wild-thread-extension.p
 openssl rsa -in wild-thread-extension.pem -pubout -outform DER | base64 -w0   # manifest の key
 ```
 
-### Step 4: 最初のリリース
+### Step 4: 最初のリリースのあと
 
-Step 1〜3 のあと、Actions の画面で Release を main で手で流す。`release/version` の版の git タグ、GHCR のイメージ、GitHub Release ができる（npm は Step 2 で出ているので出さない）。できたら、GHCR のパッケージの公開範囲を Public にする（使う人が `docker pull` できるように）。
+Step 2 の `release.yml` が通ったら、GHCR のパッケージの公開範囲を Public にする（使う人が `docker pull` できるように）。`release.yml` が動かなかったときや途中で止まったときは、Actions の画面で Release を main で手で流す（まだないものだけを出す。2章）。
 
 ## 4. 自分でサーバーを立てる（使う人の手順）
 
