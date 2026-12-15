@@ -28,6 +28,11 @@ export type PageWindowProps = ParentProps<{
    * (design-spec 6.1), so typed text is not lost to a stray press. Threads close on a press outside (6.2).
    */
   keepOpenOnOutside?: boolean;
+  /**
+   * With no room on either side of the anchor (a header at the top, a place taller than the screen), the window
+   * moves over the anchor rather than off the screen (design-spec 6.1, 6.2). Off for a window above the fixed mark.
+   */
+  overlap?: boolean;
   /** Distance from the anchor in px; 14 unless given. */
   gutter?: number;
   /** Move along the anchor's edge in px (negative: up for right-start). */
@@ -93,6 +98,7 @@ export function PageWindow(props: PageWindowProps) {
       placement={placement()}
       gutter={gutter()}
       shift={props.shift}
+      overlap={props.overlap === true}
       modal={false}
     >
       <Popover.Portal mount={mount}>

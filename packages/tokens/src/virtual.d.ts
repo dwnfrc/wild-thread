@@ -4,4 +4,6 @@ declare module "virtual:wild-thread/tokens" {
   export const markFilter: import("./convert").MarkFilter;
   /** semantic.space in px, keyed by the px value ("10" is 10). */
   export const space: import("./convert").Space;
+  /** semantic.size in px, keyed by the token's name ("pin" is the pin's width); sizes in other units are left out. */
+  export const size: import("./convert").Space;
 }

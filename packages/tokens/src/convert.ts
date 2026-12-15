@@ -17,7 +17,7 @@ export type MarkFilter = {
 /** The semantic spacing scale in px, for placements that JavaScript passes to Kobalte (gutter). Keys are the px value. */
 export type Space = Readonly<Record<string, number>>;
 
-export type TokenOutput = { css: string; markFilter: MarkFilter; space: Space };
+export type TokenOutput = { css: string; markFilter: MarkFilter; space: Space; size: Space };
 
 const isToken = (v: unknown): v is Token => typeof v === "object" && v !== null && "$value" in v;
 const isGroup = (v: unknown): v is Group => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -224,5 +224,19 @@ export function convertTokens(tokens: unknown): TokenOutput {
       space[key] = d.value;
     }
   }
-  return { css, markFilter, space };
+  // Sizes for places computed in script (the pin's size for keeping pins inside the page). Only those in px: the
+  // others (a share of the screen) have no use as a number.
+  const size: Record<string, number> = {};
+  const sizeGroup = tokens.semantic.size;
+  if (isGroup(sizeGroup)) {
+    for (const [key, token] of Object.entries(sizeGroup)) {
+      if (!isToken(token)) continue;
+      // The type may sit on the group rather than on each token.
+      const { type } = r.lookup(`semantic.size.${key}`);
+      if (type !== "dimension") continue;
+      const d = r.value(token.$value, type).value as { value?: number; unit?: string };
+      if (typeof d.value === "number" && d.unit === "px") size[key] = d.value;
+    }
+  }
+  return { css, markFilter, space, size };
 }
