@@ -1,4 +1,11 @@
-# wild-thread
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mark-dark.svg">
+    <img src=".github/assets/mark-light.svg" width="96" height="96" alt="">
+  </picture>
+</p>
+
+<h1 align="center">wild-thread</h1>
 
 A review tool for web pages. Open a deployed page (localhost, staging and preview deploys included), pick the part you want to talk about, leave a comment, and discuss it in a thread on the page.
 

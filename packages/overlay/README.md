@@ -1,4 +1,8 @@
-# wild-thread
+<p align="center">
+  <img src="https://raw.githubusercontent.com/dwnfrc/wild-thread/main/.github/assets/mark.svg" width="96" height="96" alt="">
+</p>
+
+<h1 align="center">wild-thread</h1>
 
 The on-page screens of wild-thread, a review tool that leaves comments on web pages. Use this package to build the screens into your page instead of loading `/overlay.js` from the server with a script tag.
 
