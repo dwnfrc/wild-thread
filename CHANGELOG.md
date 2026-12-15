@@ -1,11 +1,11 @@
-# 変更履歴
+# Changelog
 
-版ごとの変更点。版の節の見出しは「## <版>」にする（リリースの手順は `docs/04_deployment-procedure.md`）。
+Changes in each version. Each version's section starts with "## <version>" (the release steps are in `docs/04_deployment-procedure.md`).
 
-## 0.1.0
+## 0.1.1
 
-最初の版。
+The first release. 0.1.0 went out on npm only, with a Japanese README; use 0.1.1.
 
-- サーバー：API、管理画面（コメント一覧、設定、ログイン、参加、はじめる）、`/overlay.js`、フォントを1つの Docker イメージで配る。共有（ログインあり）とローカル（その PC だけ、ログインなし、コメントはリポジトリの `.wild-thread/` のファイル）の2つの動き方
-- ページ上の画面：サイトの URL に当てはまるページで、箇所を選んでコメントし、返信し、解決する。script タグ（`/overlay.js`）と npm パッケージ（`init({ server })`）で組み込む
-- Chrome 拡張：組み込みのないページにも、同じページ上の画面を出す
+- Server: the API, the admin (comment list, settings, log in, join, get started), `/overlay.js` and the fonts, in one Docker image. Two modes: shared (with sign-in) and local (this PC only, no sign-in, comments kept as files in the repository's `.wild-thread/`).
+- On-page screens: on pages that match the site URLs, pick a place, comment, reply and resolve. Added with a script tag (`/overlay.js`) or the npm package (`init({ server })`).
+- Chrome extension: the same on-page screens on pages without the script tag or the package.

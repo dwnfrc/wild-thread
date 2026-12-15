@@ -134,7 +134,7 @@ Detailed specifications are in `docs/`. This file and `docs/claude-code-prompts.
 - **対句（「AではなくB」）は意味を運ぶときだけ残す。** リズムのために置くと、対比の無い所に対比があるように読める
 - **無生物主語と名詞止めは動詞で言い切る。** 「データは〜を示している」「〜の実施が重要である」は英語構文の残骸
 - **概念の名前に英語の直訳をあてない。** 「人手を挟まず」(without human intervention) のような句は、日本語の用法から意味を確定できない。日常の会話にある言い回しから選び、無ければ用語として定義する
-- **外に見える文は英語で書く。** リポジトリの README.md、npm パッケージの README（`packages/overlay/README.md`）と説明、GitHub のリポジトリの説明。`docs/` と CLAUDE.md は日本語
+- **外に見える文は英語で書く。** リポジトリの README.md、npm パッケージの README（`packages/overlay/README.md`）と説明、GitHub のリポジトリの説明、CHANGELOG.md（版の節が GitHub Release の本文になる）。`docs/` と CLAUDE.md は日本語
 
 ## Conversation Style
 
