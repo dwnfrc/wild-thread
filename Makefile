@@ -20,7 +20,7 @@ define with_dev_running
 	$(COMPOSE) exec -T dev bun scripts/wait-ready.ts && $(1)
 endef
 
-.PHONY: setup dev dev-local down shell build npm-build test e2e visual lint lint-workflows format ext-build ext-zip \
+.PHONY: setup dev dev-local down shell build npm-build test e2e e2e-empty visual lint lint-workflows format ext-build ext-zip \
   image image-oci \
   image-check doc-lint \
   db-generate db-migrate db-seed db-seed-local db-studio db-studio-local backup
@@ -64,11 +64,25 @@ npm-build:
 test:
 	$(RUN) sh -c 'npx --no -- vitest run && bun test apps/server'
 
-# E2E_SPEC (spec files) runs only those, as the empty-server flow of e2e/setup.spec.ts needs (docs/03_dev-setup.md).
+# E2E_SPEC (spec files) runs only those.
 # The extension and the npm package are built first: e2e/extension.spec.ts loads apps/extension/.output/chrome-mv3,
 # and the host site serves packages/overlay/npm-dist for ?embed=npm.
 e2e: ext-build npm-build
 	$(call with_dev_running,$(E2E) npx --no -- playwright test $(E2E_SPEC))
+
+# The flows from はじめる (e2e/setup.spec.ts) need servers nobody has begun, one per mode (docs/03_dev-setup.md). Each gets
+# an empty folder under .e2e-data/, which the e2e container sees too (the local flow puts another person's comment file
+# there); the containers and the folder go afterwards. A running dev server keeps its own data, so it must be stopped.
+e2e-empty:
+	@if [ -n "$$($(COMPOSE) ps -q --status running dev)" ]; then \
+	  echo "e2e-empty: the dev server is running; stop it first (make down)" >&2; exit 1; fi
+	@trap '$(COMPOSE) --profile e2e down; rm -rf .e2e-data' EXIT; \
+	rm -rf .e2e-data; \
+	for mode in shared local; do \
+	  export WILD_THREAD_MODE=$$mode DATA_DIR=./.e2e-data/$$mode; \
+	  $(COMPOSE) up -d dev && $(COMPOSE) exec -T dev bun scripts/wait-ready.ts \
+	    && $(E2E) npx --no -- playwright test e2e/setup.spec.ts && $(COMPOSE) --profile e2e down || exit 1; \
+	done
 
 # VISUAL_ONLY (a comma-separated list of map.json names) is passed through to shoot only those. The extension is built
 # first: the popup is shot from apps/extension/.output/chrome-mv3.

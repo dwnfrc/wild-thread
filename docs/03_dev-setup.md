@@ -168,7 +168,7 @@ wild-thread/
    | URL | 中身 |
    |-----|------|
    | http://localhost:4310 | 管理画面と API。開発では Vite が受け、API はコンテナの中の Elysia（4311）に渡す。配布イメージでは Elysia が直接受ける |
-   | http://localhost:4320 | 架空の対象ページ（Acme Notes）。`/overlay.js` を script タグで組み込んである。`?embed=0` を付けると組み込まない（拡張機能を試すとき）。`?csp=strict` を付けると、自分のオリジンのものだけを許す CSP（`default-src 'self'`）を、`?csp=no-styles` を付けると、さらにスタイルを一切許さない CSP を付ける。どちらも `/overlay.js`（サーバーのオリジン）が止まるので、`?ui-gallery=dock` と合わせて使う |
+   | http://localhost:4320 | 架空の対象ページ（Acme Notes）。`/overlay.js` を script タグで組み込んである。`?embed=0` を付けると組み込まない（拡張機能を試すとき）。`?csp=strict` を付けると、自分のオリジンのものだけを許す CSP（`default-src 'self'`）を、`?csp=no-styles` を付けると、さらにスタイルを一切許さない CSP を付ける。どちらも `/overlay.js`（サーバーのオリジン）が止まるので、`?ui-gallery=dock` と合わせて使う。`?csp=server` を付けると、自分のオリジンのものと、wild-thread のサーバーの script、要求、フォント、画像（と `blob:` の画像）だけを許す CSP を付ける（script タグのまま使うときにページの CSP に足すもの。ADR-008） |
    | http://localhost:4320/ui-gallery/ | 部品と枠を並べた確認用のページ（`fixtures/ui-gallery`。開発だけ）。`index.html` に部品と状態、`auth.html`、`admin.html`、`popup.html` に枠（`?lang=en` で英語）。右下の印とメニューの枠は、架空の対象ページに `?ui-gallery=dock&state=menu` を付けて開く（`state` は `menu`、`picking`、`offline`、`signed-out`、`idle`） |
 
 4. http://localhost:4310 を開き、デモデータのオーナー（`design-spec.md` 8章）のメールアドレスでログインする。パスワードは `.env` の `SEED_PASSWORD`。
@@ -236,18 +236,16 @@ make visual
 
 `make test` は Vitest のカバレッジも測り、`packages/anchoring` の行カバレッジが 90% を下回ると失敗する（02-01 の10章）。
 
-`make e2e` と `make visual` は、起動している開発サーバー（`make dev` か `make dev-local`）のデータを使う。どちらも先に拡張機能をビルドする（`make ext-build`）。`make e2e` はそのビルドを読み込んだブラウザで拡張機能の E2E を流し、`make visual` は拡張機能の設定の画面を撮る。E2E は作ったコメントを最後に消す。どちらもデモデータ（`make db-seed`、`make db-seed-local`）の状態を前提にし、ログインするときは `.env` の `SEED_PASSWORD` を使う。ログインは同じアドレスから1分に10回までなので（02-01 の7章）、共有の動き方で `make e2e` を続けて流すと、後の回のログインが 429 で断られて失敗する。続けて流すときは1分あける。ブラウザからは、その PC のアドレス（localhost、127.0.0.1）の外へは要求を出さない（デモのサイトの URL には実在するホスティングのドメインが入っているため）。
+`make e2e` と `make visual` は、起動している開発サーバー（`make dev` か `make dev-local`）のデータを使う。どちらも先に拡張機能をビルドする（`make ext-build`）。`make e2e` はそのビルドを読み込んだブラウザで拡張機能の E2E を流し、`make visual` は拡張機能の設定の画面を撮る。E2E は作ったコメントを最後に消す。どちらもデモデータ（`make db-seed`、`make db-seed-local`）の状態を前提にし、ログインするときは `.env` の `SEED_PASSWORD` を使う。ログインは同じアドレスから1分に10回までなので（02-01 の7章）、デモの3人は、流す前に1回ずつログインしてその状態を保存し（`e2e/global-setup.ts`、`.cache/e2e-sessions/`）、ログインそのものを確かめるテストのほかはそれを使う。それでもログインそのものを確かめる分はログインするので、共有の動き方で `make e2e` を続けて流すと、後の回のログインが 429 で断られて失敗する。続けて流すときは1分あける。ブラウザからは、その PC のアドレス（localhost、127.0.0.1）の外へは要求を出さない（デモのサイトの URL には実在するホスティングのドメインが入っているため）。
 
-「はじめる」からの流れ（`e2e/setup.spec.ts`。通すことは 02-01 の10章）は、アカウントが1つもないサーバーでだけ動き、デモデータのサーバーでは飛ばす。確かめるときは、動いている開発サーバーを `make down` で止めてから、空のフォルダを `DATA_DIR` にして流す。`DATA_DIR` はコンテナの中のパスで、`/tmp` の下ならリポジトリに何も残らない。
+「はじめる」からの流れ（`e2e/setup.spec.ts`。通すことは 02-01 の10章）は、アカウントが1つもないサーバーでだけ動き、デモデータのサーバーでは飛ばす。`make e2e-empty` が、共有とローカルのそれぞれで、空のフォルダ（`.e2e-data/`）をデータの置き場にして開発サーバーを起動し、この流れを流す。終わるとコンテナと `.e2e-data/` を消す。`.e2e-data/` はリポジトリの中に作る（ローカルの流れが、E2E のコンテナからほかの人のコメントのファイルを書き込むため）。動いている開発サーバーは自分のデータを持ったままなので、先に `make down` で止める。
 
 ```bash
 make down
-DATA_DIR=/tmp/wild-thread-empty make e2e E2E_SPEC=e2e/setup.spec.ts
-WILD_THREAD_MODE=local DATA_DIR=/tmp/wild-thread-empty-local make e2e E2E_SPEC=e2e/setup.spec.ts
-make down
+make e2e-empty
 ```
 
-`make e2e` は、開発サーバーが動いていなければ、そのときの `DATA_DIR` で起動し、終わると止める。最後の `make down` でコンテナと一緒にそのデータも消える（消さずにもう一度流すと、はじめたあとのサーバーなので飛ばす）。
+`make e2e` は、開発サーバーが動いていなければ起動し、終わると止める。一部の spec だけを流すときは、`E2E_SPEC="e2e/overlay.spec.ts e2e/errors.spec.ts" make e2e` のようにファイルを並べる。
 
 `make visual` は共有の動き方の開発サーバー（`make dev`）で撮る（ログインを通って状態を作るため）。何を撮って、どう確かめるかは ADR-016。撮る画面と状態は `scripts/visual/map.json`、状態の作り方は `scripts/visual/scenarios.ts`。一部だけ撮り直すときは、`VISUAL_ONLY=p1-thread,p2-login make visual` のように名前を並べる。
 
@@ -268,6 +266,7 @@ make down
 | `make npm-build` | npm パッケージだけをビルドする（`make e2e` が先に流す） |
 | `make test` | 単体テスト |
 | `make e2e` | E2E |
+| `make e2e-empty` | 「はじめる」からの流れの E2E を、共有とローカルの空のサーバーで流す（開発サーバーを止めてから） |
 | `make visual` | モックとの見比べ画像を作る |
 | `make lint` | Biome の lint と、TypeScript の型チェック |
 | `make lint-workflows` | `.github/workflows/` を actionlint で検査する（1章の版のイメージを取ってきて動かす） |

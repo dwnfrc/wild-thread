@@ -49,6 +49,7 @@
 - `make build`: 全部をビルド
 - `make test`: 単体テスト（Vitest と bun test）
 - `make e2e`: E2E（Playwright）
+- `make e2e-empty`: 「はじめる」からの流れの E2E を、空のサーバーで流す（開発サーバーを止めてから）
 - `make visual`: モックとの見比べ画像を `artifacts/visual/` に作る
 - `make lint`: Biome と型チェック
 - `make lint-workflows`: GitHub Actions のワークフローを actionlint で検査

@@ -6,6 +6,7 @@ node_modules/
 /data-local/
 /artifacts/
 /test-results/
+/.e2e-data/
 /playwright-report/
 dist/
 /packages/overlay/npm-dist/

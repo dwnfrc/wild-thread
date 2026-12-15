@@ -2,10 +2,10 @@
 // URL they add is removed, confirmations are cancelled, and nothing is reissued (the empty-server flow in
 // setup.spec.ts reissues and removes for real).
 import { type APIRequestContext, type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { sessionOf, type Who } from "./sessions";
 
 const admin = `http://localhost:${process.env.PUBLIC_PORT ?? 4310}`;
 const hostSite = `http://localhost:${process.env.HOST_SITE_PORT ?? 4320}`;
-const password = process.env.SEED_PASSWORD || "wild-thread-demo";
 test.use({ locale: "ja-JP", timezoneId: "Asia/Tokyo" });
 
 async function siteOf(request: APIRequestContext) {
@@ -18,42 +18,23 @@ async function stayLocal(context: BrowserContext) {
   await context.route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, (route) => route.abort());
 }
 
-type Saved = Awaited<ReturnType<BrowserContext["storageState"]>>;
-const people = { owner: "kato@example.com", member: "sato@example.com" } as const;
-type Who = keyof typeof people;
-
 const section = (page: Page, title: string) =>
   page.locator("section").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
 
 test.describe("設定", () => {
   let mode: "shared" | "local";
-  /** One sign-in per person: Better Auth allows ten a minute (02-01, section 7). */
-  const sessions: Partial<Record<Who, Saved>> = {};
 
-  test.beforeAll(async ({ request, browser }) => {
+  test.beforeAll(async ({ request }) => {
     const site = await siteOf(request);
     test.skip(site.needsSetup, "はじめる前のサーバー（setup.spec.ts）");
     mode = site.mode;
-    if (mode === "local") return;
-    for (const who of Object.keys(people) as Who[]) {
-      const context = await browser.newContext({ locale: "ja-JP" });
-      await stayLocal(context);
-      const page = await context.newPage();
-      await page.goto(`${admin}/login`);
-      await page.getByLabel("メールアドレス").fill(people[who]);
-      await page.getByLabel("パスワード").fill(password);
-      await page.getByRole("button", { name: "ログイン" }).click();
-      await page.waitForURL(`${admin}/comments`);
-      sessions[who] = await context.storageState();
-      await context.close();
-    }
   });
 
   async function open(browser: Browser, who: Who, options: { width?: number } = {}) {
     const context = await browser.newContext({
       locale: "ja-JP",
       timezoneId: "Asia/Tokyo",
-      storageState: mode === "shared" ? sessions[who] : undefined,
+      storageState: mode === "shared" ? sessionOf(who) : undefined,
       viewport: options.width ? { width: options.width, height: 900 } : { width: 1280, height: 1000 },
     });
     await stayLocal(context);

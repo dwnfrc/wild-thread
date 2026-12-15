@@ -14,7 +14,8 @@ import { focusFollowsOpen } from "./popover";
 
 export type PageWindowProps = ParentProps<{
   open: boolean;
-  onClose: () => void;
+  /** Closed by a press outside the window, or by Esc. The ×, where a window has one, calls its own handler. */
+  onClose: (by: "outside" | "escape") => void;
   /** What the window opens beside: a pin, the selected place, or the mark (for comments whose target is not found). */
   anchor: HTMLElement | undefined;
   placement?: "right-start" | "bottom-start" | "top-end";
@@ -66,6 +67,7 @@ function keepAboveKeyboard(open: () => boolean, content: () => HTMLElement | und
 export function PageWindow(props: PageWindowProps) {
   const mount = usePortalMount();
   let content: HTMLElement | undefined;
+  let closingBy: "outside" | "escape" = "outside";
   const focus = focusFollowsOpen(
     () => props.open,
     () => content,
@@ -84,7 +86,8 @@ export function PageWindow(props: PageWindowProps) {
     <Popover
       open={props.open}
       onOpenChange={(open: boolean) => {
-        if (!open) props.onClose();
+        if (!open) props.onClose(closingBy);
+        closingBy = "outside";
       }}
       anchorRef={() => props.anchor}
       placement={placement()}
@@ -113,6 +116,7 @@ export function PageWindow(props: PageWindowProps) {
               e.preventDefault();
               return;
             }
+            closingBy = "escape";
             focus.escape();
           }}
         >

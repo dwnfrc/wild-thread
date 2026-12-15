@@ -22,7 +22,15 @@ afterEach(() => {
   cleanup = undefined;
 });
 
-function fakeApi(over: { me?: () => Promise<{ user: User }>; reply?: () => Promise<unknown> } = {}) {
+function fakeApi(
+  over: {
+    me?: () => Promise<{ user: User }>;
+    reply?: () => Promise<unknown>;
+    resolve?: () => Promise<unknown>;
+    reopen?: () => Promise<unknown>;
+    get?: () => Promise<{ thread: Thread }>;
+  } = {},
+) {
   const reportAnchors = vi.fn(async (_input: { results: { threadId: string; status: string }[] }) => ({
     ok: true as const,
   }));
@@ -31,8 +39,10 @@ function fakeApi(over: { me?: () => Promise<{ user: User }>; reply?: () => Promi
     thread: {
       listForPage: vi.fn(async () => ({ threads: [lost, found] })),
       reportAnchors,
-      get: vi.fn(async () => ({ thread: found })),
+      get: vi.fn(over.get ?? (async () => ({ thread: found }))),
       reply: vi.fn(over.reply ?? (async () => ({}))),
+      resolve: vi.fn(over.resolve ?? (async () => ({ thread: { ...found, status: "resolved" } }))),
+      reopen: vi.fn(over.reopen ?? (async () => ({ thread: found }))),
     },
   } as unknown as Api;
   return { api, reportAnchors };
@@ -182,12 +192,13 @@ describe("ページ上の画面の状態（design-spec 6.1）", () => {
 
   test("返信を送ったときにログインが切れていたら、ウィンドウと書いた文を残して失敗を知らせ、印は未ログインにする", async () => {
     const forgetToken = vi.fn();
+    const login = vi.fn(async () => "cancelled" as const);
     const { api } = fakeApi({
       reply: async () => {
         throw new ORPCError("UNAUTHORIZED", { data: { reason: "NOT_SIGNED_IN", requestId: "r" } });
       },
     });
-    const m = start({ api, forgetToken });
+    const m = start({ api, forgetToken, login });
     await vi.waitFor(() => expect(markLabel(m.container)).toBe("コメント 未解決2件"), { timeout: 4000 });
     (m.container.querySelector(".wt-pin") as HTMLButtonElement).click();
     await settle();
@@ -202,13 +213,119 @@ describe("ページ上の画面の状態（design-spec 6.1）", () => {
     expect((m.portal.querySelector("textarea") as HTMLTextAreaElement).value).toBe("内税です");
     expect(m.portal.querySelector(".wt-window__error")?.textContent).toBe("返信できませんでした");
 
-    // Closed while signed out: its pin is gone too, so focus goes to the mark, and ログイン does not bring the
-    // closed thread back.
+    // Closed with × while signed out: its pin is gone too, so focus goes to the mark, and ログイン no longer brings
+    // the thread back (design-spec 6.2).
     (m.portal.querySelector(".wt-window__close") as HTMLButtonElement).click();
     await settle();
     expect(m.portal.querySelector("textarea")).toBeNull();
     expect(m.container.querySelector(".wt-pin")).toBeNull();
     await vi.waitFor(() => expect(document.activeElement).toBe(m.container.querySelector(".wt-mark-button")));
+    await choose(m, "ログイン");
+    expect(login).toHaveBeenCalledWith(null);
+  });
+
+  test("解決を押したときにログインが切れていたら、ウィンドウを残して知らせ、ログインから戻るとこのスレッドが開く（6.2）", async () => {
+    const signedOut = new ORPCError("UNAUTHORIZED", { data: { reason: "NOT_SIGNED_IN", requestId: "r" } });
+    let signedIn = true;
+    const forgetToken = vi.fn(() => {
+      signedIn = false;
+    });
+    // Whether the window was still open when ログイン was chosen: pressing the mark for its menu closes it.
+    let windowAtLogin: Element | null | undefined;
+    const login = vi.fn(async () => {
+      windowAtLogin = m.portal.querySelector(".wt-window");
+      signedIn = true;
+      return "ok" as const;
+    });
+    const { api } = fakeApi({
+      resolve: async () => {
+        throw signedOut;
+      },
+    });
+    const m = start({ api, signedIn: () => signedIn, forgetToken, login });
+    await vi.waitFor(() => expect(markLabel(m.container)).toBe("コメント 未解決2件"), { timeout: 4000 });
+    (m.container.querySelector(".wt-pin") as HTMLButtonElement).click();
+    await settle();
+    const resolve = [...m.portal.querySelectorAll("button")].find((b) => b.textContent === "解決");
+    resolve?.click();
+    await settle();
+    expect(forgetToken).toHaveBeenCalled();
+    expect(markLabel(m.container)).toBe("コメント");
+    expect(m.portal.querySelector(".wt-window")).not.toBeNull();
+    expect(m.portal.textContent).toContain("変更できませんでした");
+
+    // The mark is pressed for the menu, which is a press outside the window: it closes, and the thread is kept. The
+    // extension signs in without leaving the page; the page's script comes back with #wild-thread=<id>.
+    const markButton = m.container.querySelector(".wt-mark-button") as HTMLButtonElement;
+    markButton.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
+    await settle();
+    expect(m.portal.querySelector(".wt-window")).toBeNull();
+    await choose(m, "ログイン");
+    expect(windowAtLogin).toBeNull();
+    expect(login).toHaveBeenCalledWith(found.id);
+    await vi.waitFor(() => expect(markLabel(m.container)).toBe("コメント 未解決2件"), { timeout: 4000 });
+    await vi.waitFor(() => expect(m.portal.querySelector(".wt-window")?.textContent).toContain("ボタンの文言を"));
+    expect(m.portal.textContent).not.toContain("変更できませんでした");
+  });
+
+  test("未解決に戻すときにログインが切れていても、ウィンドウを残して「変更できませんでした」", async () => {
+    const resolved = thread({
+      ...found,
+      status: "resolved",
+      resolvedBy: { id: "u1", name: "加藤" },
+      resolvedAt: found.updatedAt,
+    });
+    const forgetToken = vi.fn();
+    const { api } = fakeApi({
+      get: async () => ({ thread: resolved }),
+      reopen: async () => {
+        throw new ORPCError("UNAUTHORIZED", { data: { reason: "NOT_SIGNED_IN", requestId: "r" } });
+      },
+    });
+    (api.thread.listForPage as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ threads: [lost] });
+    const m = start({ api, forgetToken, hash: { threadId: found.id, code: null } });
+    await vi.waitFor(() => expect(m.portal.textContent).toContain("未解決に戻す"), { timeout: 4000 });
+    [...m.portal.querySelectorAll("button")].find((b) => b.textContent === "未解決に戻す")?.click();
+    await settle();
+    expect(forgetToken).toHaveBeenCalled();
+    expect(markLabel(m.container)).toBe("コメント");
+    expect(m.portal.querySelector(".wt-window")).not.toBeNull();
+    expect(m.portal.textContent).toContain("変更できませんでした");
+  });
+
+  test("ピンから開くと、ページを開いたときに読み込んだ内容をすぐ出し、裏で取り直す（6.2 読み込み中）", async () => {
+    let answer: (value: { thread: Thread }) => void = () => {};
+    const { api } = fakeApi({
+      get: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+    const m = start({ api });
+    await vi.waitFor(() => expect(markLabel(m.container)).toBe("コメント 未解決2件"), { timeout: 4000 });
+    (m.container.querySelector(".wt-pin") as HTMLButtonElement).click();
+    await settle();
+    expect(api.thread.get).toHaveBeenCalledWith({ id: found.id });
+    const window = () => m.portal.querySelector(".wt-window");
+    expect(window()?.textContent).toContain("ボタンの文言を");
+    expect(window()?.getAttribute("aria-busy")).not.toBe("true");
+
+    const later = {
+      ...found,
+      comments: [
+        ...found.comments,
+        {
+          id: "01a23ffe-e880-742e-b4a1-055b30c2237e",
+          authorName: "佐藤",
+          authorId: "u2",
+          body: "ほかの人の返信",
+          createdAt: found.updatedAt,
+        },
+      ],
+    };
+    answer({ thread: later });
+    await settle();
+    expect(window()?.textContent).toContain("ほかの人の返信");
   });
 
   test("拡張機能のログイン：ページを離れずにログインし、そのまま読み込み直す", async () => {

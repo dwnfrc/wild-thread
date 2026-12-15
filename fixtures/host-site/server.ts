@@ -25,8 +25,20 @@ async function renderPage(file: string, params: URLSearchParams): Promise<Respon
           : `<script src="${serverUrl}/overlay.js" defer></script>`;
   const headers: Record<string, string> = { "content-type": "text/html; charset=utf-8" };
   // ?csp=strict allows only the page's own styles and scripts; ?csp=no-styles allows no styles at all. For checking
-  // what a page's CSP does to the shadow root's adoptedStyleSheets (ADR-018).
-  const csp = { strict: "default-src 'self'; style-src 'self'", "no-styles": "default-src 'self'; style-src 'none'" };
+  // what a page's CSP does to the shadow root's adoptedStyleSheets (ADR-018). ?csp=server is a strict page that adds
+  // the wild-thread server, as ADR-008 tells such pages to: overlay.js, its requests, fonts and screenshots (blob:).
+  const csp = {
+    strict: "default-src 'self'; style-src 'self'",
+    "no-styles": "default-src 'self'; style-src 'none'",
+    server: [
+      "default-src 'self'",
+      `script-src 'self' ${serverUrl}`,
+      `connect-src 'self' ${serverUrl}`,
+      `font-src 'self' ${serverUrl}`,
+      `img-src 'self' ${serverUrl} blob:`,
+      "style-src 'self'",
+    ].join("; "),
+  };
   const policy = csp[params.get("csp") as keyof typeof csp];
   if (policy) headers["content-security-policy"] = policy;
   return new Response(html.replace("<!--wild-thread-embed-->", script), { headers });

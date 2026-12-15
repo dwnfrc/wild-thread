@@ -224,6 +224,16 @@ describe("空、エラー、ログイン切れ（design-spec 6.3、02-01 の8章
     expect(root.querySelector(".wt-admin__count")).toBeNull();
   });
 
+  test("読み込み中は、空のときと同じ面を中身なしで出し、aria-busy で伝える", async () => {
+    const { api } = fakeApi();
+    api.thread.list.mockImplementation(() => new Promise(() => {}));
+    const root = await start(api);
+    const notice = root.querySelector(".wt-inbox__notice");
+    expect(notice?.getAttribute("aria-busy")).toBe("true");
+    expect(notice?.textContent).toBe("");
+    expect(rows(root)).toHaveLength(0);
+  });
+
   test("絞り込みで0件なら「該当するコメントはありません」", async () => {
     const { api, store } = fakeApi();
     for (const t of store) t.status = "resolved";
@@ -422,6 +432,43 @@ describe("ページで開く（02-01 の2章の5、ADR-020、ADR-024）", () => 
     const root = await start(api, "/comments?from=http%3A%2F%2Flocalhost%3A8080");
     expect(api.project.addUrl).toHaveBeenCalledWith({ url: "http://localhost:8080" });
     expect(root.querySelector(".wt-select--field .wt-select__value")?.textContent).toBe("localhost:8080");
+  });
+});
+
+describe("スマートフォン（design-spec 6.3）", () => {
+  const happyDom = () => (window as unknown as { happyDOM: { setViewport(size: { width: number }): void } }).happyDOM;
+  const wide = window.innerWidth;
+  afterEach(() => {
+    happyDom().setViewport({ width: wide });
+  });
+
+  // Back to the list with the header's コメント is a page load, checked in e2e/comments.spec.ts.
+  test("一覧だけを出し、行を押すと中身だけにする。開く環境、エクスポート、インポート、⋯は出さない", async () => {
+    happyDom().setViewport({ width: 375 });
+    const { api } = fakeApi();
+    const root = await start(api);
+    expect(rows(root)).toHaveLength(2);
+    expect(root.querySelector(".wt-detail")).toBeNull();
+    rows(root)[0]?.click();
+    await settle();
+    expect(rows(root)).toHaveLength(0);
+    expect(detailText(root)).toContain("t1 の最初のコメント");
+    expect(root.querySelector(".wt-select--field")).toBeNull();
+    expect(button(root, "エクスポート")).toBeUndefined();
+    expect(button(root, "インポート")).toBeUndefined();
+    expect(root.querySelector('[aria-label="このコメントの操作"]')).toBeNull();
+  });
+
+  test("開く環境がなければ、「ページで開く」を押せなくし、そのそばに「開く環境がありません」", async () => {
+    happyDom().setViewport({ width: 375 });
+    const { api } = fakeApi({ siteUrls: ["https://*-myteam.vercel.app"] });
+    const root = await start(api, "/comments?thread=t1");
+    expect(rows(root)).toHaveLength(0);
+    const open = button(root, "ページで開く");
+    expect(open?.getAttribute("aria-disabled")).toBe("true");
+    const note = root.querySelector(".wt-detail__no-environment");
+    expect(note?.textContent).toBe("開く環境がありません");
+    expect(open?.getAttribute("aria-describedby")).toBe(note?.id);
   });
 });
 

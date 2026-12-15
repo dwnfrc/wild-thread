@@ -243,6 +243,8 @@ export function Overlay(props: OverlayProps) {
       const path = pagePathOf(pathname);
       if (path === state.pagePath) return;
       reset();
+      // A thread kept for after ログイン belongs to the page it was open on.
+      pendingThreadId = null;
       setState((s) => {
         s.pagePath = path;
       });
@@ -304,9 +306,10 @@ export function Overlay(props: OverlayProps) {
   /**
    * The sign-in ended while something was being sent: the mark turns to signed out (its menu offers ログイン), and the
    * open field or thread stays with its text, so that it can be copied first (design-spec 6.1, 6.2). Closing it
-   * clears the rest.
+   * clears the rest. The thread comes back after ログイン: pressing the mark for its menu closes the window first.
    */
   function signedOutKeepingInput() {
+    pendingThreadId = state.view?.id ?? pendingThreadId;
     props.forgetToken();
     setPhase("signed-out");
   }
@@ -741,9 +744,14 @@ export function Overlay(props: OverlayProps) {
     }
   }
 
-  function closeView() {
+  /**
+   * `keepForLogin`: closed by a press outside (the mark, for its menu's ログイン), so a thread kept for after the sign-in
+   * stays kept. Closed with × or Esc, it is let go (design-spec 6.2).
+   */
+  function closeView(keepForLogin = false) {
     const view = state.view;
     if (!view) return;
+    if (!keepForLogin && pendingThreadId === view.id) pendingThreadId = null;
     const extra = state.extra?.id === view.id;
     if (extra) places.delete(view.id);
     revokeScreenshot();
@@ -1023,7 +1031,7 @@ export function Overlay(props: OverlayProps) {
 
       <PageWindow
         open={state.view !== null && viewAnchor() !== undefined}
-        onClose={closeView}
+        onClose={(by) => closeView(by === "outside")}
         anchor={viewAnchor()}
         returnFocus={viewAnchor() ?? lastViewAnchor}
         // A touch screen keeps its keyboard down while the comments are read (focus goes to the window itself).
@@ -1044,7 +1052,7 @@ export function Overlay(props: OverlayProps) {
                   kind={view().status === "deleted" ? "deleted" : "failed"}
                   retrying={view().retrying}
                   labelId={ids.thread}
-                  onClose={closeView}
+                  onClose={() => closeView()}
                   onRetry={() => background(retryView())}
                 />
               }
@@ -1062,7 +1070,7 @@ export function Overlay(props: OverlayProps) {
                   changeFailed={view().changeFailed}
                   quoteId={ids.thread}
                   nav={lostNav()}
-                  onClose={closeView}
+                  onClose={() => closeView()}
                   onReply={(body) =>
                     setState((s) => {
                       if (s.view) s.view.reply = body;

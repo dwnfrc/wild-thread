@@ -113,6 +113,21 @@ describe("設定（design-spec 6.4）", () => {
     expect(members[1]?.textContent).toContain("削除");
   });
 
+  test("サイトの URL が0件なら「サイトの URL がありません」。メンバーがオーナーだけなら、その1行だけ", async () => {
+    const { api, project } = fakeApi();
+    project.urls = [];
+    project.members = project.members.filter((m) => m.role === "owner");
+    const root = await start(api);
+    const urls = section(root, "サイトの URL");
+    expect(urls?.querySelectorAll("li")).toHaveLength(0);
+    expect(urls?.textContent).toContain("サイトの URL がありません");
+    const members = [...(section(root, "メンバー")?.querySelectorAll("li") ?? [])];
+    expect(members).toHaveLength(1);
+    expect(members[0]?.textContent).toContain("加藤");
+    expect(members[0]?.textContent).toContain("オーナー");
+    expect(members[0]?.querySelector("button")).toBeNull();
+  });
+
   test("プロジェクト名が空なら保存せず、保存できたらヘッダーの名前が変わる", async () => {
     const { api } = fakeApi();
     const root = await start(api);

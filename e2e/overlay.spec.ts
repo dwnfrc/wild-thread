@@ -2,6 +2,7 @@
 // brings a login code back to the page (6.7, 02-01 section 2). The tests run against the dev server in whichever
 // mode it was started (make dev, make dev-local) and remove the comments they make, since it holds the dev data.
 import { type APIRequestContext, type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { sessionOf } from "./sessions";
 
 const admin = `http://localhost:${process.env.PUBLIC_PORT ?? 4310}`;
 const hostSite = `http://localhost:${process.env.HOST_SITE_PORT ?? 4320}`;
@@ -21,20 +22,11 @@ async function stayLocal(context: BrowserContext) {
 const mark = (page: Page) => page.locator("wild-thread-root").locator(".wt-mark-button");
 const pins = (page: Page) => page.locator("wild-thread-root").locator(".wt-pin:not([hidden])");
 
-async function signInOnAdmin(page: Page, email: string) {
-  await page.goto(`${admin}/login`);
-  await page.getByLabel("メールアドレス").fill(email);
-  await page.getByLabel("パスワード").fill(password);
-  await page.getByRole("button", { name: "ログイン" }).click();
-  await page.waitForURL(`${admin}/comments`);
-}
-
-/** Removes comments a test made, as the owner (the shared mode's member cannot delete). */
-async function remove(context: BrowserContext, mode: "shared" | "local", ids: string[]) {
+/** Removes comments a test made, as the owner (the shared mode's member cannot delete): `context` holds the session. */
+async function remove(context: BrowserContext, ids: string[]) {
   if (ids.length === 0) return;
   const page = await context.newPage();
-  if (mode === "shared") await signInOnAdmin(page, "kato@example.com");
-  else await page.goto(`${admin}/comments`);
+  await page.goto(`${admin}/comments`);
   for (const threadId of ids) {
     const status = await page.evaluate(
       (id) =>
@@ -54,17 +46,19 @@ type Saved = Awaited<ReturnType<BrowserContext["storageState"]>>;
 
 test.describe("コメント表示とスレッド", () => {
   let mode: "shared" | "local";
-  /** 佐藤's session (the admin's cookie and the page's token), so that most tests need no sign-in of their own. */
+  /**
+   * 佐藤's session (the admin's cookie and the page's token), so that most tests need no sign-in of their own: the
+   * admin session of the run (e2e/sessions.ts) sends a login code back to the page, which keeps its token.
+   */
   let member: Saved | undefined;
   const made: string[] = [];
 
   test.beforeAll(async ({ request, browser }) => {
     mode = await modeOf(request);
     if (mode === "local") return;
-    const context = await browser.newContext({ locale: "ja-JP" });
+    const context = await browser.newContext({ locale: "ja-JP", storageState: sessionOf("member") });
     await stayLocal(context);
     const page = await context.newPage();
-    await signInOnAdmin(page, "sato@example.com");
     await page.goto(`${admin}/login?return=${encodeURIComponent(`${hostSite}/pricing`)}`);
     await page.waitForURL(`${hostSite}/pricing`);
     await expect(mark(page)).toHaveAttribute("aria-label", "コメント 未解決3件");
@@ -75,9 +69,9 @@ test.describe("コメント表示とスレッド", () => {
     await stayLocal(context);
   });
   test.afterEach(async ({ browser }) => {
-    const context = await browser.newContext({ locale: "ja-JP" });
+    const context = await browser.newContext({ locale: "ja-JP", storageState: sessionOf("owner") });
     await stayLocal(context);
-    await remove(context, mode, made.splice(0));
+    await remove(context, made.splice(0));
     await context.close();
   });
 
@@ -103,8 +97,11 @@ test.describe("コメント表示とスレッド", () => {
     expect(new URL(page.url()).hash).toBe("");
   }
 
-  /** The pricing page with 佐藤's saved session (shared) or as it is (local). */
-  async function openPricing(browser: Browser): Promise<Page> {
+  /**
+   * The pricing page (`query` added) with 佐藤's saved session (shared) or as it is (local). `before` runs on the page
+   * before it is opened.
+   */
+  async function openPricing(browser: Browser, query = "", before?: (page: Page) => void): Promise<Page> {
     const context = await browser.newContext({
       locale: "ja-JP",
       timezoneId: "Asia/Tokyo",
@@ -112,12 +109,14 @@ test.describe("コメント表示とスレッド", () => {
     });
     await stayLocal(context);
     const page = await context.newPage();
-    await page.goto(`${hostSite}/pricing`);
+    before?.(page);
+    await page.goto(`${hostSite}/pricing${query}`);
     await expect(mark(page)).toHaveAttribute("aria-label", "コメント 未解決3件");
     return page;
   }
 
-  test("ログイン → 箇所を選んでコメント → ピンを開いて返信 → 解決（design-spec 2.2 のコアフロー）", async ({
+  // The whole round, with the comment list and export, is e2e/core-flow.spec.ts; this is the page's part in detail.
+  test("ページの上で：ログイン → 箇所を選んでコメント → ピンを開いて返信 → 解決（design-spec 6.1、6.2）", async ({
     page,
   }) => {
     await signInFromPage(page);
@@ -222,28 +221,24 @@ test.describe("コメント表示とスレッド", () => {
   }) => {
     test.skip(mode === "local", "the local mode has no sign-in");
     const page = await openPricing(browser);
-    // The server answers as it does for a removed or expired token; nothing is created.
-    await page.route("**/rpc/thread/create", (route) =>
-      route.fulfill({
-        status: 401,
-        contentType: "application/json",
-        body: JSON.stringify({
-          json: {
-            defined: true,
-            code: "UNAUTHORIZED",
-            status: 401,
-            message: "sign in first",
-            data: { reason: "NOT_SIGNED_IN", requestId: "e2e" },
-          },
-        }),
-      }),
-    );
+    // The token the page keeps stops working, as an expired or a removed person's does: the server refuses it.
+    await page.evaluate((server) => {
+      const key = `wild-thread:${server}`;
+      const saved = JSON.parse(localStorage.getItem(key) ?? "{}") as { token?: { value: string } };
+      if (!saved.token) throw new Error("no token kept for the page");
+      saved.token.value = "no-longer-valid";
+      localStorage.setItem(key, JSON.stringify(saved));
+    }, admin);
+    const refused = page.waitForResponse((r) => r.url().endsWith("/rpc/thread/create"));
     await page.getByText("年額なら1か月分お得").selectText();
     await mark(page).click();
     await page.getByRole("menuitem", { name: "コメントを追加" }).click();
     const field = page.getByRole("textbox", { name: "コメント" });
     await field.fill("税込か税抜きかを書いてください");
     await page.keyboard.press("Control+Enter");
+    const answer = await refused;
+    expect(answer.status()).toBe(401);
+    expect(((await answer.json()) as { json: { data: { reason: string } } }).json.data.reason).toBe("NOT_SIGNED_IN");
     await expect(page.locator("wild-thread-root").locator(".wt-window__error")).toHaveText("コメントできませんでした");
     await expect(field).toHaveValue("税込か税抜きかを書いてください");
     await expect(mark(page)).toHaveAttribute("aria-label", "コメント");
@@ -287,5 +282,109 @@ test.describe("コメント表示とスレッド", () => {
     expect(new URL(page.url()).hash).toBe("");
     await page.keyboard.press("Escape");
     await expect(pin).toHaveCount(0);
+  });
+
+  test("ピンは箇所の右上の角の外側に、大半をはみ出して置く。選んだ箇所のハイライトはその要素に重なる（6.1）", async ({
+    browser,
+  }) => {
+    const page = await openPricing(browser);
+    // The demo comment on 申し込みはこちら (design-spec 8), by 加藤.
+    const target = page.locator("#cta-standard");
+    const pin = page.locator("wild-thread-root").getByRole("button", { name: "加藤のコメント" });
+    await expect(pin).toHaveCount(1);
+    const [box, at] = await Promise.all([target.boundingBox(), pin.boundingBox()]);
+    if (!box || !at) throw new Error("no box");
+    const centre = { x: at.x + at.width / 2, y: at.y + at.height / 2 };
+    expect(centre.x).toBeGreaterThanOrEqual(box.x + box.width - 2);
+    expect(centre.y).toBeLessThanOrEqual(box.y + 2);
+    const overlap =
+      Math.max(0, Math.min(at.x + at.width, box.x + box.width) - Math.max(at.x, box.x)) *
+      Math.max(0, Math.min(at.y + at.height, box.y + box.height) - Math.max(at.y, box.y));
+    expect(overlap).toBeLessThan((at.width * at.height) / 2);
+
+    // While writing, the chosen element is outlined where it is: 6px out to the sides, 4px above and below
+    // (overlay.html).
+    await mark(page).click();
+    await page.getByRole("menuitem", { name: "コメントを追加" }).click();
+    await page.locator("#price-standard").click();
+    const highlight = page.locator("wild-thread-root").locator(".wt-highlight:not(.wt-highlight--hover)");
+    await expect(highlight).toBeVisible();
+    const [price, outline] = await Promise.all([
+      page.locator("#price-standard").boundingBox(),
+      highlight.boundingBox(),
+    ]);
+    if (!price || !outline) throw new Error("no box");
+    for (const [a, b] of [
+      [outline.x, price.x - 6],
+      [outline.y, price.y - 4],
+      [outline.x + outline.width, price.x + price.width + 6],
+      [outline.y + outline.height, price.y + price.height + 4],
+    ] as const) {
+      expect(Math.abs(a - b)).toBeLessThanOrEqual(1);
+    }
+    await page.getByRole("button", { name: "キャンセル" }).click();
+  });
+
+  test("CSP のあるページでも、サーバーを許していれば描き、開き、コメントできる（ADR-008、ADR-009、ADR-011）", async ({
+    browser,
+  }) => {
+    const violations: string[] = [];
+    const page = await openPricing(browser, "?csp=server", (opening) =>
+      opening.on("console", (message) => {
+        if (message.text().includes("Content Security Policy")) violations.push(message.text());
+      }),
+    );
+    await expect(pins(page)).toHaveCount(2);
+    // The fonts come from the server under the page's font-src (ADR-009).
+    const loaded = (font: string, text: string) =>
+      page.evaluate(([f, t]) => document.fonts.load(f, t).then((faces) => faces.length), [font, text] as const);
+    expect(await loaded('14px "wt-inter"', "Comment")).toBeGreaterThan(0);
+    expect(await loaded('14px "wt-noto-sans-jp"', "コメント")).toBeGreaterThan(0);
+    await pins(page).first().click();
+    await expect(page.locator("wild-thread-root").getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    // Drawing and opening need nothing the page's CSP refuses.
+    expect(violations).toEqual([]);
+
+    // The comment is saved; its screenshot is not, as the page's style-src stops the drawing of it (ADR-011).
+    let uploads = 0;
+    page.on("request", (request) => {
+      if (request.url().endsWith("/rpc/thread/uploadScreenshot")) uploads++;
+    });
+    const gaveUp = page.waitForEvent("console", (m) => m.text().includes("could not save the screenshot"));
+    await mark(page).click();
+    await page.getByRole("menuitem", { name: "コメントを追加" }).click();
+    await page.getByRole("heading", { name: "シンプルな料金プラン" }).click();
+    await page.getByRole("textbox", { name: "コメント" }).fill("CSP のあるページから");
+    const created = page.waitForResponse((r) => r.url().endsWith("/rpc/thread/create"));
+    await page.getByRole("button", { name: "コメント", exact: true }).click();
+    const { json } = (await (await created).json()) as { json: { thread: { id: string } } };
+    made.push(json.thread.id);
+    await expect(page.locator("wild-thread-root").getByRole("status")).toHaveText("コメントしました");
+    await expect(mark(page)).toHaveAttribute("aria-label", "コメント 未解決4件");
+    await gaveUp;
+    expect(uploads).toBe(0);
+    // Stopped by the page's style-src, which ADR-011 names as the reason.
+    expect(violations.some((v) => v.includes("style-src"))).toBe(true);
+  });
+
+  test("サーバーにつながらないときは、印に「!」とメニューに再試行。戻れば再試行で読み込む（6.1）", async ({
+    browser,
+  }) => {
+    const page = await openPricing(browser);
+    // Once seen, the page remembers the server and draws while it cannot be reached (02-01, section 2).
+    await page.route(`${admin}/rpc/**`, (route) => route.abort("connectionrefused"));
+    await page.reload();
+    await expect(mark(page)).toHaveAttribute("aria-label", "コメント サーバーに接続できません");
+    await expect(page.locator("wild-thread-root").locator(".wt-alert-dot")).toHaveText("!");
+    await expect(pins(page)).toHaveCount(0);
+    await mark(page).click();
+    const menu = page.locator("wild-thread-root").locator(".wt-menu--status");
+    await expect(menu.getByText("サーバーに接続できません")).toBeVisible();
+    await expect(menu.getByRole("button")).toHaveText(["再試行"]);
+    await page.unroute(`${admin}/rpc/**`);
+    await menu.getByRole("button", { name: "再試行" }).click();
+    await expect(mark(page)).toHaveAttribute("aria-label", "コメント 未解決3件");
+    await expect(pins(page)).toHaveCount(2);
   });
 });

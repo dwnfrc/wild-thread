@@ -30,3 +30,11 @@ jobs:
       - run: make test
       - run: make build
       - run: make e2e
+      # The same suite on the local mode's demo data, then the flows from はじめる on empty servers of both modes
+      # (docs/03_dev-setup.md, section 8).
+      - run: make db-seed-local
+      - run: make e2e
+        env:
+          WILD_THREAD_MODE: local
+          DATA_DIR: ./data-local
+      - run: make e2e-empty

@@ -174,6 +174,32 @@ docker logs --since 7d wild-thread 2>&1 | jq -c 'select(.event == "anchors.repor
 docker inspect --format '{{json .State.Health}}' wild-thread | jq
 ```
 
+### KPI を数える
+
+`01_prd.md` の5章の KPI を、`02-01_system-design-doc.md` の11章の測り方で数える。手で数えるもののほかは、次の手順で出す。
+
+1. 位置を復元できた割合：ページを直して出した時刻（`since`）より前に付いた未解決のコメントのうち、そのあとに位置を確かめたもの（だれかがそのページを開いた）を数え、見つかった割合を出す。`since` には、直したページを出した時刻を入れる（直した中身が文言や余白の修正程度かは、出した人が決めて時刻を選ぶ）。1つのページだけを見るときは、`WHERE` に `AND page_path = '/pricing'` のように足す。
+
+   ```bash
+   docker exec wild-thread bun -e '
+     const since = Date.parse("2026-12-20T10:00:00+09:00");
+     const db = new (require("bun:sqlite").Database)("/data/wild-thread.sqlite", { readonly: true });
+     const row = db.query("SELECT count(*) AS checked, coalesce(sum(anchor_status = \x27found\x27), 0) AS found FROM thread WHERE status = \x27open\x27 AND created_at < ?1 AND anchor_checked_at >= ?1").get(since);
+     console.log({ ...row, rate: row.checked > 0 ? row.found / row.checked : null });
+   '
+   ```
+
+2. 位置を復元できなかったコメントのうち、解決まで進めた割合：一度でも「対象が見つからない」になったスレッド（`lost_at` が入っている）のうち、解決したものを数える。削除したスレッドは数に入らない。
+
+   ```bash
+   docker exec wild-thread bun -e '
+     const db = new (require("bun:sqlite").Database)("/data/wild-thread.sqlite", { readonly: true });
+     console.log(db.query("SELECT count(*) AS lost, coalesce(sum(status = \x27resolved\x27), 0) AS resolved FROM thread WHERE lost_at IS NOT NULL").get());
+   '
+   ```
+
+どちらも SQLite を読むだけで開くので、動いているサーバーを止めなくてよい。ローカルのサーバーでは、コンテナ `wild-thread-local` の、PC ごとの作業用の SQLite（`/data/.local/wild-thread.sqlite`）を読む。位置の復元の結果と `lost_at` は PC ごとに SQLite だけに置くので（02-01 の ADR-025）、その PC で開いたページの分だけを数える。
+
 ## 5. バックアップと復元
 
 バックアップの中身と置き場所はこの章が正。データの置き場所（`DATA_DIR`）の中身は ADR-023。この章は共有のサーバーのもの。ローカルでは、コメントの正はリポジトリの中のファイル（ADR-025）で、git の履歴がバックアップになる。作業用の SQLite（`.wild-thread/.local/`）は、消えてもファイルから作り直せる。

@@ -412,7 +412,7 @@ docs/04_deployment-procedure.md（1〜3章）と docs/02-01_system-design-doc.md
 
 ## Step 13: テストと仕上げ
 
-Status:
+Status: done 2026-12-15
 
 ```
 テストとコード品質の仕上げをしてください。

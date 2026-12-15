@@ -27,7 +27,7 @@ MVP ではサーバーをホスティングしない（ADR-014）。この手順
 ```
 [feature/fix の PR、main への push]
     │
-    └── ci.yml（make setup → make lint → make test → make build → make e2e）
+    └── ci.yml（make setup → make lint → make test → make build → make e2e（共有とローカル） → make e2e-empty）
 
 [release PR（release/version を更新）をマージ]
     │
@@ -43,8 +43,9 @@ MVP ではサーバーをホスティングしない（ADR-014）。この手順
 **ci.yml**: 全 PR と main への push：
 ```
 make setup → make lint → make test → make build → make e2e
+  → make db-seed-local → make e2e（ローカルの動き方、データは data-local/） → make e2e-empty
 ```
-`make setup` は、イメージ、依存、`.env`（`.env.example` から）、デモデータを用意する。`make e2e` は、必要なコンテナを自分で起動して止める。PR の新しい push は前の実行を止めるが、main への push は1つずつ最後まで流す。
+`make setup` は、イメージ、依存、`.env`（`.env.example` から）、共有のデモデータを用意する。`make e2e` は、必要なコンテナを自分で起動して止める。E2E は、共有とローカルのデモデータで同じものを流し、最後に空のサーバーで「はじめる」からの流れを流す（`03_dev-setup.md` の8章）。PR の新しい push は前の実行を止めるが、main への push は1つずつ最後まで流す。
 
 **release.yml**: main の `release/version` が変わったとき（Actions の画面から手で流すこともできる）。3つの仕事に分ける：
 ```
@@ -142,6 +143,16 @@ docker run -d --name wild-thread-local \
 - リポジトリには、コメントのほかに、ページのパスとページの文の抜き出し、スクリーンショットが入る。公開のリポジトリなら誰でも読め、削除しても git の履歴に残る。スクリーンショットにテスト用のデータやキーが写っていないかに気をつける
 - AI エージェントには、`.wild-thread/threads/` を読ませる。返信を書かせるときは、ファイルの形（`02-01_system-design-doc.md` の6章）を渡す
 - 共有のサーバーに移すときは、コメント一覧の絞り込みを「すべて」「すべてのページ」にして「JSON をダウンロード」し、共有のサーバーでインポートする。スクリーンショットは移らない
+
+### Chrome 拡張を入れる
+
+ページに script タグや npm パッケージを入れずに使うとき（デスクトップの Chrome だけ。`design-spec.md` 6.9）。
+
+1. GitHub Releases の `wild-thread-extension-<バージョン>.zip` を展開する
+2. Chrome で `chrome://extensions` を開き、デベロッパーモードをオンにして、「パッケージ化されていない拡張機能を読み込む」で展開したフォルダを選ぶ
+3. 拡張機能のアイコンを押し、サーバーの URL（共有は `PUBLIC_URL`、ローカルは `http://localhost:4310`）を入れて保存する
+
+共有のサーバーでは、サイトの URL に `*` なしで当てはまるページに出る。ローカルのサーバーでは、その PC のアドレスで開いたページに出る。自動では更新されないので、新しい版は同じ手順で読み込み直す。
 
 ## 5. リリース前チェックリスト
 

@@ -270,6 +270,33 @@ describe("はじめる（design-spec 6.8）", () => {
     expect(location.pathname).toBe("/settings");
   });
 
+  test("送るまでにほかの人がはじめていたら、はじめたあとと同じく開き直して、ログインへ進む", async () => {
+    const api = fakeApi({ needsSetup: true });
+    const root = await start(api, "/setup");
+    // Someone else began the server after this screen asked: it now has an owner, and this browser is not signed in.
+    api.auth.setup.mockImplementation(async () => {
+      api.site.check.mockImplementation(async () => ({
+        server: "wild-thread" as const,
+        version: "0.1.0",
+        mode: "shared",
+        projectName: "先にはじめたプロジェクト",
+        needsSetup: false,
+        siteUrls: [],
+      }));
+      throw failure("CONFLICT", "ALREADY_SET_UP");
+    });
+    await fill(root, {
+      projectName: "サイトリニューアル",
+      name: "加藤",
+      email: "kato@example.com",
+      password: "password",
+    });
+    await submit(root);
+    await vi.waitFor(() => expect(location.pathname).toBe("/login"));
+    expect(root.querySelector("h1")?.textContent).toBe("ログイン");
+    expect(root.textContent).not.toContain("サーバーに接続できません");
+  });
+
   test("ローカル：プロジェクト名と名前だけで作り、コメント一覧へ進む", async () => {
     const api = fakeApi({ mode: "local", needsSetup: true });
     const root = await start(api, "/setup");

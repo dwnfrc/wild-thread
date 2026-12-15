@@ -1,14 +1,23 @@
 // The local mode (ADR-024): no sign-in, the owner for every request, and requests from this PC only.
 import { describe, expect, test } from "bun:test";
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { eq } from "drizzle-orm";
-import { plainErrorOf, reasonOf, rejection, rpcErrorOf, useApiTestResources, webp } from "./api-test-support";
+import {
+  type ApiClient,
+  plainErrorOf,
+  reasonOf,
+  rejection,
+  rpcErrorOf,
+  useApiTestResources,
+  webp,
+} from "./api-test-support";
 import { localOwnerEmail } from "./auth/users";
 import { type Config, databasePath } from "./config";
 import { applyMigrations, openDatabase, repoMigrationsFolder } from "./db/client";
 import * as t from "./db/schema";
 import { assertProjectMode } from "./mode";
+import type { Router } from "./rpc/router";
 import { testExtensionId, useTestResources } from "./test-support";
 
 const { start } = useApiTestResources();
@@ -70,6 +79,162 @@ describe("はじめる（auth.setupLocal）", () => {
     await api.admin.auth.setupLocal({ projectName: "別", name: "佐藤" });
     expect(api.db.select({ name: t.project.name }).from(t.project).get()).toEqual({ name: "先にある" });
     expect(readFileSync(join(api.config.dataDir, "project.json"), "utf8")).toBe(projectJson);
+  });
+});
+
+/**
+ * What a call needs that only a set-up server can make. Before はじめる the ids are made up, so that the procedure
+ * itself is what answers NOT_SET_UP.
+ */
+type Needs = { threadId: () => Promise<string>; urlId: () => Promise<number> };
+/** "通る" passes as the owner; anything else is the reason every call gets. */
+type LocalRow = {
+  call: (c: ApiClient, needs: Needs) => Promise<unknown>;
+  setUp: "通る" | "LOCAL_MODE" | "ALREADY_SET_UP";
+};
+
+const createOn = (c: ApiClient) =>
+  c.thread.create({
+    pagePath: "/pricing",
+    pageOrigin: "http://localhost:5173",
+    anchor,
+    pageVersion: null,
+    body: "文言",
+  });
+const madeUp: Needs = { threadId: async () => crypto.randomUUID(), urlId: async () => 1 };
+const madeBy = (c: ApiClient): Needs => ({
+  threadId: async () => (await createOn(c)).thread.id,
+  urlId: async () => (await c.project.addUrl({ url: "http://localhost:8081" })).id,
+});
+
+/**
+ * The local mode's column of the permission matrix (02-01, section 7): every procedure as the owner or LOCAL_MODE. The
+ * mapped type makes a procedure missing here a type error.
+ */
+const localCalls: { [N in keyof Router]: { [P in keyof Router[N]]: LocalRow } } = {
+  site: { check: { call: (c) => c.site.check(), setUp: "通る" } },
+  auth: {
+    lookupInvite: { call: (c) => c.auth.lookupInvite({ token: "x" }), setUp: "LOCAL_MODE" },
+    join: {
+      call: (c) => c.auth.join({ token: "x", name: "n", email: "a@example.com", password: "long-enough" }),
+      setUp: "LOCAL_MODE",
+    },
+    setup: {
+      call: (c) => c.auth.setup({ projectName: "p", name: "n", email: "a@example.com", password: "long-enough" }),
+      setUp: "LOCAL_MODE",
+    },
+    setupLocal: { call: (c) => c.auth.setupLocal({ projectName: "p", name: "n" }), setUp: "ALREADY_SET_UP" },
+    exchangeCode: { call: (c) => c.auth.exchangeCode({ code: "x" }), setUp: "LOCAL_MODE" },
+    me: { call: (c) => c.auth.me(), setUp: "通る" },
+    createLoginCode: {
+      call: (c) => c.auth.createLoginCode({ returnTo: "http://localhost:5173/" }),
+      setUp: "LOCAL_MODE",
+    },
+  },
+  project: {
+    get: { call: (c) => c.project.get(), setUp: "通る" },
+    rename: { call: (c) => c.project.rename({ name: "サイト改修" }), setUp: "通る" },
+    addUrl: { call: (c) => c.project.addUrl({ url: "http://localhost:8080" }), setUp: "通る" },
+    removeUrl: { call: async (c, n) => c.project.removeUrl({ id: await n.urlId() }), setUp: "通る" },
+    reissueInvite: { call: (c) => c.project.reissueInvite({ role: "guest" }), setUp: "LOCAL_MODE" },
+    removeMember: { call: (c) => c.project.removeMember({ userId: "x" }), setUp: "LOCAL_MODE" },
+  },
+  thread: {
+    listForPage: { call: (c) => c.thread.listForPage({ pagePath: "/pricing" }), setUp: "通る" },
+    list: { call: (c) => c.thread.list({ status: "all" }), setUp: "通る" },
+    get: { call: async (c, n) => c.thread.get({ id: await n.threadId() }), setUp: "通る" },
+    create: { call: (c) => createOn(c), setUp: "通る" },
+    uploadScreenshot: {
+      call: async (c, n) => c.thread.uploadScreenshot({ threadId: await n.threadId(), image: webp() }),
+      setUp: "通る",
+    },
+    reply: { call: async (c, n) => c.thread.reply({ threadId: await n.threadId(), body: "返信" }), setUp: "通る" },
+    resolve: { call: async (c, n) => c.thread.resolve({ threadId: await n.threadId() }), setUp: "通る" },
+    // Reopened after resolving it, where a thread exists; before はじめる, the made-up id goes straight in.
+    reopen: {
+      call: async (c, n) => {
+        const threadId = await n.threadId();
+        if (n !== madeUp) await c.thread.resolve({ threadId });
+        return c.thread.reopen({ threadId });
+      },
+      setUp: "通る",
+    },
+    delete: { call: async (c, n) => c.thread.delete({ threadId: await n.threadId() }), setUp: "通る" },
+    reportAnchors: {
+      call: async (c, n) => c.thread.reportAnchors({ results: [{ threadId: await n.threadId(), status: "found" }] }),
+      setUp: "通る",
+    },
+  },
+  transfer: {
+    exportMarkdown: {
+      call: (c) => c.transfer.exportMarkdown({ status: "all", locale: "ja", timeZone: "Asia/Tokyo" }),
+      setUp: "通る",
+    },
+    exportJson: { call: (c) => c.transfer.exportJson({ status: "all" }), setUp: "通る" },
+    importJson: {
+      call: (c) =>
+        c.transfer.importJson({
+          file: new File([JSON.stringify({ format: "wild-thread/v1", threads: [] })], "import.json", {
+            type: "application/json",
+          }),
+        }),
+      setUp: "通る",
+    },
+  },
+};
+
+describe("ローカルの列（02-01 の7章）", () => {
+  for (const [namespace, procedures] of Object.entries(localCalls)) {
+    for (const [name, { call, setUp }] of Object.entries(procedures as Record<string, LocalRow>)) {
+      const before = namespace === "site" || name === "setupLocal" ? "通る" : "NOT_SET_UP";
+      test(`${namespace}.${name}：はじめる前は ${before}、はじめたあとは ${setUp}`, async () => {
+        const api = startLocal({ setUp: false });
+        const first = call(api.admin, madeUp);
+        if (before === "通る") await first;
+        else expect(await reasonOf(first)).toBe(before);
+
+        const set = startLocal();
+        await set.ready;
+        const then = call(set.admin, madeBy(set.admin));
+        if (setUp === "通る") await then;
+        else expect(await reasonOf(then)).toBe(setUp);
+      });
+    }
+  }
+
+  test("ほかの人のファイルから来たスレッドにも、スクリーンショットを付けられる（書いた人の確かめをしない）", async () => {
+    const api = startLocal();
+    await api.ready;
+    if (!api.local) throw new Error("a local server without LocalSync");
+    const threadId = crypto.randomUUID();
+    const commentId = crypto.randomUUID();
+    const put = (rel: string, value: unknown) => {
+      const path = join(api.config.dataDir, rel);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
+    };
+    put(`threads/${threadId}/comments/${commentId}.json`, {
+      format: "wild-thread/v1",
+      id: commentId,
+      authorName: "佐藤",
+      body: "ほかの PC から",
+      createdAt: "2026-12-10T10:00:00+09:00",
+    });
+    put(`threads/${threadId}/thread.json`, {
+      format: "wild-thread/v1",
+      id: threadId,
+      pagePath: "/pricing",
+      anchor,
+      pageVersion: null,
+      firstCommentId: commentId,
+      createdAt: "2026-12-10T10:00:00+09:00",
+    });
+    await api.local.scan();
+    expect((await api.admin.thread.get({ id: threadId })).thread.comments[0]?.authorName).toBe("佐藤");
+
+    expect(await api.admin.thread.uploadScreenshot({ threadId, image: webp() })).toEqual({ ok: true });
+    const shot = await api.request(`/screenshots/${threadId}.webp`, { headers: { Host: "localhost:4310" } });
+    expect(shot.status).toBe(200);
   });
 });
 

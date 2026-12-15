@@ -1,5 +1,8 @@
-// はじめる → 設定 → 招待リンクから参加 on a server nobody has begun (design-spec 6.8, 6.4; Step 10's goal). It runs only
-// on such a server and is skipped on the demo data; how to start one is in docs/03_dev-setup.md.
+// はじめる → 設定 → 招待リンクから参加 on a server nobody has begun (design-spec 6.8, 6.4; Step 10's goal), and the local
+// mode's first round: はじめる → a comment without a sign-in → another person's comment file arriving (2.2, 6.12). It runs
+// only on such a server and is skipped on the demo data; make e2e-empty starts one for each mode (docs/03_dev-setup.md).
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { type APIRequestContext, type BrowserContext, expect, type Page, test } from "@playwright/test";
 
 const admin = `http://localhost:${process.env.PUBLIC_PORT ?? 4310}`;
@@ -19,6 +22,8 @@ async function stayLocal(context: BrowserContext) {
 
 const section = (page: Page, title: string) =>
   page.locator("section").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+const mark = (page: Page) => page.locator("wild-thread-root").locator(".wt-mark-button");
+const pins = (page: Page) => page.locator("wild-thread-root").locator(".wt-pin:not([hidden])");
 
 test.describe("はじめる → 設定 → 参加（共有）", () => {
   let owner: Page;
@@ -40,6 +45,11 @@ test.describe("はじめる → 設定 → 参加（共有）", () => {
     await owner.getByLabel("プロジェクト名").fill("E2E プロジェクト");
     await owner.getByLabel("名前").fill("オーナー");
     await owner.getByLabel("メールアドレス").fill("owner@e2e.example");
+    // Too short a password is pointed out under its field, and nothing is sent.
+    await owner.getByLabel("パスワード").fill("short");
+    await owner.getByRole("button", { name: "はじめる" }).click();
+    await expect(owner.locator(".wt-field__error")).toHaveText("パスワードは8文字以上にしてください");
+    await expect(owner).toHaveURL(`${admin}/setup`);
     await owner.getByLabel("パスワード").fill("e2e-password");
     await owner.getByRole("button", { name: "はじめる" }).click();
     await owner.waitForURL(`${admin}/settings`);
@@ -66,6 +76,22 @@ test.describe("はじめる → 設定 → 参加（共有）", () => {
     }
   });
 
+  test("まだコメントがなければ、一覧は「まだコメントはありません」、ページは未解決0件でピンがない", async () => {
+    await owner.goto(`${admin}/comments`);
+    await expect(owner.locator(".wt-inbox__notice")).toHaveText("まだコメントはありません");
+    const page = await owner.context().newPage();
+    await page.goto(`${hostSite}/pricing`);
+    await mark(page).click();
+    await page.getByRole("menuitem", { name: "ログイン" }).click();
+    // Already signed in on the admin: it goes straight back with a login code (design-spec 6.7).
+    await page.waitForURL(`${hostSite}/pricing`);
+    await expect(mark(page)).toHaveAttribute("aria-label", "コメント 未解決0件");
+    await expect(pins(page)).toHaveCount(0);
+    await page.close();
+    // The next steps start from the settings.
+    await owner.goto(`${admin}/settings`);
+  });
+
   test("招待リンクから参加すると、そのロールでコメント一覧に入る", async ({ browser }) => {
     const context = await browser.newContext({ locale: "ja-JP", timezoneId: "Asia/Tokyo" });
     await stayLocal(context);
@@ -83,6 +109,26 @@ test.describe("はじめる → 設定 → 参加（共有）", () => {
     await page.waitForURL(`${admin}/comments`);
     await expect(page.locator(".wt-admin__name")).toHaveText("メンバー");
     await expect(page.getByRole("link", { name: "設定" })).toHaveCount(0);
+    await context.close();
+  });
+
+  // Here rather than on the demo data, where make e2e's sign-ins come close to ten a minute (02-01, section 7).
+  test("ログイン：違うパスワードはボタンの上に「メールアドレスかパスワードが違います」。Enter でもログインできる（6.7）", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ locale: "ja-JP" });
+    await stayLocal(context);
+    const page = await context.newPage();
+    await page.goto(`${admin}/login`);
+    await page.getByLabel("メールアドレス").fill("member@e2e.example");
+    await page.getByLabel("パスワード").fill("not-the-password");
+    await page.getByRole("button", { name: "ログイン" }).click();
+    await expect(page.getByRole("alert")).toHaveText("メールアドレスかパスワードが違います");
+    await expect(page.getByLabel("メールアドレス")).toHaveValue("member@e2e.example");
+    await page.getByLabel("パスワード").fill("e2e-password");
+    await page.getByLabel("パスワード").press("Enter");
+    await page.waitForURL(`${admin}/comments`);
+    await expect(page.locator(".wt-admin__name")).toHaveText("メンバー");
     await context.close();
   });
 
@@ -116,7 +162,7 @@ test.describe("はじめる → 設定 → 参加（共有）", () => {
   });
 });
 
-test.describe("はじめる → コメント一覧 → 設定（ローカル）", () => {
+test.describe("はじめる → コメント一覧 → 設定 → コメント → ほかの人のファイル（ローカル）", () => {
   test.beforeAll(async ({ request }) => {
     const site = await siteOf(request);
     test.skip(!site.needsSetup || site.mode !== "local", "まだはじめていないローカルのサーバーでだけ流す");
@@ -144,5 +190,82 @@ test.describe("はじめる → コメント一覧 → 設定（ローカル）"
     await line.getByRole("button", { name: "削除" }).click();
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
     await expect(section(page, "サイトの URL")).toContainText("サイトの URL がありません");
+  });
+
+  test("ログインせずにコメントし、一覧で見る。ほかの人のコメントのファイルを置くと、開き直したページと一覧に出る（6.12）", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ locale: "ja-JP", timezoneId: "Asia/Tokyo" });
+    await stayLocal(context);
+    const page = await context.newPage();
+    await page.goto(`${hostSite}/pricing`);
+    await expect(mark(page)).toHaveAttribute("aria-label", "コメント 未解決0件");
+    await expect(pins(page)).toHaveCount(0);
+
+    await mark(page).click();
+    await page.getByRole("menuitem", { name: "コメントを追加" }).click();
+    await page.getByRole("heading", { name: "シンプルな料金プラン" }).click();
+    await page.getByRole("textbox", { name: "コメント" }).fill("見出しを短く");
+    await page.getByRole("button", { name: "コメント", exact: true }).click();
+    await expect(mark(page)).toHaveAttribute("aria-label", "コメント 未解決1件");
+    await expect(pins(page)).toHaveCount(1);
+
+    const list = await context.newPage();
+    await list.goto(`${admin}/comments`);
+    await expect(list.locator(".wt-row")).toHaveCount(1);
+    await expect(list.locator(".wt-row")).toContainText("見出しを短く");
+    await expect(list.locator(".wt-row")).toContainText("オーナー");
+
+    // 佐藤 commented on another PC and pushed; this repository pulled the files (ADR-025). The server reads them
+    // within a few seconds.
+    // The e2e container sees the server's data only where make e2e-empty puts it (inside the repository).
+    const dataDir = process.env.DATA_DIR;
+    if (!dataDir?.startsWith("./.e2e-data/")) throw new Error(`run it with make e2e-empty (DATA_DIR is ${dataDir})`);
+    const threadId = crypto.randomUUID();
+    const commentId = crypto.randomUUID();
+    const folder = join(dataDir, "threads", threadId);
+    await mkdir(join(folder, "comments"), { recursive: true });
+    const file = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
+    await writeFile(
+      join(folder, "comments", `${commentId}.json`),
+      file({
+        format: "wild-thread/v1",
+        id: commentId,
+        authorName: "佐藤",
+        body: "申し込みボタンの色を変えてください",
+        createdAt: "2026-12-10T10:00:00+09:00",
+      }),
+    );
+    await writeFile(
+      join(folder, "thread.json"),
+      file({
+        format: "wild-thread/v1",
+        id: threadId,
+        pagePath: "/pricing",
+        anchor: {
+          version: 1,
+          kind: "element",
+          selector: "#cta-standard",
+          text: "申し込みはこちら",
+          prefix: null,
+          suffix: null,
+        },
+        pageVersion: null,
+        firstCommentId: commentId,
+        createdAt: "2026-12-10T10:00:00+09:00",
+      }),
+    );
+
+    await expect(async () => {
+      await page.reload();
+      await expect(mark(page)).toHaveAttribute("aria-label", "コメント 未解決2件", { timeout: 2000 });
+    }).toPass({ timeout: 15000 });
+    await expect(page.getByRole("button", { name: "佐藤のコメント" })).toBeVisible();
+    await list.reload();
+    await expect(list.locator(".wt-row")).toHaveCount(2);
+    await expect(list.locator(".wt-row").filter({ hasText: "申し込みボタンの色を変えてください" })).toContainText(
+      "佐藤",
+    );
+    await context.close();
   });
 });

@@ -3,10 +3,10 @@
 // back, and a comment they import is deleted.
 import { readFile } from "node:fs/promises";
 import { type APIRequestContext, type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { sessionOf, type Who } from "./sessions";
 
 const admin = `http://localhost:${process.env.PUBLIC_PORT ?? 4310}`;
 const hostSite = `http://localhost:${process.env.HOST_SITE_PORT ?? 4320}`;
-const password = process.env.SEED_PASSWORD || "wild-thread-demo";
 test.use({ locale: "ja-JP", timezoneId: "Asia/Tokyo" });
 
 async function modeOf(request: APIRequestContext): Promise<"shared" | "local"> {
@@ -19,37 +19,14 @@ async function stayLocal(context: BrowserContext) {
   await context.route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, (route) => route.abort());
 }
 
-type Saved = Awaited<ReturnType<BrowserContext["storageState"]>>;
-const people = {
-  owner: "kato@example.com",
-  member: "sato@example.com",
-  guest: "tanaka@client.example.jp",
-} as const;
-type Who = keyof typeof people;
-
 const rows = (page: Page) => page.locator(".wt-row");
 const detail = (page: Page) => page.locator(".wt-detail");
 
 test.describe("コメント一覧", () => {
   let mode: "shared" | "local";
-  /** One sign-in per person: Better Auth allows ten a minute (02-01, section 7). */
-  const sessions: Partial<Record<Who, Saved>> = {};
 
-  test.beforeAll(async ({ request, browser }) => {
+  test.beforeAll(async ({ request }) => {
     mode = await modeOf(request);
-    if (mode === "local") return;
-    for (const who of Object.keys(people) as Who[]) {
-      const context = await browser.newContext({ locale: "ja-JP" });
-      await stayLocal(context);
-      const page = await context.newPage();
-      await page.goto(`${admin}/login`);
-      await page.getByLabel("メールアドレス").fill(people[who]);
-      await page.getByLabel("パスワード").fill(password);
-      await page.getByRole("button", { name: "ログイン" }).click();
-      await page.waitForURL(`${admin}/comments`);
-      sessions[who] = await context.storageState();
-      await context.close();
-    }
   });
 
   /** The comment list as `who` (shared), or as it is (local). */
@@ -57,7 +34,7 @@ test.describe("コメント一覧", () => {
     const context = await browser.newContext({
       locale: "ja-JP",
       timezoneId: "Asia/Tokyo",
-      storageState: mode === "shared" ? sessions[who] : undefined,
+      storageState: mode === "shared" ? sessionOf(who) : undefined,
       ...(options.width
         ? { viewport: { width: options.width, height: 812 }, isMobile: true, hasTouch: true }
         : { viewport: { width: 1280, height: 860 } }),
@@ -283,6 +260,14 @@ test.describe("コメント一覧", () => {
     await page.goBack();
     await expect(rows(page)).toHaveCount(4);
     await expect(page.locator(`[id="${rowId}"]`)).toBeFocused();
+
+    // The header's コメント goes back to the list too.
+    await row.tap();
+    await expect(rows(page)).toHaveCount(0);
+    await page.locator("header").getByRole("link", { name: "コメント" }).tap();
+    await page.waitForURL(`${admin}/comments`);
+    await expect(rows(page)).toHaveCount(4);
+    await expect(detail(page)).toHaveCount(0);
   });
 
   test("失敗：エクスポート、コピー、削除、中身の読み込み（design-spec 6.3）", async ({ browser }) => {
