@@ -187,6 +187,7 @@ export const en: Dictionary = {
       rateLimited: "Wait a moment and try again",
       unreachable: "Can't connect to the server",
       returnNote: ["After you log in, you'll go back to ", ""],
+      returnToExtension: "After you log in, you'll go back to the extension",
       returnTitle: "Go back to the page you came from?",
       back: "Go back",
     },
@@ -220,6 +221,7 @@ export const en: Dictionary = {
     checking: "Checking",
     connected: "Connected",
     offline: "Can't connect to the server",
+    badUrl: "This URL isn't valid",
   },
   transfer: {
     markdown: {

@@ -1,6 +1,8 @@
 // States of the real screens for `make visual` (docs/mocks/overlay.html's ?state=, login.html's ?page=). A map.json
 // entry names one with `scenario`; it runs after the entry's URL has loaded. Nothing here changes the dev data:
 // failures are made by answering requests in the browser, and the comment field is never sent.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 
 export type Origins = { admin: string; hostSite: string };
@@ -163,6 +165,33 @@ async function answerSetup(page: Page, mode: "shared" | "local", projectName: st
   });
   await page.reload({ waitUntil: "networkidle" });
   await page.locator(".wt-auth__form").waitFor();
+}
+
+/** The popup page framed as the mock shows it (fixtures/ui-gallery: .g-popup-page and .g-popup-frame). */
+async function framePopup(page: Page) {
+  await page.addStyleTag({ content: readFileSync(join(process.cwd(), "fixtures/ui-gallery/src/gallery.css"), "utf8") });
+  await page.evaluate(() => {
+    const popup = document.querySelector(".wt-popup");
+    if (!popup?.parentElement) throw new Error("no popup");
+    const pageEl = document.createElement("div");
+    pageEl.className = "g-popup-page";
+    const frame = document.createElement("div");
+    frame.className = "g-popup-frame";
+    popup.parentElement.append(pageEl);
+    pageEl.append(frame);
+    frame.append(popup);
+  });
+  await settle(page);
+}
+
+async function popupSaved(page: Page, server: string, shows: string) {
+  await framePopup(page);
+  await page.getByLabel("サーバーの URL").fill(server);
+  await page.getByRole("button", { name: "保存" }).click();
+  await page.locator(".wt-popup__status").filter({ hasText: shows }).waitFor();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.mouse.move(0, 0);
+  await settle(page);
 }
 
 /** An invite link for guests of the demo project, answered in the browser (no token of the dev data is needed). */
@@ -403,6 +432,27 @@ export const scenarios: Record<string, Scenario> = {
       await answerLocal(page);
       await page.reload({ waitUntil: "networkidle" });
       await settingsReady(page);
+    },
+  },
+  // The extension's own popup (design-spec 6.9). Chrome draws the popup's frame; the mock shows it on a grey page
+  // with a shadow, so the page is framed as the gallery frames it. Only the connected state has a mock: the others
+  // are compared with it.
+  "extension-popup": { session: "none", run: (page, _context, origins) => popupSaved(page, origins.admin, "接続中") },
+  "extension-popup-empty": { session: "none", run: (page) => framePopup(page) },
+  "extension-popup-offline": {
+    session: "none",
+    // A port nothing listens on, on this PC.
+    run: (page) => popupSaved(page, "http://localhost:4399", "サーバーに接続できません"),
+  },
+  "extension-popup-url-error": {
+    session: "none",
+    run: async (page) => {
+      await framePopup(page);
+      await page.getByLabel("サーバーの URL").fill("review.example.com");
+      await page.getByRole("button", { name: "保存" }).click();
+      await page.locator(".wt-field__error").waitFor();
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await settle(page);
     },
   },
   // The join and setup screens have no phone mocks: phones are compared with login-mobile.png, the frame they share

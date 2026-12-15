@@ -4,5 +4,6 @@
     "jsx": "preserve",
     "jsxImportSource": "@solidjs/web",
     "noEmit": true
-  }
+  },
+  "include": ["src", "wxt.config.ts", ".wxt/wxt.d.ts", "../../packages/tokens/src/virtual.d.ts"]
 }

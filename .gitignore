@@ -11,3 +11,5 @@ dist/
 .output/
 .wxt/
 *.tsbuildinfo
+# The extension's private key is kept outside the repository (docs/04_deployment-procedure.md, section 3).
+*.pem

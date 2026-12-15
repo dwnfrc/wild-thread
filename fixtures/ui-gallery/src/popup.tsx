@@ -1,4 +1,5 @@
-// P4 (ポップアップ), as in docs/mocks/extension-popup.png. ?state=checking|offline|empty shows the other states.
+// P4 (ポップアップ), as in docs/mocks/extension-popup.png. ?state=checking|offline|empty|setup shows the other states
+// (setup: a server not set up yet, 接続中 alone).
 import { Button, PopupLayout, PopupStatus, TextField, useWords } from "@wild-thread/ui";
 import { Show } from "solid-js";
 import { mountPage, query } from "./setup";
@@ -26,7 +27,7 @@ function Popup() {
           <Show when={state !== "empty"}>
             <PopupStatus
               state={state === "checking" || state === "offline" ? state : "connected"}
-              project="サイトリニューアル"
+              project={state === "setup" ? undefined : "サイトリニューアル"}
             />
           </Show>
         </PopupLayout>

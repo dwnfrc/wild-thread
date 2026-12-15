@@ -752,5 +752,117 @@
     "height": 1100,
     "scheme": "light",
     "scenario": "settings-copied"
+  },
+  {
+    "name": "p4-extension-popup",
+    "mock": "docs/mocks/extension-popup.png",
+    "url": "{extension}/popup.html",
+    "width": 352,
+    "height": 216,
+    "scheme": "light",
+    "scenario": "extension-popup",
+    "extension": true
+  },
+  {
+    "name": "p4-extension-popup-dark",
+    "mock": "docs/mocks/extension-popup-dark.png",
+    "url": "{extension}/popup.html",
+    "width": 352,
+    "height": 216,
+    "scheme": "dark",
+    "scenario": "extension-popup",
+    "extension": true
+  },
+  {
+    "name": "p4-extension-popup-empty",
+    "mock": "docs/mocks/extension-popup.png",
+    "url": "{extension}/popup.html",
+    "width": 352,
+    "height": 216,
+    "scheme": "light",
+    "scenario": "extension-popup-empty",
+    "extension": true
+  },
+  {
+    "name": "p4-extension-popup-offline",
+    "mock": "docs/mocks/extension-popup.png",
+    "url": "{extension}/popup.html",
+    "width": 352,
+    "height": 216,
+    "scheme": "light",
+    "scenario": "extension-popup-offline",
+    "extension": true
+  },
+  {
+    "name": "p4-extension-popup-offline-dark",
+    "mock": "docs/mocks/extension-popup-dark.png",
+    "url": "{extension}/popup.html",
+    "width": 352,
+    "height": 216,
+    "scheme": "dark",
+    "scenario": "extension-popup-offline",
+    "extension": true
+  },
+  {
+    "name": "p4-extension-popup-url-error",
+    "mock": "docs/mocks/extension-popup.png",
+    "url": "{extension}/popup.html",
+    "width": 352,
+    "height": 216,
+    "scheme": "light",
+    "scenario": "extension-popup-url-error",
+    "extension": true
+  },
+  {
+    "name": "p4-popup-checking",
+    "mock": "docs/mocks/extension-popup.png",
+    "url": "{hostSite}/ui-gallery/popup.html?state=checking",
+    "width": 352,
+    "height": 216,
+    "scheme": "light"
+  },
+  {
+    "name": "p4-popup-checking-dark",
+    "mock": "docs/mocks/extension-popup-dark.png",
+    "url": "{hostSite}/ui-gallery/popup.html?state=checking",
+    "width": 352,
+    "height": 216,
+    "scheme": "dark"
+  },
+  {
+    "name": "p4-popup-setup",
+    "mock": "docs/mocks/extension-popup.png",
+    "url": "{hostSite}/ui-gallery/popup.html?state=setup",
+    "width": 352,
+    "height": 216,
+    "scheme": "light"
+  },
+  {
+    "name": "p4-popup-setup-dark",
+    "mock": "docs/mocks/extension-popup-dark.png",
+    "url": "{hostSite}/ui-gallery/popup.html?state=setup",
+    "width": 352,
+    "height": 216,
+    "scheme": "dark"
+  },
+  {
+    "name": "p4-extension-popup-empty-dark",
+    "mock": "docs/mocks/extension-popup-dark.png",
+    "url": "{extension}/popup.html",
+    "width": 352,
+    "height": 216,
+    "scheme": "dark",
+    "scenario": "extension-popup-empty",
+    "extension": true
+  },
+  {
+    "name": "p4-extension-popup-url-error-dark",
+    "mock": "docs/mocks/extension-popup-dark.png",
+    "url": "{extension}/popup.html",
+    "width": 352,
+    "height": 216,
+    "scheme": "dark",
+    "scenario": "extension-popup-url-error",
+    "extension": true
   }
 ]

@@ -351,7 +351,7 @@ make visual の比較画像で全状態がモックと同じに見える。make 
 
 ## Step 11: Chrome 拡張（画面のステップ）
 
-Status:
+Status: done 2026-12-15
 
 ```
 docs/design-spec.md の 6.9（拡張機能の設定）と、docs/02-01_system-design-doc.md の ADR-007、2章の通信フローの3に従って、

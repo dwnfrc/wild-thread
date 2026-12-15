@@ -192,6 +192,7 @@ export const ja = {
       rateLimited: "しばらく待ってからやり直してください",
       unreachable: "サーバーに接続できません",
       returnNote: ["ログインすると ", " に戻ります"] as Around,
+      returnToExtension: "ログインすると拡張機能に戻ります",
       returnTitle: "元のページに戻りますか",
       back: "戻る",
     },
@@ -226,6 +227,7 @@ export const ja = {
     checking: "確認中",
     connected: "接続中",
     offline: "サーバーに接続できません",
+    badUrl: "URL の形が正しくありません",
   },
   transfer: {
     // Item names of the Markdown export (02-01, section 5).

@@ -49,9 +49,12 @@ function start(props: Partial<OverlayProps>) {
       mode="shared"
       api={api}
       host={host}
-      token={() => "t"}
+      signedIn={() => true}
       forgetToken={() => {}}
       exchangeCode={async () => "ok"}
+      login={async () => "cancelled" as const}
+      fetchScreenshot={async () => new Blob()}
+      capture={async () => null}
       hash={null}
       startOffline={false}
       recheck={async () => "draw"}
@@ -68,10 +71,24 @@ function start(props: Partial<OverlayProps>) {
 
 const markLabel = (root: ParentNode) => root.querySelector(".wt-mark-button")?.getAttribute("aria-label");
 
+/** Opens the mark's menu and chooses `label`, with the keyboard (as Kobalte's menu takes it). */
+async function choose(m: { container: HTMLElement; portal: HTMLElement }, label: string) {
+  const enter = (el: Element) => el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  const mark = m.container.querySelector(".wt-mark-button") as HTMLButtonElement;
+  mark.focus();
+  enter(mark);
+  await settle();
+  const item = [...m.portal.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((el) => el.textContent === label);
+  if (!item) throw new Error(`no menu item ${label}`);
+  item.focus();
+  enter(item);
+  await settle();
+}
+
 describe("ページ上の画面の状態（design-spec 6.1）", () => {
   test("未ログイン：印は「コメント」、ピンは出さず、サーバーに何も聞かない", async () => {
     const { api } = fakeApi();
-    const { container } = start({ api, token: () => null });
+    const { container } = start({ api, signedIn: () => false });
     await settle();
     expect(markLabel(container)).toBe("コメント");
     expect(container.querySelectorAll(".wt-pin")).toHaveLength(0);
@@ -112,6 +129,14 @@ describe("ページ上の画面の状態（design-spec 6.1）", () => {
     await vi.waitFor(() => expect(forgetToken).toHaveBeenCalled());
     await settle();
     expect(markLabel(container)).toBe("コメント");
+  });
+
+  test("リンクのスレッドがこのページの未解決のものなら、一覧のものを開き、二重に数えない（02-01 の2章、5）", async () => {
+    const { api } = fakeApi();
+    const m = start({ api, hash: { threadId: lost.id, code: null } });
+    await vi.waitFor(() => expect(m.portal.querySelector(".wt-window")).not.toBeNull());
+    await settle();
+    expect(markLabel(m.container)).toBe("コメント 未解決2件");
   });
 
   test("起動のときにつながらなくても、再試行でサーバーが戻っていれば読み込む。ログインのコードは使い直さない", async () => {
@@ -184,6 +209,29 @@ describe("ページ上の画面の状態（design-spec 6.1）", () => {
     expect(m.portal.querySelector("textarea")).toBeNull();
     expect(m.container.querySelector(".wt-pin")).toBeNull();
     await vi.waitFor(() => expect(document.activeElement).toBe(m.container.querySelector(".wt-mark-button")));
+  });
+
+  test("拡張機能のログイン：ページを離れずにログインし、そのまま読み込み直す", async () => {
+    let signedIn = false;
+    const login = vi.fn(async () => {
+      signedIn = true;
+      return "ok" as const;
+    });
+    const { api } = fakeApi();
+    const m = start({ api, signedIn: () => signedIn, login });
+    await vi.waitFor(() => expect(markLabel(m.container)).toBe("コメント"));
+    await choose(m, "ログイン");
+    await vi.waitFor(() => expect(markLabel(m.container)).toBe("コメント 未解決2件"), { timeout: 4000 });
+    expect(login).toHaveBeenCalledTimes(1);
+    expect(location.pathname).toBe("/pricing");
+  });
+
+  test("拡張機能のログインでサーバーに届かなければ、つながらない表示にする", async () => {
+    const { api } = fakeApi();
+    const m = start({ api, signedIn: () => false, login: async () => "unreachable" as const });
+    await vi.waitFor(() => expect(markLabel(m.container)).toBe("コメント"));
+    await choose(m, "ログイン");
+    await vi.waitFor(() => expect(markLabel(m.container)).toBe("コメント サーバーに接続できません"));
   });
 
   test("同じパスのまま描き直して箇所がページから外れたら、そのコメントだけ復元し直して記録する（6.6）", async () => {

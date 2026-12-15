@@ -225,7 +225,7 @@ make visual
 
 `make test` は Vitest のカバレッジも測り、`packages/anchoring` の行カバレッジが 90% を下回ると失敗する（02-01 の10章）。
 
-`make e2e` と `make visual` は、起動している開発サーバー（`make dev` か `make dev-local`）のデータを使う。E2E は作ったコメントを最後に消す。どちらもデモデータ（`make db-seed`、`make db-seed-local`）の状態を前提にし、ログインするときは `.env` の `SEED_PASSWORD` を使う。ログインは同じアドレスから1分に10回までなので（02-01 の7章）、共有の動き方で `make e2e` を続けて流すと、後の回のログインが 429 で断られて失敗する。続けて流すときは1分あける。ブラウザからは、その PC のアドレス（localhost、127.0.0.1）の外へは要求を出さない（デモのサイトの URL には実在するホスティングのドメインが入っているため）。
+`make e2e` と `make visual` は、起動している開発サーバー（`make dev` か `make dev-local`）のデータを使う。どちらも先に拡張機能をビルドする（`make ext-build`）。`make e2e` はそのビルドを読み込んだブラウザで拡張機能の E2E を流し、`make visual` は拡張機能の設定の画面を撮る。E2E は作ったコメントを最後に消す。どちらもデモデータ（`make db-seed`、`make db-seed-local`）の状態を前提にし、ログインするときは `.env` の `SEED_PASSWORD` を使う。ログインは同じアドレスから1分に10回までなので（02-01 の7章）、共有の動き方で `make e2e` を続けて流すと、後の回のログインが 429 で断られて失敗する。続けて流すときは1分あける。ブラウザからは、その PC のアドレス（localhost、127.0.0.1）の外へは要求を出さない（デモのサイトの URL には実在するホスティングのドメインが入っているため）。
 
 「はじめる」からの流れ（`e2e/setup.spec.ts`。通すことは 02-01 の10章）は、アカウントが1つもないサーバーでだけ動き、デモデータのサーバーでは飛ばす。確かめるときは、動いている開発サーバーを `make down` で止めてから、空のフォルダを `DATA_DIR` にして流す。`DATA_DIR` はコンテナの中のパスで、`/tmp` の下ならリポジトリに何も残らない。
 
@@ -327,5 +327,5 @@ fix/xxx    ──squash──▶   │
 | ポート 4310、4320 がほかと重なる | `.env` の `PUBLIC_PORT`、`HOST_SITE_PORT` を変える。`PUBLIC_URL` も合わせる |
 | Windows の Chrome から http://localhost:4310 が開けない | WSL の localhost の転送が切れている。`wsl --shutdown` のあと開き直す |
 | 拡張機能の変更が反映されない | `make ext-build` のあと、`chrome://extensions` で再読み込みする |
-| 手元で読み込んだ拡張機能でログインできない（共有）、「サーバーに接続できません」と出る（ローカル） | manifest の `key` を入れる前にビルドしたので ID が違う。`chrome://extensions` で ID を確かめ、`.env` の `EXTENSION_IDS` に足す |
+| 手元で読み込んだ拡張機能でログインできない（共有）、「サーバーに接続できません」と出る（ローカル） | `chrome://extensions` の ID が `packages/contract/src/extension-id.ts` の ID（manifest の `key` で決まる）でなければ、`key` を入れる前にビルドしたもの。`make ext-build` をやり直して読み込み直す。`.env` の `EXTENSION_IDS` に値を入れていると既定の ID が使われないので、その ID も並べる |
 | 依存を入れ直したい | `make setup` をやり直す |

@@ -1,6 +1,7 @@
 // Environment variables: names and defaults are defined in docs/03_dev-setup.md (環境変数).
 import { isIP } from "node:net";
 import { join, resolve } from "node:path";
+import { distributedExtensionId } from "@wild-thread/contract/extension-id";
 
 export type Mode = "shared" | "local";
 export type LogLevel = "debug" | "info" | "warn" | "error";
@@ -60,11 +61,8 @@ export function parsePublicUrl(value: string | undefined, fallback: string): str
   return url.origin;
 }
 
-/**
- * IDs of the extension this project distributes (docs/04_deployment-procedure.md, section 3). The manifest's key
- * fixes the ID; Step 11 of docs/claude-code-prompts.md creates the key and puts its ID here.
- */
-export const distributedExtensionIds: readonly string[] = [];
+/** IDs of the extension this project distributes (docs/04_deployment-procedure.md, section 3). */
+export const distributedExtensionIds: readonly string[] = [distributedExtensionId];
 
 const listOf = (value: string) =>
   value

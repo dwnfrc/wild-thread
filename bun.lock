@@ -41,7 +41,10 @@
       "version": "0.0.0",
       "dependencies": {
         "@solidjs/web": "2.0.5",
+        "@wild-thread/i18n": "workspace:*",
+        "@wild-thread/ui": "workspace:*",
         "solid-js": "2.0.5",
+        "wild-thread": "workspace:*",
       },
       "devDependencies": {
         "@wild-thread/tokens": "workspace:*",

@@ -304,12 +304,23 @@
 .wt-popup__form .wt-field__error {
   grid-column: 1 / -1;
 }
-.wt-popup__form .wt-field__label {
+/* The button stays beside the field when the field's error takes the row under them. */
+.wt-popup__form > .wt-button {
+  grid-row: 2;
+  grid-column: 2;
+}
+.wt-popup__form .wt-field__error {
+  grid-row: 3;
+}
+/* The field's words in the popup's small size, its error too. */
+.wt-popup__form .wt-field__label,
+.wt-popup__form .wt-field__error {
   font-size: var(--wt-font-popup-label-size);
 }
+/* A long project name wraps under itself; the dot and 接続中 stay level with its first line. */
 .wt-popup__status {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--wt-space-8);
   padding-top: var(--wt-space-12);
   border-top: var(--wt-size-border) solid var(--wt-color-line);
@@ -320,6 +331,9 @@
   color: var(--wt-color-text);
   font-weight: var(--wt-font-weight-medium);
   overflow-wrap: anywhere;
+}
+.wt-popup__status .wt-status-dot {
+  margin-top: calc((1lh - var(--wt-size-status-dot)) / 2);
 }
 .wt-popup__status--offline {
   color: var(--wt-color-danger);

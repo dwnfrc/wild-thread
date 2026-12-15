@@ -53,6 +53,34 @@ describe("ログイン（design-spec 6.7）", () => {
     const note = container.querySelector(".wt-auth__note");
     expect(note && text(note)).toBe("ログインすると http://localhost:4320 に戻ります");
     expect(note?.querySelector('[translate="no"]')?.textContent).toBe("http://localhost:4320");
+    const submit = [...container.querySelectorAll("button")].find((b) => b.textContent === "ログイン");
+    expect(submit?.getAttribute("aria-describedby")).toBe(note?.id);
+  });
+
+  test("拡張機能から来たときは「ログインすると拡張機能に戻ります」。ログイン済みなら、すぐコードを付けて戻す", async () => {
+    const back = "https://ebdmeajbnfgkeclbobifipolnaficofo.chromiumapp.org/";
+    const first = setup({ returnTo: back });
+    await settle();
+    const note = first.container.querySelector(".wt-auth__note");
+    expect(note && text(note)).toBe("ログインすると拡張機能に戻ります");
+    first.dispose();
+    const signedIn = setup({ signedIn: true, returnTo: back });
+    await settle();
+    expect(signedIn.container.querySelector("form")).toBeNull();
+    expect(signedIn.createLoginCode).toHaveBeenCalledWith({ returnTo: back, confirmed: false });
+    expect(signedIn.leave).toHaveBeenCalledWith(`${back}#wild-thread-code=c`);
+  });
+
+  test("拡張機能に戻すコードを作れなかったときは、読めない戻り先のアドレスを出さない", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const back = "https://ebdmeajbnfgkeclbobifipolnaficofo.chromiumapp.org/";
+    const { container } = setup({ signedIn: true, returnTo: back }, async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    await settle();
+    expect(container.querySelector("h1")?.textContent).toBe("元のページに戻りますか");
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe("サーバーに接続できません");
+    expect(container.querySelector(".wt-auth__origin")).toBeNull();
   });
 
   test("サイトの URL に当てはまらない戻り先は、戻り先として出さない", async () => {

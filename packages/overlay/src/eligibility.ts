@@ -17,12 +17,23 @@ export type Skip =
 /** A file:// page is not wild-thread's (ADR-024); the page stops before any request. */
 export const isFilePage = (loc: Location = location) => loc.protocol === "file:";
 
+/** The server's own pages, also under another of this PC's names (localhost:4310 opened as 127.0.0.1:4310). */
+function isServerItself(pageOrigin: string, serverOrigin: string): boolean {
+  if (pageOrigin === serverOrigin) return true;
+  const page = localOriginOf(pageOrigin);
+  const server = localOriginOf(serverOrigin);
+  if (page === null || server === null) return false;
+  const [p, q] = [new URL(page), new URL(server)];
+  // An empty port is the scheme's own (80 or 443), so the scheme counts too.
+  return p.protocol === q.protocol && p.port === q.port;
+}
+
 /**
  * Whether to draw on a page of `pageOrigin`, given what the server (or the memory of it) says. The shared mode draws
  * on pages under the site URLs, the local mode on this PC's origins; neither draws on the server's own pages.
  */
 export function shouldDraw(site: SiteMemory, pageOrigin: string, serverOrigin: string): Skip | null {
-  if (pageOrigin === serverOrigin) return "server-itself";
+  if (isServerItself(pageOrigin, serverOrigin)) return "server-itself";
   if (site.mode === "local") return localOriginOf(pageOrigin) === pageOrigin ? null : "not-this-pc";
   return matchSiteUrl(pageOrigin, site.siteUrls) ? null : "not-a-site-url";
 }

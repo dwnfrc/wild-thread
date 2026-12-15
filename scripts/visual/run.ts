@@ -3,9 +3,11 @@
 // (`{admin}` and `{hostSite}` expand to the dev origins; a gallery page takes its state from its query), `width`/`height` are the CSS-pixel viewport the mock was shot at
 // (device scale factor 2), and `scheme` is the color scheme. `scenario` (scenarios.ts) drives the real screen into the
 // mock's state after the URL has loaded, signed in when the scenario asks for it.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type BrowserContextOptions, chromium } from "@playwright/test";
+import { distributedExtensionId } from "../../packages/contract/src/extension-id.ts";
 import { scenarios, signedInState, stayLocal } from "./scenarios.ts";
 
 type Entry = {
@@ -16,6 +18,8 @@ type Entry = {
   height: number;
   scheme: "light" | "dark";
   scenario?: string;
+  /** `{extension}` pages (the popup): shot in a browser with make ext-build's extension loaded. */
+  extension?: boolean;
 };
 
 const root = process.cwd();
@@ -24,7 +28,9 @@ const origins: Record<string, string> = {
   hostSite: `http://localhost:${process.env.HOST_SITE_PORT ?? 4320}`,
 };
 const dev = { admin: origins.admin ?? "", hostSite: origins.hostSite ?? "" };
-const expand = (url: string) => url.replace(/\{(admin|hostSite)\}/g, (_, k: string) => origins[k] ?? "");
+origins.extension = `chrome-extension://${distributedExtensionId}`;
+const extensionPath = join(process.cwd(), "apps/extension/.output/chrome-mv3");
+const expand = (url: string) => url.replace(/\{(admin|hostSite|extension)\}/g, (_, k: string) => origins[k] ?? "");
 // VISUAL_ONLY=p1-menu,p2-login shoots only those entries (while fixing a few screens).
 const only = process.env.VISUAL_ONLY?.split(",").filter(Boolean);
 const entries = (JSON.parse(readFileSync(join(root, "scripts/visual/map.json"), "utf8")) as Entry[]).filter(
@@ -66,7 +72,15 @@ try {
       timezoneId: "Asia/Tokyo",
       storageState: scenario?.session === "kato" ? kato : undefined,
     };
-    const context = await browser.newContext(options);
+    // A fresh profile for each extension page, so that what one saved does not show in the next.
+    const profile = e.extension ? mkdtempSync(join(tmpdir(), "wild-thread-visual-")) : null;
+    const context = profile
+      ? await chromium.launchPersistentContext(profile, {
+          ...options,
+          channel: "chromium",
+          args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
+        })
+      : await browser.newContext(options);
     await stayLocal(context);
     const page = await context.newPage();
     // Fonts and menus arrive after load (fonts.css is fetched, menus open on the next frame).
@@ -75,6 +89,7 @@ try {
     await scenario?.run(page, context, dev);
     const actual = await page.screenshot();
     await context.close();
+    if (profile) rmSync(profile, { recursive: true, force: true });
 
     const mock = readFileSync(join(root, e.mock));
     const sheet = await browser.newPage({

@@ -54,11 +54,13 @@ test:
 	$(RUN) sh -c 'npx --no -- vitest run && bun test apps/server'
 
 # E2E_SPEC (spec files) runs only those, as the empty-server flow of e2e/setup.spec.ts needs (docs/03_dev-setup.md).
-e2e:
+# The extension is built first: e2e/extension.spec.ts loads apps/extension/.output/chrome-mv3.
+e2e: ext-build
 	$(call with_dev_running,$(E2E) npx --no -- playwright test $(E2E_SPEC))
 
-# VISUAL_ONLY (a comma-separated list of map.json names) is passed through to shoot only those.
-visual:
+# VISUAL_ONLY (a comma-separated list of map.json names) is passed through to shoot only those. The extension is built
+# first: the popup is shot from apps/extension/.output/chrome-mv3.
+visual: ext-build
 	$(call with_dev_running,$(COMPOSE) --profile e2e run --rm --no-deps -e VISUAL_ONLY e2e node scripts/visual/run.ts)
 
 lint:

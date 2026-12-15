@@ -1,6 +1,6 @@
 // The screenshot saved with a new comment (ADR-011): the chosen place and 24px around it, with the place outlined in
-// ink, as WebP of at most 2MB. It is drawn from the DOM (modern-screenshot), so cross-origin images and some CSS may be
-// missing; when drawing fails the comment simply has no screenshot.
+// ink, as WebP of at most 2MB. The page's script draws it from the DOM (modern-screenshot), so cross-origin images and
+// some CSS may be missing; the extension cuts it from the screen. When neither works the comment has no screenshot.
 import { screenshotMaxBytes } from "@wild-thread/contract/limits";
 import { createContext, destroyContext, domToCanvas } from "modern-screenshot";
 import { boxOf, highlightBox, type Place } from "./places";
@@ -100,35 +100,115 @@ export async function captureAround(place: Place, host: Element, style: Screensh
     } finally {
       destroyContext(context);
     }
-    const out = document.createElement("canvas");
-    out.width = Math.round(area.width * scale);
-    out.height = Math.round(area.height * scale);
-    const ctx = out.getContext("2d");
-    if (!ctx) return null;
-    ctx.drawImage(
-      page,
-      (area.left - origin.left) * scale,
-      (area.top - origin.top) * scale,
-      area.width * scale,
-      area.height * scale,
-      0,
-      0,
-      out.width,
-      out.height,
+    const blob = await encode(area, ring, scale, style, (ctx, out) =>
+      ctx.drawImage(
+        page,
+        (area.left - origin.left) * scale,
+        (area.top - origin.top) * scale,
+        area.width * scale,
+        area.height * scale,
+        0,
+        0,
+        out.width,
+        out.height,
+      ),
     );
-    ctx.strokeStyle = style.ink;
-    ctx.lineWidth = style.ringWidth * scale;
-    roundedRect(
-      ctx,
-      (ring.left - area.left) * scale,
-      (ring.top - area.top) * scale,
-      (ring.right - ring.left) * scale,
-      (ring.bottom - ring.top) * scale,
-      style.radius * scale,
+    if (blob) return blob;
+  }
+  return null;
+}
+
+/**
+ * `area` at `scale`, as `draw` paints it, with the place outlined in ink; null when the canvas cannot be used or the
+ * image is over 2MB.
+ */
+async function encode(
+  area: Rect,
+  ring: { left: number; top: number; right: number; bottom: number },
+  scale: number,
+  style: ScreenshotStyle,
+  draw: (ctx: CanvasRenderingContext2D, out: HTMLCanvasElement) => void,
+): Promise<Blob | null> {
+  const out = document.createElement("canvas");
+  out.width = Math.round(area.width * scale);
+  out.height = Math.round(area.height * scale);
+  const ctx = out.getContext("2d");
+  if (!ctx) return null;
+  draw(ctx, out);
+  ctx.strokeStyle = style.ink;
+  ctx.lineWidth = style.ringWidth * scale;
+  roundedRect(
+    ctx,
+    (ring.left - area.left) * scale,
+    (ring.top - area.top) * scale,
+    (ring.right - ring.left) * scale,
+    (ring.bottom - ring.top) * scale,
+    style.radius * scale,
+  );
+  ctx.stroke();
+  const blob = await toBlob(out, 0.9);
+  return blob && blob.size <= screenshotMaxBytes && blob.type === "image/webp" ? blob : null;
+}
+
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+/**
+ * The extension's screenshot (ADR-011): the tab as the browser shows it (`grab` returns chrome.tabs.captureVisibleTab's
+ * image), cut to the area around `place`. Only what is on the screen can be cut, so the area stops at the window's
+ * edges. wild-thread's own root is hidden while the tab is grabbed. A screen of fewer pixels than twice the page's is
+ * stretched to twice, so that the image shows at the page's size like the page's own screenshots.
+ */
+export async function captureFromScreen(
+  place: Place,
+  host: HTMLElement,
+  style: ScreenshotStyle,
+  grab: () => Promise<string>,
+): Promise<Blob | null> {
+  const box = boxOf(place);
+  if (!box) return null;
+  const margin = spaceOf("24");
+  const left = Math.max(box.left - margin, 0);
+  const top = Math.max(box.top - margin, 0);
+  const area: Rect = {
+    left,
+    top,
+    width: Math.min(box.right + margin, window.innerWidth) - left,
+    height: Math.min(box.bottom + margin, window.innerHeight) - top,
+  };
+  if (area.width <= 0 || area.height <= 0) return null;
+  const ring = highlightBox(box);
+
+  const visibility = host.style.visibility;
+  host.style.visibility = "hidden";
+  let shot: string;
+  try {
+    // Twice: the first frame applies the style, the second is painted without wild-thread.
+    await nextFrame();
+    await nextFrame();
+    shot = await grab();
+  } finally {
+    host.style.visibility = visibility;
+  }
+  const image = new Image();
+  image.src = shot;
+  await image.decode();
+  // The screen's pixels per page pixel in the grabbed image.
+  const ratio = image.naturalWidth / window.innerWidth;
+  for (const scale of screenshotScales) {
+    const blob = await encode(area, ring, scale, style, (ctx, out) =>
+      ctx.drawImage(
+        image,
+        area.left * ratio,
+        area.top * ratio,
+        area.width * ratio,
+        area.height * ratio,
+        0,
+        0,
+        out.width,
+        out.height,
+      ),
     );
-    ctx.stroke();
-    const blob = await toBlob(out, 0.9);
-    if (blob && blob.size <= screenshotMaxBytes && blob.type === "image/webp") return blob;
+    if (blob) return blob;
   }
   return null;
 }

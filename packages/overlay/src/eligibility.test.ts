@@ -23,5 +23,10 @@ describe("描くかどうか（design-spec 6.1 状態、ADR-020、ADR-024）", (
   test("サーバー自身のページ（管理画面）には、どちらの動き方でも描かない", () => {
     expect(shouldDraw({ ...shared, siteUrls: [server] }, server, server)).toBe("server-itself");
     expect(shouldDraw({ mode: "local", siteUrls: [] }, server, server)).toBe("server-itself");
+    // The same server under another of this PC's names.
+    for (const origin of ["http://127.0.0.1:4310", "http://[::1]:4310"])
+      expect(shouldDraw({ mode: "local", siteUrls: [] }, origin, server)).toBe("server-itself");
+    expect(shouldDraw({ mode: "local", siteUrls: [] }, "http://127.0.0.1:4320", server)).toBeNull();
+    expect(shouldDraw({ mode: "local", siteUrls: [] }, "https://localhost", "http://localhost")).toBeNull();
   });
 });

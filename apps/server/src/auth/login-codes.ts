@@ -2,6 +2,7 @@
 // the return URL's hash, and exchanged for a bearer token by auth.exchangeCode.
 import { createHash, randomBytes } from "node:crypto";
 import { matchSiteUrl } from "@wild-thread/contract";
+import { extensionOfReturnHost } from "@wild-thread/contract/extension-id";
 import { and, eq, gt, isNotNull, isNull, lte, or } from "drizzle-orm";
 import type { Db } from "../db/client";
 import * as t from "../db/schema";
@@ -28,8 +29,8 @@ export function loginReturnOrigin(
   if (!URL.canParse(returnTo)) return null;
   const url = new URL(returnTo);
   if (url.username !== "" || url.password !== "") return null;
-  const extension = /^([a-p]{32})\.chromiumapp\.org$/.exec(url.hostname)?.[1];
-  if (extension !== undefined) {
+  const extension = extensionOfReturnHost(url.hostname);
+  if (extension !== null) {
     const allowed = url.protocol === "https:" && url.port === "" && extensionIds.includes(extension);
     return allowed ? { origin: url.origin, wildcard: false } : null;
   }

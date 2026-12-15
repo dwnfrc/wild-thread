@@ -1,9 +1,11 @@
 // ログイン (design-spec 6.7). Coming from a page (`return`), the sign-in ends with a login code handed back to that
 // page; a page that matched a site URL only through "*" is shown first and needs 戻る when already signed in (ADR-020).
+
+import { extensionOfReturnHost } from "@wild-thread/contract/extension-id";
 import { emailMax, passwordMax } from "@wild-thread/contract/limits";
 import { matchSiteUrl } from "@wild-thread/contract/site-url";
 import { AuthHeading, AuthLayout, Button, FormError, TextField, useWords } from "@wild-thread/ui";
-import { createSignal, Match, onSettled, Show, Switch } from "solid-js";
+import { createSignal, createUniqueId, Match, onSettled, Show, Switch } from "solid-js";
 import { type Api, logError, reasonOf } from "./api";
 import { safeNext } from "./routes";
 import { type SignInResult, signIn } from "./sign-in";
@@ -30,10 +32,15 @@ export function returnTarget(value: string | null): { url: string; origin: strin
   return { url: url.href, origin: url.origin };
 }
 
+/** The extension's sign-in window comes back to `https://<its ID>.chromiumapp.org/` (ADR-007). */
+const isExtensionReturn = (origin: string) => extensionOfReturnHost(new URL(origin).hostname) !== null;
+
 export function Login(props: LoginProps) {
   const words = useWords();
   const t = () => words.t.auth.login;
   const target = () => returnTarget(props.returnTo);
+  // Where the sign-in goes back to is read with the button, before signing in (design-spec 6.7).
+  const noteId = createUniqueId();
   const [email, setEmail] = createSignal("");
   const [password, setPassword] = createSignal("");
   const [error, setError] = createSignal<Exclude<SignInResult, "ok"> | null>(null);
@@ -50,9 +57,10 @@ export function Login(props: LoginProps) {
   // replace: the sign-in screen leaves the history, so the page's back button does not land on it and send back again.
   const leave = (url: string) => (props.leave ?? ((to: string) => location.replace(to)))(url);
 
+  // The server decides which extensions may have a code (EXTENSION_IDS); one it refuses ends in the admin instead.
   const returnsToPage = () => {
     const page = target();
-    return page && matchSiteUrl(page.origin, props.siteUrls) ? page : null;
+    return page && (isExtensionReturn(page.origin) || matchSiteUrl(page.origin, props.siteUrls)) ? page : null;
   };
   const afterSignIn = () => props.go(safeNext(props.next) ?? "/comments");
 
@@ -129,9 +137,12 @@ export function Login(props: LoginProps) {
                 }}
               >
                 <AuthHeading project={props.projectName ?? undefined} title={t().returnTitle} />
-                <p class="wt-auth__origin" translate="no">
-                  {page().origin}
-                </p>
+                {/* The extension's return address means nothing to a reader (design-spec 6.7). */}
+                <Show when={!isExtensionReturn(page().origin)}>
+                  <p class="wt-auth__origin" translate="no">
+                    {page().origin}
+                  </p>
+                </Show>
                 <Show when={codeFailed()}>
                   <FormError>{t().unreachable}</FormError>
                 </Show>
@@ -173,16 +184,26 @@ export function Login(props: LoginProps) {
                 onChange={setPassword}
               />
               <Show when={message()}>{(text) => <FormError>{text()}</FormError>}</Show>
-              <Button variant="primary" size="auth" full type="submit" aria-disabled={sending()}>
+              <Button
+                variant="primary"
+                size="auth"
+                full
+                type="submit"
+                aria-disabled={sending()}
+                aria-describedby={returnsToPage() ? noteId : undefined}
+              >
                 {t().submit}
               </Button>
-              {/* Only where the sign-in will really go back: a page under the site URLs (design-spec 6.7). */}
+              {/* Only where the sign-in will really go back: a page under the site URLs, or the extension, whose
+                  address means nothing to a reader (design-spec 6.7). */}
               <Show when={returnsToPage()}>
                 {(page) => (
-                  <p class="wt-auth__note">
-                    {t().returnNote[0]}
-                    <span translate="no">{page().origin}</span>
-                    {t().returnNote[1]}
+                  <p class="wt-auth__note" id={noteId}>
+                    <Show when={!isExtensionReturn(page().origin)} fallback={t().returnToExtension}>
+                      {t().returnNote[0]}
+                      <span translate="no">{page().origin}</span>
+                      {t().returnNote[1]}
+                    </Show>
                   </p>
                 )}
               </Show>

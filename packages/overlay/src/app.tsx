@@ -12,13 +12,13 @@ import {
   PageWindow,
   useWords,
 } from "@wild-thread/ui";
-import { createMemo, createSignal, createStore, createUniqueId, For, onSettled, Show } from "solid-js";
+import { createMemo, createSignal, createStore, createUniqueId, For, flush, onSettled, Show } from "solid-js";
 import { type Api, isSignedOutError, logError, reasonOf } from "./api";
-import { type HashRequest, hashWithout } from "./hash";
+import type { HashRequest } from "./hash";
 import { watchPath } from "./navigation";
 import { type Picked, pageSelection, startPicking } from "./picker";
 import { type Box, boxOf, highlightBox, nodeOf, type Place, pinSpots, placeOf } from "./places";
-import { captureAround } from "./screenshot";
+import type { ScreenshotStyle } from "./screenshot";
 import { whenSettled } from "./settle";
 import { spaceOf } from "./space";
 import { ComposeForm, ThreadState, ThreadView } from "./windows";
@@ -29,11 +29,20 @@ export type OverlayProps = {
   api: Api;
   /** <wild-thread-root>: left out of picking and screenshots. */
   host: HTMLElement;
-  /** The shared mode's token, read at each request; null when signed out (and always in the local mode). */
-  token: () => string | null;
+  /** A token is kept for the shared mode's requests; read before loading (the local mode has none). */
+  signedIn: () => boolean;
   forgetToken: () => void;
   /** Exchanges the login code of the hash for a token (02-01, section 2). "expired": used, too old, or refused. */
   exchangeCode: (code: string) => Promise<"ok" | "expired" | "unreachable">;
+  /**
+   * The menu's ログイン, coming back to `threadId` if one is open (02-01, section 2). The page's script leaves for the
+   * sign-in and never resolves; the extension signs in in a window of its own, without leaving the page.
+   */
+  login: (threadId: string | null) => Promise<"ok" | "cancelled" | "unreachable">;
+  /** A thread's screenshot, which needs the token (02-01, section 2). */
+  fetchScreenshot: (threadId: string) => Promise<Blob>;
+  /** The screenshot of a new comment's place (ADR-011); null when none could be made. `host` is left out. */
+  capture: (place: Place, host: HTMLElement, style: ScreenshotStyle) => Promise<Blob | null>;
   hash: HashRequest | null;
   /** The server could not be reached at start (design-spec 6.1 サーバーにつながらない). */
   startOffline: boolean;
@@ -329,7 +338,7 @@ export function Overlay(props: OverlayProps) {
     const run = ++loadRun;
     const current = () => run === loadRun;
     setPhase("loading");
-    if (props.mode === "shared" && !props.token()) return setPhase("signed-out");
+    if (props.mode === "shared" && !props.signedIn()) return setPhase("signed-out");
     try {
       const [{ user }, { threads }] = await Promise.all([
         props.api.auth.me(),
@@ -366,6 +375,9 @@ export function Overlay(props: OverlayProps) {
       if (pendingThreadId) {
         const id = pendingThreadId;
         pendingThreadId = null;
+        // The list set above is read back at once: without the flush the store still shows the old list, and an open
+        // thread of this page would be fetched and added a second time.
+        flush();
         background(openFromLink(id));
       }
     } catch (error) {
@@ -404,13 +416,16 @@ export function Overlay(props: OverlayProps) {
   }
 
   // ---- the menu ----
-  function login() {
-    const page = new URL(location.href);
+  async function login() {
     const id = state.view?.id ?? pendingThreadId;
-    // The page's own hash is kept as written; the thread to open comes back with the login code (02-01, section 2).
-    const parts = [hashWithout(location.hash).slice(1), id ? `wild-thread=${id}` : ""].filter((part) => part !== "");
-    page.hash = parts.join("&");
-    location.assign(`${props.server}/login?return=${encodeURIComponent(page.href)}`);
+    const result = await props.login(id);
+    // As when a login code could not be exchanged (start): the server did not answer.
+    if (result === "unreachable") return setPhase("offline");
+    if (result !== "ok") return;
+    // Signed in without leaving the page (the extension): the thread that was open opens again once loaded.
+    pendingThreadId = id;
+    await load();
+    keepFocus();
   }
 
   function openList() {
@@ -543,7 +558,7 @@ export function Overlay(props: OverlayProps) {
     try {
       const style = getComputedStyle(props.host.shadowRoot?.firstElementChild ?? props.host);
       const number = (name: string) => Number.parseFloat(style.getPropertyValue(name)) || 0;
-      const blob = await captureAround(place, props.host, {
+      const blob = await props.capture(place, props.host, {
         ink: style.getPropertyValue("--wt-color-ink").trim(),
         ringWidth: number("--wt-size-focus-ring"),
         radius: number("--wt-radius-thumb"),
@@ -573,12 +588,7 @@ export function Overlay(props: OverlayProps) {
     revokeScreenshot();
     if (!thread.hasScreenshot) return;
     try {
-      const token = props.token();
-      const res = await fetch(`${props.server}/screenshots/${thread.id}.webp`, {
-        headers: token ? { authorization: `Bearer ${token}` } : {},
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const blob = await res.blob();
+      const blob = await props.fetchScreenshot(thread.id);
       // Its size as shown is half its pixels (captured at 2x, screenshot.ts), known before it is drawn.
       const bitmap = await createImageBitmap(blob);
       const size = { width: Math.round(bitmap.width / 2), height: Math.round(bitmap.height / 2) };
@@ -974,7 +984,7 @@ export function Overlay(props: OverlayProps) {
         onAddComment={addComment}
         onOpenList={openList}
         onOpenLost={() => openLost(0)}
-        onLogin={login}
+        onLogin={() => background(login())}
         onRetry={() => background(retry())}
         onStopPicking={stopCommenting}
         markRef={setMark}

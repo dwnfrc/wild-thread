@@ -6,7 +6,8 @@
     ".": "./src/index.ts",
     "./site-url": "./src/site-url.ts",
     "./local-origin": "./src/local-origin.ts",
-    "./limits": "./src/limits.ts"
+    "./limits": "./src/limits.ts",
+    "./extension-id": "./src/extension-id.ts"
   },
   "dependencies": {
     "@orpc/contract": "1.17.3",
