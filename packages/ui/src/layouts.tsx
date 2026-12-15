@@ -31,7 +31,8 @@ export function AuthHeading(props: { project?: string; title: JSX.Element; note?
   return (
     <div class="wt-auth__head">
       <Show when={props.project}>{(project) => <small>{project()}</small>}</Show>
-      <h1>{props.title}</h1>
+      {/* Focusable, for when the screen changed under the button that had focus (再試行). */}
+      <h1 tabindex="-1">{props.title}</h1>
       <Show when={props.note}>{(note) => <p>{note()}</p>}</Show>
     </div>
   );
@@ -109,10 +110,10 @@ export function AdminLayout(props: AdminLayoutProps) {
 }
 
 /** The screen's heading with an optional count beside it ("コメント 未解決 4件"). */
-export function AdminTitle(props: { title: string; count?: string }) {
+export function AdminTitle(props: { title: string; count?: string; class?: string }) {
   return (
-    <div class="wt-admin__title">
-      <h1>{props.title}</h1>
+    <div class={["wt-admin__title", props.class]}>
+      <h1 tabindex="-1">{props.title}</h1>
       <Show when={props.count}>{(count) => <span class="wt-admin__count">{count()}</span>}</Show>
     </div>
   );

@@ -16,8 +16,9 @@ type Common = {
 };
 
 export type TextFieldProps = Common & {
-  /** Visible label. */
+  /** The field's label: visible, unless `labelHidden` (a settings item whose heading already names the field). */
   label: string;
+  labelHidden?: boolean;
   type?: "text" | "email" | "password" | "url";
   autocomplete?: string;
   size?: "auth" | "settings" | "popup";
@@ -40,7 +41,9 @@ export function TextField(props: TextFieldProps) {
       disabled={props.disabled}
       required={props.required}
     >
-      <KTextField.Label class="wt-field__label">{props.label}</KTextField.Label>
+      <KTextField.Label class={props.labelHidden ? "wt-visually-hidden" : "wt-field__label"}>
+        {props.label}
+      </KTextField.Label>
       <KTextField.Input
         class={["wt-input", `wt-input--${props.size ?? "settings"}`]}
         type={props.type ?? "text"}

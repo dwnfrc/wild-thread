@@ -170,6 +170,10 @@ export const en: Dictionary = {
       duplicateUrl: "This URL is already added",
       projectNameRequired: "Enter a project name",
       saveFailed: "Couldn't save",
+      copied: "Copied",
+      copyFailed: "Couldn't copy",
+      saved: "Saved",
+      newUrl: "Site URL to add",
     },
   },
   auth: {
@@ -199,6 +203,7 @@ export const en: Dictionary = {
       passwordShort: "Use at least 8 characters",
       emailInvalid: "This email address isn't valid",
       rateLimited: "Wait a moment and try again",
+      nameRequired: "Enter your name",
     },
     setup: {
       title: ["Get started with ", ""],

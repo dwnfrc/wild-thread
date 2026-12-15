@@ -2,7 +2,7 @@
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 import { apiErrors } from "./errors";
-import { importMaxBytes, reportAnchorsMax, screenshotMaxBytes } from "./limits";
+import { importMaxBytes, reportAnchorsMax, screenshotMaxBytes, urlMax } from "./limits";
 import {
   Anchor,
   CommentBody,
@@ -62,7 +62,7 @@ export const contract = {
      * to. `confirmed`: the person saw where it goes, which a page matched only through "*" needs (ADR-020).
      */
     createLoginCode: base
-      .input(z.object({ returnTo: z.url({ protocol: /^https?$/ }).max(2048), confirmed: z.boolean().optional() }))
+      .input(z.object({ returnTo: z.url({ protocol: /^https?$/ }).max(urlMax), confirmed: z.boolean().optional() }))
       .output(z.object({ redirectTo: z.string() })),
     exchangeCode: base
       .input(z.object({ code: z.string().min(1).max(200) }))
@@ -81,7 +81,7 @@ export const contract = {
     ),
     rename: base.input(z.object({ name: ProjectName })).output(z.object({ name: z.string() })),
     /** The URL's form is checked by the server (INVALID_URL), not by the schema, so the screen gets one reason. */
-    addUrl: base.input(z.object({ url: z.string().max(2048) })).output(SiteUrl),
+    addUrl: base.input(z.object({ url: z.string().max(urlMax) })).output(SiteUrl),
     removeUrl: base.input(z.object({ id: z.int().positive() })).output(Ok),
     reissueInvite: base.input(z.object({ role: InviteRole })).output(Invite),
     removeMember: base.input(z.object({ userId: z.string().min(1).max(200) })).output(Ok),
@@ -101,7 +101,7 @@ export const contract = {
         z.object({
           pagePath: PagePath,
           /** Origin of the page commented on. Not stored; the local mode adds it to the site URLs (ADR-024). */
-          pageOrigin: z.url({ protocol: /^https?$/ }).max(2048),
+          pageOrigin: z.url({ protocol: /^https?$/ }).max(urlMax),
           anchor: Anchor,
           pageVersion: PageVersion,
           body: CommentBody,

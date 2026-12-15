@@ -1,6 +1,6 @@
 // Shared types of docs/02-01_system-design-doc.md, section 5. The tables in that section copy these schemas.
 import { z } from "zod";
-import { commentBodyMax, emailMax, passwordMax, passwordMin, personNameMax, projectNameMax } from "./limits";
+import { commentBodyMax, emailMax, passwordMax, passwordMin, personNameMax, projectNameMax, urlMax } from "./limits";
 
 export const Role = z.enum(["owner", "member", "guest"]);
 export type Role = z.infer<typeof Role>;
@@ -25,7 +25,7 @@ const noControl = { pattern: /^[^\p{Cc}]*$/u, message: "must not contain control
  */
 export const PagePath = z
   .string()
-  .max(2048)
+  .max(urlMax)
   .regex(/^\/(?!\/)/, { error: 'must start with "/" and not "//"' })
   .regex(/^[^\\]*$/, { error: 'must not contain "\\"' })
   .regex(noControl.pattern, { error: noControl.message });

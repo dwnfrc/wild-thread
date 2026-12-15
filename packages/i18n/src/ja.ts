@@ -175,6 +175,10 @@ export const ja = {
       duplicateUrl: "すでに登録されています",
       projectNameRequired: "プロジェクト名を入れてください",
       saveFailed: "保存できませんでした",
+      copied: "コピーしました",
+      copyFailed: "コピーできませんでした",
+      saved: "保存しました",
+      newUrl: "追加するサイトの URL",
     },
   },
   auth: {
@@ -204,6 +208,7 @@ export const ja = {
       passwordShort: "パスワードは8文字以上にしてください",
       emailInvalid: "メールアドレスの形が正しくありません",
       rateLimited: "しばらく待ってからやり直してください",
+      nameRequired: "名前を入れてください",
     },
     setup: {
       // The product name goes between the parts, marked translate="no" (design-spec 6.10).

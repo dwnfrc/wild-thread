@@ -14,14 +14,30 @@ import mark from "./mark.css?inline";
 import menu from "./menu.css?inline";
 import misc from "./misc.css?inline";
 import select from "./select.css?inline";
+import settings from "./settings.css?inline";
 import windowCss from "./window.css?inline";
 
 // base.css first: its `:host { all: initial }` would otherwise undo the tokens' color-scheme on the shadow host.
 // Functions rather than constants, so that a bundle that never calls one leaves its CSS out.
 const uiCss = () =>
-  [base, tokenCss, icons, mark, misc, button, field, chip, select, menu, windowCss, dialog, layouts, inbox, dock].join(
-    "\n",
-  );
+  [
+    base,
+    tokenCss,
+    icons,
+    mark,
+    misc,
+    button,
+    field,
+    chip,
+    select,
+    menu,
+    windowCss,
+    dialog,
+    layouts,
+    inbox,
+    settings,
+    dock,
+  ].join("\n");
 
 /**
  * What a page's shadow root needs: the parts of P1 (ページに重ねる) only. The admin's layouts, dialog, chips and

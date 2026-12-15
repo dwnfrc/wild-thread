@@ -1,0 +1,171 @@
+/* P3's settings (design-spec 6.4), from docs/mocks/settings.html. */
+
+.wt-settings__title {
+  margin-bottom: var(--wt-space-18);
+}
+/* The mock keeps the large heading on phones too, unlike the comment list's. */
+@media (max-width: 767px) {
+  .wt-settings__title h1 {
+    font: var(--wt-font-admin-title);
+    letter-spacing: var(--wt-font-admin-title-letter-spacing);
+  }
+}
+
+.wt-settings__card {
+  margin-bottom: var(--wt-space-16);
+  padding: var(--wt-space-20) var(--wt-space-22) var(--wt-space-22);
+}
+.wt-settings__card > h2 {
+  margin: 0 0 var(--wt-space-12);
+  font: var(--wt-font-admin-section);
+}
+.wt-settings__card > h2:focus {
+  outline: none;
+}
+
+/* A field and its button. The field's error goes under the field, so the button stays level with the input. */
+.wt-settings__row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wt-space-8);
+  margin: 0;
+}
+.wt-settings__row > .wt-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.wt-settings__lines {
+  margin: 0 0 var(--wt-space-12);
+  padding: 0;
+  list-style: none;
+}
+.wt-settings__lines:last-child {
+  margin-bottom: 0;
+}
+.wt-settings__lines > li {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-12);
+  min-height: var(--wt-size-settings-line-min-height);
+  border-bottom: var(--wt-size-border) solid var(--wt-color-line);
+}
+.wt-settings__lines > li:last-child {
+  border-bottom: 0;
+}
+
+.wt-settings__url {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.wt-settings__wild {
+  color: var(--wt-color-ink-ui);
+  font-style: normal;
+}
+.wt-settings__none {
+  margin: 0 0 var(--wt-space-12);
+  color: var(--wt-color-text-2);
+}
+
+.wt-settings__role {
+  flex: none;
+  width: var(--wt-size-settings-label-width);
+  color: var(--wt-color-text-2);
+}
+.wt-settings__link {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--wt-color-text-2);
+  font: var(--wt-font-admin-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Copying failed: the whole link, to be selected and copied by hand (design-spec 6.4). */
+.wt-settings__link--whole {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  user-select: all;
+}
+.wt-settings__copied {
+  color: var(--wt-color-ink-ui);
+  font: var(--wt-font-admin-small);
+  white-space: nowrap;
+}
+.wt-settings__copied--failed {
+  color: var(--wt-color-danger);
+}
+
+.wt-settings__person {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--wt-space-10);
+  min-width: 0;
+}
+.wt-settings__person b {
+  overflow-wrap: anywhere;
+  font-weight: var(--wt-font-weight-medium);
+}
+.wt-settings__person small {
+  min-width: 0;
+  margin-left: var(--wt-space-4);
+  overflow-wrap: anywhere;
+  color: var(--wt-color-text-2);
+  font: var(--wt-font-admin-small);
+}
+
+.wt-role-tag {
+  flex: none;
+  padding: var(--wt-size-border) var(--wt-space-9);
+  border: var(--wt-size-border) solid var(--wt-color-line);
+  border-radius: var(--wt-radius-pill);
+  color: var(--wt-color-text-2);
+  font: var(--wt-font-admin-caption);
+  white-space: nowrap;
+}
+.wt-role-tag--owner {
+  border-color: var(--wt-color-ink-ui);
+  color: var(--wt-color-ink-ui);
+}
+
+/*
+ * Phones (design-spec 6.4): an invite link's URL on a second line, and what copying did under it. A member's initial,
+ * name, role and 削除 make the first line and the address the second, as wide as the line past the initial: the
+ * person's parts join the line's own flow for that.
+ */
+@media (max-width: 767px) {
+  .wt-settings__invites > li {
+    flex-wrap: wrap;
+    padding: var(--wt-space-8) 0;
+  }
+  .wt-settings__invites .wt-settings__link {
+    flex-basis: 100%;
+    order: 3;
+  }
+  .wt-settings__invites .wt-settings__copied {
+    flex-basis: 100%;
+    order: 4;
+  }
+  .wt-settings__members > li {
+    flex-wrap: wrap;
+    column-gap: var(--wt-space-10);
+    row-gap: var(--wt-space-2);
+    padding: var(--wt-space-10) 0;
+  }
+  .wt-settings__members .wt-settings__person {
+    display: contents;
+  }
+  .wt-settings__members .wt-settings__person b {
+    flex: 1;
+    min-width: 0;
+  }
+  .wt-settings__members .wt-settings__person small {
+    flex-basis: calc(100% - var(--wt-size-avatar-admin) - var(--wt-space-10));
+    order: 3;
+    margin-left: calc(var(--wt-size-avatar-admin) + var(--wt-space-10));
+  }
+}

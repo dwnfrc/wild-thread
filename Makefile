@@ -53,8 +53,9 @@ build:
 test:
 	$(RUN) sh -c 'npx --no -- vitest run && bun test apps/server'
 
+# E2E_SPEC (spec files) runs only those, as the empty-server flow of e2e/setup.spec.ts needs (docs/03_dev-setup.md).
 e2e:
-	$(call with_dev_running,$(E2E) npx --no -- playwright test)
+	$(call with_dev_running,$(E2E) npx --no -- playwright test $(E2E_SPEC))
 
 # VISUAL_ONLY (a comma-separated list of map.json names) is passed through to shoot only those.
 visual:

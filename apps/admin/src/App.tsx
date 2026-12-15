@@ -1,13 +1,16 @@
 // The admin's screens (02-01, section 4). site.check and auth.me decide where a path goes (routes.ts). The sign-in is
 // its own screen; the comment list and the settings share the header with ログアウト, and their content renders in it.
 import type { User } from "@wild-thread/contract";
-import { AdminLayout, AuthLayout, Button, FormError, useWords } from "@wild-thread/ui";
+import { AdminLayout, AuthLayout, Button, createAnnouncer, FormError, useWords } from "@wild-thread/ui";
 import { createSignal, Match, onSettled, Show, Switch } from "solid-js";
 import { type Api, isSignedOutError, logError } from "./api";
 import { Comments } from "./Comments";
+import { focusHeading } from "./focus";
 import { Login } from "./Login";
 import { currentLocation, navigate } from "./router";
 import { route, type Screen } from "./routes";
+import { Settings } from "./Settings";
+import { Join, Setup } from "./SignUp";
 import { signOut } from "./sign-in";
 
 type Site = {
@@ -20,8 +23,18 @@ type Site = {
 const hrefsFor = (role: User["role"]) =>
   role === "owner" ? { comments: "/comments", settings: "/settings" } : { comments: "/comments" };
 
+/** The token of an invite link's path; empty when the path cannot be read (a stray "%"). */
+function inviteToken(path: string): string {
+  try {
+    return decodeURIComponent(path.slice("/invite/".length));
+  } catch {
+    return "";
+  }
+}
+
 export function App(props: { api: Api }) {
   const words = useWords();
+  const { announce, Region } = createAnnouncer();
   const [site, setSite] = createSignal<Site | null>(null);
   const [user, setUser] = createSignal<User | null>(null);
   const [screen, setScreen] = createSignal<Screen | null>(null);
@@ -52,7 +65,8 @@ export function App(props: { api: Api }) {
     }
   }
 
-  async function load() {
+  /** False when the server could not be asked: the screen then says so, whatever it showed before. */
+  async function load(): Promise<boolean> {
     try {
       const answer = await props.api.site.check();
       const known: Site = {
@@ -66,25 +80,35 @@ export function App(props: { api: Api }) {
       setSite(known);
       setUser(me);
       settle(known, me);
+      return true;
     } catch (error) {
       logError("could not load the admin", error);
+      setSite(null);
       setUnreachable(true);
+      return false;
     }
   }
 
   async function retry() {
     if (retrying()) return;
     setRetrying(true);
+    let loaded = false;
     try {
-      await load();
+      loaded = await load();
     } finally {
       setRetrying(false);
     }
+    // Failing again leaves the same words on the screen, which are not read out again by themselves.
+    if (loaded) focusHeading();
+    else announce(words.t.auth.login.unreachable);
   }
 
-  /** `me` is who is signed in from now on: a setter's value is read only after the next flush. */
-  const go = (to: string, me: User | null = user()) => {
-    navigate(to);
+  /**
+   * `me` is who is signed in from now on: a setter's value is read only after the next flush. `replace` keeps a
+   * screen that made an account out of the history, so 戻る does not show its form again.
+   */
+  const go = (to: string, me: User | null = user(), options: { replace?: boolean } = {}) => {
+    navigate(to, options);
     const known = site();
     if (known) settle(known, me);
   };
@@ -132,12 +156,37 @@ export function App(props: { api: Api }) {
                 {words.t.admin.empty.retry}
               </Button>
             </div>
+            <Region />
           </AuthLayout>
         </Show>
       }
     >
       {(known) => (
         <Switch>
+          <Match when={screen() === "setup"}>
+            <Setup
+              api={props.api}
+              mode={known().mode}
+              projectName={known().projectName}
+              onDone={() => {
+                // The new owner starts on the settings (site URLs, invite links); the local mode has nothing there to
+                // do first, so it starts on the comments (design-spec 6.8).
+                navigate(known().mode === "local" ? "/comments" : "/settings", { replace: true });
+                void load();
+              }}
+              onRecheck={load}
+            />
+          </Match>
+          <Match when={screen() === "invite"}>
+            <Join
+              api={props.api}
+              token={inviteToken(currentLocation().path)}
+              onJoined={(joined) => {
+                setUser(joined);
+                go("/comments", joined, { replace: true });
+              }}
+            />
+          </Match>
           <Match when={screen() === "login"}>
             <Login
               api={props.api}
@@ -170,6 +219,24 @@ export function App(props: { api: Api }) {
                     siteUrls={known().siteUrls}
                     role={me().role}
                     onSignedOut={signedOut}
+                  />
+                </Show>
+                <Show when={screen() === "settings"}>
+                  <Settings
+                    api={props.api}
+                    mode={known().mode}
+                    onSignedOut={signedOut}
+                    onProjectChange={(change) =>
+                      setSite((s) =>
+                        s === null
+                          ? s
+                          : {
+                              ...s,
+                              projectName: change.name ?? s.projectName,
+                              siteUrls: change.siteUrls ?? s.siteUrls,
+                            },
+                      )
+                    }
                   />
                 </Show>
               </AdminLayout>

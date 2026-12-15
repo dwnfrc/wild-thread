@@ -234,6 +234,150 @@
     "scenario": "login-return"
   },
   {
+    "name": "p2-join-invite",
+    "mock": "docs/mocks/join-invite.png",
+    "url": "{admin}/invite/visual",
+    "width": 1280,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "join-invite"
+  },
+  {
+    "name": "p2-join-error-password",
+    "mock": "docs/mocks/join-error-password.png",
+    "url": "{admin}/invite/visual",
+    "width": 1280,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "join-error-password"
+  },
+  {
+    "name": "p2-join-error-email",
+    "mock": "docs/mocks/join-error-email.png",
+    "url": "{admin}/invite/visual",
+    "width": 1280,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "join-error-email"
+  },
+  {
+    "name": "p2-join-first",
+    "mock": "docs/mocks/join-first.png",
+    "url": "{admin}/setup",
+    "width": 1280,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "join-first"
+  },
+  {
+    "name": "p2-join-first-local",
+    "mock": "docs/mocks/join-first-local.png",
+    "url": "{admin}/setup",
+    "width": 1280,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "join-first-local"
+  },
+  {
+    "name": "p2-join-first-local-existing",
+    "mock": "docs/mocks/join-first-local-existing.png",
+    "url": "{admin}/setup",
+    "width": 1280,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "join-first-local-existing"
+  },
+  {
+    "name": "p2-join-invite-dark",
+    "mock": "docs/mocks/join-invite.png",
+    "url": "{admin}/invite/visual",
+    "width": 1280,
+    "height": 760,
+    "scheme": "dark",
+    "scenario": "join-invite"
+  },
+  {
+    "name": "p2-join-error-password-dark",
+    "mock": "docs/mocks/join-error-password.png",
+    "url": "{admin}/invite/visual",
+    "width": 1280,
+    "height": 760,
+    "scheme": "dark",
+    "scenario": "join-error-password"
+  },
+  {
+    "name": "p2-join-error-email-dark",
+    "mock": "docs/mocks/join-error-email.png",
+    "url": "{admin}/invite/visual",
+    "width": 1280,
+    "height": 760,
+    "scheme": "dark",
+    "scenario": "join-error-email"
+  },
+  {
+    "name": "p2-join-first-dark",
+    "mock": "docs/mocks/join-first.png",
+    "url": "{admin}/setup",
+    "width": 1280,
+    "height": 760,
+    "scheme": "dark",
+    "scenario": "join-first"
+  },
+  {
+    "name": "p2-join-first-local-dark",
+    "mock": "docs/mocks/join-first-local.png",
+    "url": "{admin}/setup",
+    "width": 1280,
+    "height": 760,
+    "scheme": "dark",
+    "scenario": "join-first-local"
+  },
+  {
+    "name": "p2-join-first-local-existing-dark",
+    "mock": "docs/mocks/join-first-local-existing.png",
+    "url": "{admin}/setup",
+    "width": 1280,
+    "height": 760,
+    "scheme": "dark",
+    "scenario": "join-first-local-existing"
+  },
+  {
+    "name": "p2-join-invite-mobile",
+    "mock": "docs/mocks/login-mobile.png",
+    "url": "{admin}/invite/visual",
+    "width": 375,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "join-invite"
+  },
+  {
+    "name": "p2-join-first-mobile",
+    "mock": "docs/mocks/login-mobile.png",
+    "url": "{admin}/setup",
+    "width": 375,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "join-first"
+  },
+  {
+    "name": "p2-join-first-local-mobile",
+    "mock": "docs/mocks/login-mobile.png",
+    "url": "{admin}/setup",
+    "width": 375,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "join-first-local"
+  },
+  {
+    "name": "p2-join-invalid",
+    "mock": "docs/mocks/join-invite.png",
+    "url": "{admin}/invite/visual",
+    "width": 1280,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "join-invalid"
+  },
+  {
     "name": "p3-comments",
     "mock": "docs/mocks/comment-list.png",
     "url": "{admin}/comments",
@@ -387,6 +531,132 @@
     "scenario": "comments-error"
   },
   {
+    "name": "p3-settings",
+    "mock": "docs/mocks/settings.png",
+    "url": "{admin}/settings",
+    "width": 1280,
+    "height": 1000,
+    "scheme": "light",
+    "scenario": "settings"
+  },
+  {
+    "name": "p3-settings-dark",
+    "mock": "docs/mocks/settings-dark.png",
+    "url": "{admin}/settings",
+    "width": 1280,
+    "height": 1000,
+    "scheme": "dark",
+    "scenario": "settings"
+  },
+  {
+    "name": "p3-settings-mobile",
+    "mock": "docs/mocks/settings-mobile.png",
+    "url": "{admin}/settings",
+    "width": 375,
+    "height": 1100,
+    "scheme": "light",
+    "scenario": "settings"
+  },
+  {
+    "name": "p3-settings-copied",
+    "mock": "docs/mocks/settings-copied.png",
+    "url": "{admin}/settings",
+    "width": 1280,
+    "height": 1000,
+    "scheme": "light",
+    "scenario": "settings-copied"
+  },
+  {
+    "name": "p3-settings-url-error",
+    "mock": "docs/mocks/settings-url-error.png",
+    "url": "{admin}/settings",
+    "width": 1280,
+    "height": 1000,
+    "scheme": "light",
+    "scenario": "settings-url-error"
+  },
+  {
+    "name": "p3-settings-remove",
+    "mock": "docs/mocks/settings-remove.png",
+    "url": "{admin}/settings",
+    "width": 1280,
+    "height": 1000,
+    "scheme": "light",
+    "scenario": "settings-remove"
+  },
+  {
+    "name": "p3-settings-local",
+    "mock": "docs/mocks/settings-local.png",
+    "url": "{admin}/settings",
+    "width": 1280,
+    "height": 1000,
+    "scheme": "light",
+    "scenario": "settings-local"
+  },
+  {
+    "name": "p3-settings-local-mobile",
+    "mock": "docs/mocks/settings-local-mobile.png",
+    "url": "{admin}/settings",
+    "width": 375,
+    "height": 1100,
+    "scheme": "light",
+    "scenario": "settings-local"
+  },
+  {
+    "name": "p3-settings-copied-dark",
+    "mock": "docs/mocks/settings-copied.png",
+    "url": "{admin}/settings",
+    "width": 1280,
+    "height": 1000,
+    "scheme": "dark",
+    "scenario": "settings-copied"
+  },
+  {
+    "name": "p3-settings-url-error-dark",
+    "mock": "docs/mocks/settings-url-error.png",
+    "url": "{admin}/settings",
+    "width": 1280,
+    "height": 1000,
+    "scheme": "dark",
+    "scenario": "settings-url-error"
+  },
+  {
+    "name": "p3-settings-remove-dark",
+    "mock": "docs/mocks/settings-remove.png",
+    "url": "{admin}/settings",
+    "width": 1280,
+    "height": 1000,
+    "scheme": "dark",
+    "scenario": "settings-remove"
+  },
+  {
+    "name": "p3-settings-local-dark",
+    "mock": "docs/mocks/settings-local.png",
+    "url": "{admin}/settings",
+    "width": 1280,
+    "height": 1000,
+    "scheme": "dark",
+    "scenario": "settings-local"
+  },
+  {
+    "name": "p3-settings-url-error-mobile",
+    "mock": "docs/mocks/settings-mobile.png",
+    "url": "{admin}/settings",
+    "width": 375,
+    "height": 1100,
+    "scheme": "light",
+    "scenario": "settings-url-error"
+  },
+  {
+    "name": "p3-settings-remove-mobile",
+    "mock": "docs/mocks/settings-mobile.png",
+    "url": "{admin}/settings",
+    "width": 375,
+    "height": 1100,
+    "scheme": "light",
+    "scenario": "settings-remove"
+  },
+  {
     "name": "p4-popup",
     "mock": "docs/mocks/extension-popup.png",
     "url": "{hostSite}/ui-gallery/popup.html",
@@ -401,5 +671,86 @@
     "width": 352,
     "height": 216,
     "scheme": "dark"
+  },
+  {
+    "name": "p2-join-error-limit",
+    "mock": "docs/mocks/join-invite.png",
+    "url": "{admin}/invite/visual",
+    "width": 1280,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "join-error-limit"
+  },
+  {
+    "name": "p2-join-error-limit-dark",
+    "mock": "docs/mocks/join-invite.png",
+    "url": "{admin}/invite/visual",
+    "width": 1280,
+    "height": 760,
+    "scheme": "dark",
+    "scenario": "join-error-limit"
+  },
+  {
+    "name": "p2-join-error-limit-mobile",
+    "mock": "docs/mocks/login-mobile.png",
+    "url": "{admin}/invite/visual",
+    "width": 375,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "join-error-limit"
+  },
+  {
+    "name": "p2-join-error-password-mobile",
+    "mock": "docs/mocks/login-mobile.png",
+    "url": "{admin}/invite/visual",
+    "width": 375,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "join-error-password"
+  },
+  {
+    "name": "p2-join-error-email-mobile",
+    "mock": "docs/mocks/login-mobile.png",
+    "url": "{admin}/invite/visual",
+    "width": 375,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "join-error-email"
+  },
+  {
+    "name": "p2-join-first-local-existing-mobile",
+    "mock": "docs/mocks/login-mobile.png",
+    "url": "{admin}/setup",
+    "width": 375,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "join-first-local-existing"
+  },
+  {
+    "name": "p2-join-invalid-dark",
+    "mock": "docs/mocks/join-invite.png",
+    "url": "{admin}/invite/visual",
+    "width": 1280,
+    "height": 760,
+    "scheme": "dark",
+    "scenario": "join-invalid"
+  },
+  {
+    "name": "p2-join-invalid-mobile",
+    "mock": "docs/mocks/login-mobile.png",
+    "url": "{admin}/invite/visual",
+    "width": 375,
+    "height": 760,
+    "scheme": "light",
+    "scenario": "join-invalid"
+  },
+  {
+    "name": "p3-settings-copied-mobile",
+    "mock": "docs/mocks/settings-mobile.png",
+    "url": "{admin}/settings",
+    "width": 375,
+    "height": 1100,
+    "scheme": "light",
+    "scenario": "settings-copied"
   }
 ]

@@ -41,6 +41,7 @@ export {
 } from "./menu";
 export { CountBadge, createAnnouncer, Initial, LostTag } from "./misc";
 export { Select, type SelectProps } from "./select";
+export { RoleTag, SettingsSection, SiteUrlText } from "./settings";
 export { mountShadowRoot, type ShadowMount } from "./shadow";
 export { adoptUiStyles } from "./styles";
 export { PageWindow, type PageWindowProps, PlaceQuote, WindowHeader } from "./window";

@@ -529,6 +529,12 @@
           "unit": "px"
         }
       },
+      "9": {
+        "$value": {
+          "value": 9,
+          "unit": "px"
+        }
+      },
       "10": {
         "$value": {
           "value": 10,
@@ -1028,6 +1034,16 @@
           },
           "$description": "中身の見出しのページのパス"
         },
+        "section": {
+          "$value": {
+            "fontFamily": "{primitive.font.family.sans}",
+            "fontSize": "{primitive.font.size.16}",
+            "fontWeight": "{primitive.font.weight.bold}",
+            "letterSpacing": "{primitive.font.letter-spacing.normal}",
+            "lineHeight": "{primitive.font.line-height.normal}"
+          },
+          "$description": "設定の項目の見出し（「プロジェクト名」「サイトの URL」）"
+        },
         "empty": {
           "$value": {
             "fontFamily": "{primitive.font.family.sans}",
@@ -1145,6 +1161,9 @@
       },
       "8": {
         "$value": "{primitive.space.8}"
+      },
+      "9": {
+        "$value": "{primitive.space.9}"
       },
       "10": {
         "$value": "{primitive.space.10}"
@@ -1365,6 +1384,20 @@
           "unit": "px"
         },
         "$description": "一覧の行の縮小画像の高さ"
+      },
+      "settings-label-width": {
+        "$value": {
+          "value": 76,
+          "unit": "px"
+        },
+        "$description": "設定の招待リンクの「メンバー用」「ゲスト用」の幅"
+      },
+      "settings-line-min-height": {
+        "$value": {
+          "value": 48,
+          "unit": "px"
+        },
+        "$description": "設定の一覧（サイトの URL、招待リンク、メンバー）の1行の高さの下限"
       },
       "empty-mark": {
         "$value": {

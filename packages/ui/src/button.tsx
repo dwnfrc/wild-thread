@@ -12,6 +12,8 @@ type NativeButton = {
   onClick?: (e: MouseEvent) => void;
   ref?: (el: HTMLButtonElement) => void;
   "aria-describedby"?: string;
+  /** A repeated button's name with its line's (`"<own id> <line's id>"`), as lists of buttons read it (削除 on each line). */
+  "aria-labelledby"?: string;
   /**
    * Cannot be pressed but keeps focus (while a confirmation is being sent): a disabled button would drop focus to
    * body, and keyboard users would lose their place. Looks like a disabled button.

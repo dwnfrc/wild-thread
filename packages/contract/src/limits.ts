@@ -7,6 +7,8 @@ export const projectNameMax = 80;
 export const emailMax = 254;
 export const passwordMin = 8;
 export const passwordMax = 128;
+/** Page paths, site URLs, return addresses and page origins. */
+export const urlMax = 2048;
 
 export const screenshotMaxBytes = 2 * 1024 * 1024;
 export const importMaxBytes = 5 * 1024 * 1024;

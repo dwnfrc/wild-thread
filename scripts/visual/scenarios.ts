@@ -122,6 +122,74 @@ async function signInAnswer(page: Page, status: number, body: object) {
   await page.mouse.move(0, 0);
 }
 
+/** The settings once its items are in. */
+async function settingsReady(page: Page) {
+  await page.locator(".wt-settings__card").first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  await settle(page);
+}
+
+/** The local mode on the shared dev server: what the local settings would answer (docs/mocks/settings.html?mode=local). */
+async function answerLocal(page: Page) {
+  await page.route("**/rpc/site/check", async (route) => {
+    const body = (await (await route.fetch()).json()) as { json: Record<string, unknown> };
+    await route.fulfill({ json: { json: { ...body.json, mode: "local", siteUrls: ["http://localhost:5173"] } } });
+  });
+  await page.route("**/rpc/project/get", async (route) => {
+    const body = (await (await route.fetch()).json()) as {
+      json: { name: string; members: { role: string }[] };
+    };
+    await route.fulfill({
+      json: {
+        json: {
+          name: body.json.name,
+          urls: [
+            { id: 1, url: "http://localhost:5173" },
+            { id: 2, url: "http://localhost:3000" },
+          ],
+          invites: [],
+          members: body.json.members.filter((m) => m.role === "owner"),
+        },
+      },
+    });
+  });
+}
+
+/** A server nobody has begun yet (はじめる), shared or local, with or without the repository's project.json. */
+async function answerSetup(page: Page, mode: "shared" | "local", projectName: string | null) {
+  await page.route("**/rpc/site/check", async (route) => {
+    const body = (await (await route.fetch()).json()) as { json: Record<string, unknown> };
+    await route.fulfill({ json: { json: { ...body.json, mode, needsSetup: true, projectName } } });
+  });
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator(".wt-auth__form").waitFor();
+}
+
+/** An invite link for guests of the demo project, answered in the browser (no token of the dev data is needed). */
+async function answerInvite(page: Page) {
+  await page.route("**/rpc/auth/lookupInvite", (route) =>
+    route.fulfill({ json: { json: { projectName: "サイトリニューアル", role: "guest" } } }),
+  );
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator(".wt-auth__form input").first().waitFor();
+}
+
+/** Fills a sign-up form as the mocks show it, and leaves nothing focused. */
+async function fill(page: Page, fields: Record<string, string>) {
+  for (const [label, value] of Object.entries(fields)) await page.getByLabel(label, { exact: true }).fill(value);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+}
+
+async function submitAndBlur(page: Page, name: string, shows = ".wt-field__error") {
+  await page.getByRole("button", { name }).click();
+  await page.locator(shows).first().waitFor();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.mouse.move(0, 0);
+  await settle(page);
+}
+
+const invited = { 名前: "田中", メールアドレス: "tanaka@client.example.jp", パスワード: "password" };
+
 type Scenario = { session: Session; run: (page: Page, context: BrowserContext, origins: Origins) => Promise<void> };
 
 export const scenarios: Record<string, Scenario> = {
@@ -289,6 +357,155 @@ export const scenarios: Record<string, Scenario> = {
           await route.fulfill({ json: { json: { ...body.json, mode: "local", siteUrls: ["http://localhost:5173"] } } });
         }),
       ),
+  },
+  // The states' phone and dark versions without a mock of their own are compared with settings-mobile.png and the
+  // light mock of the state (map.json).
+  settings: { session: "kato", run: settingsReady },
+  "settings-copied": {
+    session: "kato",
+    run: async (page, context, origins) => {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: origins.admin });
+      await settingsReady(page);
+      await page.locator(".wt-settings__invites li").first().getByRole("button", { name: "コピー" }).click();
+      await page.locator(".wt-settings__copied").waitFor();
+      await page.mouse.move(0, 0);
+      await settle(page);
+    },
+  },
+  "settings-url-error": {
+    session: "kato",
+    run: async (page) => {
+      await settingsReady(page);
+      await page.getByLabel("追加するサイトの URL").fill("staging.example");
+      await page.getByRole("button", { name: "追加" }).click();
+      await page.locator(".wt-field__error").waitFor();
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await page.mouse.move(0, 0);
+      await settle(page);
+    },
+  },
+  "settings-remove": {
+    session: "kato",
+    run: async (page) => {
+      await settingsReady(page);
+      await page
+        .locator(".wt-settings__members li")
+        .filter({ hasText: "田中" })
+        .getByRole("button", { name: "削除" })
+        .click();
+      await page.getByRole("alertdialog").waitFor();
+      await settle(page);
+    },
+  },
+  "settings-local": {
+    session: "kato",
+    run: async (page) => {
+      await answerLocal(page);
+      await page.reload({ waitUntil: "networkidle" });
+      await settingsReady(page);
+    },
+  },
+  // The join and setup screens have no phone mocks: phones are compared with login-mobile.png, the frame they share
+  // with the sign-in (design-spec 6.8), and dark versions with the light mock of the state.
+  "join-invite": {
+    session: "none",
+    run: async (page) => {
+      await answerInvite(page);
+      await fill(page, invited);
+      await settle(page);
+    },
+  },
+  "join-error-password": {
+    session: "none",
+    run: async (page) => {
+      await answerInvite(page);
+      await fill(page, { ...invited, パスワード: "pass" });
+      await submitAndBlur(page, "アカウントを作成して参加");
+    },
+  },
+  "join-error-email": {
+    session: "none",
+    run: async (page) => {
+      await answerInvite(page);
+      await fill(page, { ...invited, メールアドレス: "tanaka@client" });
+      await submitAndBlur(page, "アカウントを作成して参加");
+    },
+  },
+  "join-error-limit": {
+    session: "none",
+    // No PNG of the mock's state (login.html?page=invite&error=limit): compared with join-invite.png; the line above
+    // the button is login-limit.png's.
+    run: async (page) => {
+      await answerInvite(page);
+      await page.route("**/rpc/auth/join", (route) =>
+        route.fulfill({
+          status: 429,
+          json: {
+            json: {
+              defined: true,
+              code: "TOO_MANY_REQUESTS",
+              status: 429,
+              message: "rate limited",
+              data: { reason: "RATE_LIMITED", requestId: "visual" },
+            },
+          },
+        }),
+      );
+      await fill(page, invited);
+      await submitAndBlur(page, "アカウントを作成して参加", ".wt-form-error");
+    },
+  },
+  "join-invalid": {
+    session: "none",
+    // No mock: the stale link shows only its heading (design-spec 6.8), compared with join-invite.png for the frame.
+    run: async (page) => {
+      await page.route("**/rpc/auth/lookupInvite", (route) =>
+        route.fulfill({
+          status: 404,
+          json: {
+            json: {
+              defined: true,
+              code: "NOT_FOUND",
+              status: 404,
+              message: "invite revoked",
+              data: { reason: "INVITE_REVOKED", requestId: "visual" },
+            },
+          },
+        }),
+      );
+      await page.reload({ waitUntil: "networkidle" });
+      await page.locator(".wt-auth__head").waitFor();
+      await settle(page);
+    },
+  },
+  "join-first": {
+    session: "none",
+    run: async (page) => {
+      await answerSetup(page, "shared", null);
+      await fill(page, {
+        プロジェクト名: "サイトリニューアル",
+        名前: "加藤",
+        メールアドレス: emails.kato,
+        パスワード: "password",
+      });
+      await settle(page);
+    },
+  },
+  "join-first-local": {
+    session: "none",
+    run: async (page) => {
+      await answerSetup(page, "local", null);
+      await fill(page, { プロジェクト名: "サイトリニューアル", 名前: "加藤" });
+      await settle(page);
+    },
+  },
+  "join-first-local-existing": {
+    session: "none",
+    run: async (page) => {
+      await answerSetup(page, "local", "サイトリニューアル");
+      await fill(page, { 名前: "佐藤" });
+      await settle(page);
+    },
   },
   login: { session: "none", run: signInForm },
   "login-error": {

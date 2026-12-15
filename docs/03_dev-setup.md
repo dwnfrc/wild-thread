@@ -227,6 +227,17 @@ make visual
 
 `make e2e` と `make visual` は、起動している開発サーバー（`make dev` か `make dev-local`）のデータを使う。E2E は作ったコメントを最後に消す。どちらもデモデータ（`make db-seed`、`make db-seed-local`）の状態を前提にし、ログインするときは `.env` の `SEED_PASSWORD` を使う。ログインは同じアドレスから1分に10回までなので（02-01 の7章）、共有の動き方で `make e2e` を続けて流すと、後の回のログインが 429 で断られて失敗する。続けて流すときは1分あける。ブラウザからは、その PC のアドレス（localhost、127.0.0.1）の外へは要求を出さない（デモのサイトの URL には実在するホスティングのドメインが入っているため）。
 
+「はじめる」からの流れ（`e2e/setup.spec.ts`。通すことは 02-01 の10章）は、アカウントが1つもないサーバーでだけ動き、デモデータのサーバーでは飛ばす。確かめるときは、動いている開発サーバーを `make down` で止めてから、空のフォルダを `DATA_DIR` にして流す。`DATA_DIR` はコンテナの中のパスで、`/tmp` の下ならリポジトリに何も残らない。
+
+```bash
+make down
+DATA_DIR=/tmp/wild-thread-empty make e2e E2E_SPEC=e2e/setup.spec.ts
+WILD_THREAD_MODE=local DATA_DIR=/tmp/wild-thread-empty-local make e2e E2E_SPEC=e2e/setup.spec.ts
+make down
+```
+
+`make e2e` は、開発サーバーが動いていなければ、そのときの `DATA_DIR` で起動し、終わると止める。最後の `make down` でコンテナと一緒にそのデータも消える（消さずにもう一度流すと、はじめたあとのサーバーなので飛ばす）。
+
 `make visual` は共有の動き方の開発サーバー（`make dev`）で撮る（ログインを通って状態を作るため）。何を撮って、どう確かめるかは ADR-016。撮る画面と状態は `scripts/visual/map.json`、状態の作り方は `scripts/visual/scenarios.ts`。一部だけ撮り直すときは、`VISUAL_ONLY=p1-thread,p2-login make visual` のように名前を並べる。
 
 ---

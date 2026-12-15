@@ -224,6 +224,10 @@
   font: var(--wt-font-admin-title);
   letter-spacing: var(--wt-font-admin-title-letter-spacing);
 }
+/* The headings take focus only from the screens (after 再試行), as a place to read on from. */
+:is(.wt-auth__head, .wt-admin__title) h1:focus {
+  outline: none;
+}
 .wt-admin__count {
   color: var(--wt-color-text-2);
 }
