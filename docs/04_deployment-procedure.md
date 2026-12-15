@@ -64,7 +64,7 @@ publish  まだないものだけ：git タグ、GHCR へ push（skopeo）、npm
 
 ## 3. 初回のセットアップ
 
-npm を先に出してから、リポジトリに push する。最初の push は、すべてのファイルを変わったものとして扱うので、`release/version` も含まれ、`release.yml` がその場で動く。npm がまだないと、git タグと GHCR のイメージを出したところで、npm の公開で失敗する。
+npm を先に出してから、リポジトリを作って push し、Release を手で流す。`release.yml` は、npm がまだないと、git タグと GHCR のイメージを出したところで、npm の公開で失敗する（trusted publisher をまだ登録していないため）。
 
 ### Step 1: npm（最初の版だけ手元から公開する）
 
@@ -85,7 +85,7 @@ npm publish --access public
 
 ### Step 2: GitHub のリポジトリ
 
-- `dwnfrc/wild-thread` を作り、main を push する。`ci.yml` と `release.yml` が動く。`release.yml` は、`release/version` の版の git タグ、GHCR のイメージ、GitHub Release を出す（npm は Step 1 で出ているので出さず、`latest` も付け替えない）
+- `dwnfrc/wild-thread` を作り、main を push する。`ci.yml` が動く。新しいリポジトリへの最初の push では、`release.yml` は動かない（`release/version` の paths の絞り込みに当たらなかった）
 - Settings → Actions → General → Workflow permissions は既定の読むだけのままにする。`release.yml` は仕事ごとに要る権限だけを求め（2章）、GHCR への push も `GITHUB_TOKEN` で行うので、Secrets は要らない
 
 ### Step 3: 拡張機能の ID
@@ -97,9 +97,11 @@ openssl genrsa 2048 | openssl pkcs8 -topk8 -nocrypt -out wild-thread-extension.p
 openssl rsa -in wild-thread-extension.pem -pubout -outform DER | base64 -w0   # manifest の key
 ```
 
-### Step 4: 最初のリリースのあと
+### Step 4: 最初のリリース
 
-Step 2 の `release.yml` が通ったら、GHCR のパッケージの公開範囲を Public にする（使う人が `docker pull` できるように）。`release.yml` が動かなかったときや途中で止まったときは、Actions の画面で Release を main で手で流す（まだないものだけを出す。2章）。
+Actions の画面（または `gh workflow run release.yml --ref main`）で、Release を main で手で流す。`release/version` の版の git タグ、GHCR のイメージ、GitHub Release を出す（npm は Step 1 で出ているので出さず、`latest` も付け替えない）。最初の実行では、GHCR のパッケージができた直後に、2つ目のイメージの blob を確かめるところで 403 で止まった。流し直すと通った（まだないものだけを出すので、途中で止まったら流し直してよい。2章）。
+
+通ったら、GHCR のパッケージ（`https://github.com/orgs/dwnfrc/packages/container/package/wild-thread`）の Package settings で、公開範囲を Public にする（使う人がログインせずに `docker pull` できるように）。
 
 ## 4. 自分でサーバーを立てる（使う人の手順）
 
