@@ -2,6 +2,12 @@
 
 Changes in each version. Each version's section starts with "## <version>" (the release steps are in `docs/04_deployment-procedure.md`).
 
+## 0.1.3
+
+- On-page screens: pins stay on the screen when their place reaches its edge, and pins that would cover each other sit side by side. The comment field and a pin's thread stay on the screen, over the place when there is no room beside it. Focusing or clicking a pin that is in view no longer scrolls the page, so the first click opens its thread.
+- Admin: the browser tab shows the wild-thread mark as its favicon.
+- Chrome extension: the toolbar and the extensions page show the wild-thread mark instead of a letter.
+
 ## 0.1.2
 
 - The READMEs on GitHub and npm show the wild-thread mark at the top. No changes to the server, the on-page screens or the extension.
