@@ -1,31 +1,33 @@
 # wild-thread
 
-デプロイした Web ページ（localhost、ステージング、プレビューを含む）の上で、気になる箇所を選んでコメントし、スレッドでやり取りするレビューの道具。
+A review tool for web pages. Open a deployed page (localhost, staging and preview deploys included), pick the part you want to talk about, leave a comment, and discuss it in a thread on the page.
 
-- レビューする人は、ブラウザでページを開き、要素やテキストを選んでコメントする
-- 作った人は、管理画面のコメント一覧で未解決を確かめ、エクスポートして AI エージェントに渡すか、自分で直す
-- 直したページを開くと、コメントは同じ箇所に出る。位置を復元できなかったコメントは「対象が見つからない」として残る
+- Reviewers open the page in a browser and comment on an element or a piece of text.
+- The person who made the page checks the open comments in the comment list, then fixes the page or exports the comments for an AI agent.
+- When the fixed page is opened, each comment shows at the same place. A comment whose place cannot be found is kept and marked "Target not found".
 
-サーバーは自分で立てる。動き方は2つある。
+You run the server yourself. It works in one of two modes:
 
-- 共有：チームのメンバーや社外のクライアントにもコメントしてもらう。招待リンクとログインで使う
-- ローカル：開発中のページに、各自の PC でコメントを残す。ログインはない。コメントは作業中のリポジトリの `.wild-thread/` にファイルとして保存し、git でチームと同期する
+- Shared: team members and clients comment too, with invite links and sign-in.
+- Local: comments on pages under development on your own PC, without sign-in. They are saved as files in `.wild-thread/` of the repository you work in, and git shares them with your team.
 
-## 使い方
+The screens are in English and Japanese, following the browser's language.
 
-サーバーを立てる手順は [docs/04_deployment-procedure.md](docs/04_deployment-procedure.md) の4章。立てたら、ブラウザでサーバーの URL を開き、「wild-thread をはじめる」でプロジェクトを作る。共有では、設定でコメントを付けるページのサイトの URL を登録する（ローカルでは、その PC のアドレスで開いたページなら登録しなくてよい）。
+## Usage
 
-ページにコメントを出す方法は3つある。どれも、サイトの URL に当てはまるページでだけ表示する。
+How to run the server is in section 4 of [docs/04_deployment-procedure.md](docs/04_deployment-procedure.md). Once it runs, open its URL in a browser and create the project with "Get started". In the shared mode, add the origins of the pages to review under "Site URLs" in Settings. In the local mode, pages opened at this PC's addresses need no setting.
 
-### script タグ
+There are three ways to show the comments on a page. Each shows them only on pages that match the site URLs.
+
+### Script tag
 
 ```html
 <script src="https://wild-thread.example.com/overlay.js" defer></script>
 ```
 
-`src` は自分のサーバーの URL にする。
+Point `src` at your own server.
 
-### npm パッケージ
+### npm package
 
 ```bash
 npm install wild-thread
@@ -37,14 +39,14 @@ import { init } from "wild-thread";
 init({ server: "https://wild-thread.example.com" });
 ```
 
-### Chrome 拡張
+### Chrome extension
 
-ページに組み込まずに使える（デスクトップの Chrome だけ）。入れ方は [docs/04_deployment-procedure.md](docs/04_deployment-procedure.md) の4章の「Chrome 拡張を入れる」。
+Works without adding anything to the page (desktop Chrome only). How to install it is under "Chrome 拡張を入れる" in section 4 of [docs/04_deployment-procedure.md](docs/04_deployment-procedure.md).
 
-## 開発
+## Development
 
-開発環境の作り方、コマンド、テストは [docs/03_dev-setup.md](docs/03_dev-setup.md)。設計の文書の一覧と読む順は [docs/README.md](docs/README.md)。
+The development setup, commands and tests are in [docs/03_dev-setup.md](docs/03_dev-setup.md). The design documents and the order to read them are listed in [docs/README.md](docs/README.md). The documents under `docs/` are written in Japanese.
 
-## ライセンス
+## License
 
-MIT（[LICENSE](LICENSE)）。
+MIT ([LICENSE](LICENSE)).

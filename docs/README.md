@@ -32,7 +32,7 @@
 | 層 | 中身 | 扱い |
 |----|------|------|
 | ソース | design-spec.md、screen_flow.mermaid、01〜06 | 正。変わったらここを直す |
-| 派生 | リポジトリのルートの CLAUDE.md（AGENTS.md はそのリンク）と README.md（使う人への案内。中身は 04 と 03 を指す）、claude-code-prompts.md、06 から作る CSS 変数（`packages/tokens`） | ソースから作り直す（README.md と CLAUDE.md は /draft:prep のほかに手でも直す）。ソースと食い違ったらソースが正 |
+| 派生 | リポジトリのルートの CLAUDE.md（AGENTS.md はそのリンク）と README.md（使う人への案内。英語で書く。中身は 04 と 03 を指す）、claude-code-prompts.md、06 から作る CSS 変数（`packages/tokens`） | ソースから作り直す（README.md と CLAUDE.md は /draft:prep のほかに手でも直す）。ソースと食い違ったらソースが正 |
 | アーカイブ | concept.md、brainstorm-notes.md、mocks/（Phase 5 のあと）、実装を終えた FDD | 決めた時点の記録。設計の入力にしない |
 
 ### どの事実をどこが持つか
