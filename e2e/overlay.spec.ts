@@ -387,4 +387,88 @@ test.describe("コメント表示とスレッド", () => {
     await expect(mark(page)).toHaveAttribute("aria-label", "コメント 未解決3件");
     await expect(pins(page)).toHaveCount(2);
   });
+
+  test("画面より高い箇所を選んでも、入力欄は箇所に重ねて画面の中に開く。そのピンは押してもページを動かさず、画面の外からフォーカスすると戻る（6.1、6.10）", async ({
+    browser,
+  }) => {
+    const page = await openPricing(browser);
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await mark(page).click();
+    await page.getByRole("menuitem", { name: "コメントを追加" }).click();
+    // The main column's own padding, left of its sections: a press there picks <main> itself, taller than the screen.
+    const main = await page.locator("main").boundingBox();
+    if (!main) throw new Error("no main");
+    expect(main.height).toBeGreaterThan(600);
+    await page.mouse.click(main.x + 6, main.y + 120);
+    const field = page.getByRole("textbox", { name: "コメント" });
+    await expect(field).toBeFocused();
+    const compose = page.locator("wild-thread-root").locator(".wt-window").filter({ has: field });
+    const box = await compose.boundingBox();
+    if (!box) throw new Error("no window");
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(600);
+    await field.fill("ページ全体の余白を見直してください");
+    const created = page.waitForResponse((r) => r.url().endsWith("/rpc/thread/create"));
+    await page.getByRole("button", { name: "コメント", exact: true }).click();
+    const { json } = (await (await created).json()) as { json: { thread: { id: string } } };
+    made.push(json.thread.id);
+    await expect(mark(page)).toHaveAttribute("aria-label", "コメント 未解決4件");
+
+    // Its pin is in view; pressing it must not scroll the page (the press would miss), and the thread opens at once.
+    const pin = pins(page).first();
+    await expect(pin).toBeInViewport({ ratio: 1 });
+    const before = await page.evaluate(() => window.scrollY);
+    await pin.click();
+    const thread = page.locator("wild-thread-root").getByRole("dialog");
+    await expect(thread).toContainText("ページ全体の余白を見直してください");
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    await page.keyboard.press("Escape");
+    await expect(thread).toHaveCount(0);
+
+    // Scrolled until <main>'s top is above the screen: its pin goes out of view with the corner. Taken by focus (as
+    // Tab would), the page goes back to the place's top and the pin shows.
+    // Escape gave the focus back to the pin; it moves to the mark first, so that taking the pin is a move.
+    await mark(page).focus();
+    await page.evaluate(() => window.scrollBy(0, 300));
+    await expect(pin).not.toBeInViewport();
+    await pin.focus();
+    await expect(pin).toBeInViewport({ ratio: 1 });
+  });
+
+  test("ページの右上の端まで広がった箇所でも、入力欄、ピン、スレッドが画面に収まる（6.1、6.2）", async ({
+    browser,
+  }) => {
+    const page = await openPricing(browser);
+    await mark(page).click();
+    await page.getByRole("menuitem", { name: "コメントを追加" }).click();
+    // Left of the centred header row: the full-width <header> itself, at the page's top and right edges.
+    const header = await page.locator("header.host-header").boundingBox();
+    if (!header) throw new Error("no header");
+    await page.mouse.click(header.x + 6, header.y + header.height / 2);
+    const field = page.getByRole("textbox", { name: "コメント" });
+    await expect(page.locator("wild-thread-root").locator(".wt-window").filter({ has: field })).toBeInViewport({
+      ratio: 1,
+    });
+    await field.fill("ヘッダーの高さを揃えてください");
+    const created = page.waitForResponse((r) => r.url().endsWith("/rpc/thread/create"));
+    await page.getByRole("button", { name: "コメント", exact: true }).click();
+    const { json } = (await (await created).json()) as { json: { thread: { id: string } } };
+    made.push(json.thread.id);
+    await expect(mark(page)).toHaveAttribute("aria-label", "コメント 未解決4件");
+    const author = mode === "shared" ? "佐藤" : "加藤";
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    // The new pin is the one on the header's corner: the first in the page's order.
+    const pin = pins(page).first();
+    await expect(pin).toHaveAttribute("aria-label", `${author}のコメント`);
+    await expect(pin).toBeInViewport({ ratio: 1 });
+    const at = await pin.boundingBox();
+    if (!at) throw new Error("no pin");
+    expect(at.x + at.width).toBeLessThanOrEqual(width);
+    expect(at.y).toBeGreaterThanOrEqual(0);
+    // The thread opens beside the pin on the right edge: on its left, wholly in view.
+    await pin.click();
+    const thread = page.locator("wild-thread-root").getByRole("dialog");
+    await expect(thread).toContainText("ヘッダーの高さを揃えてください");
+    await expect(thread).toBeInViewport({ ratio: 1 });
+  });
 });

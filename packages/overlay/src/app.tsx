@@ -17,10 +17,21 @@ import { type Api, isSignedOutError, logError, reasonOf } from "./api";
 import type { HashRequest } from "./hash";
 import { watchPath } from "./navigation";
 import { type Picked, pageSelection, startPicking } from "./picker";
-import { type Box, boxOf, highlightBox, nodeOf, type Place, pinSpots, placeOf } from "./places";
+import {
+  type Box,
+  boxOf,
+  cornerOf,
+  highlightBox,
+  nodeOf,
+  type Place,
+  pinInView,
+  pinSpots,
+  placeOf,
+  viewOf,
+} from "./places";
 import type { ScreenshotStyle } from "./screenshot";
 import { whenSettled } from "./settle";
-import { spaceOf } from "./space";
+import { sizeOf, spaceOf } from "./space";
 import { ComposeForm, ThreadState, ThreadView } from "./windows";
 
 export type OverlayProps = {
@@ -167,12 +178,26 @@ export function Overlay(props: OverlayProps) {
   });
   /** While choosing a place or writing a comment, pins cannot be pressed: a thread would open beside the field. */
   const pinsInert = () => state.picking || state.compose !== null;
-  /** A pin taken by Tab may sit off screen (the layer is fixed); its place is scrolled into view, and the pin follows. */
+  /**
+   * A pin taken by Tab may sit off screen (the layer is fixed); its place is scrolled into view, and the pin follows.
+   * A pin already in view moves nothing: the page would shift under a press, and the press would miss the pin.
+   */
   const showPlace = (id: string) => {
+    const spot = state.spots[id];
+    const view = viewOf();
+    if (spot && pinInView(spot, view, sizeOf("pin"))) return;
     const place = places.get(id);
-    const node = place ? nodeOf(place) : null;
-    const element = node instanceof Element ? node : node?.parentElement;
-    element?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+    if (!place) return;
+    const node = nodeOf(place);
+    const element = node instanceof Element ? node : node.parentElement;
+    const corner = cornerOf(place);
+    // An element whose top is above the screen goes to its top, where the pin's corner is: "nearest" leaves an element
+    // taller than the screen where it is.
+    element?.scrollIntoView({
+      block: place.kind === "element" && corner && corner.y < 0 ? "start" : "nearest",
+      inline: "nearest",
+      behavior: "instant",
+    });
   };
   const threadOf = (id: string) =>
     state.threads.find((thread) => thread.id === id) ?? (state.extra?.id === id ? state.extra : undefined);
@@ -183,7 +208,11 @@ export function Overlay(props: OverlayProps) {
   const layout = () => {
     frame = 0;
     if (pinned().some((id) => isDetached(id))) scheduleRestoreAgain();
-    const spots = pinSpots(pinned().flatMap((id) => (places.has(id) ? [{ id, place: places.get(id) as Place }] : [])));
+    const spots = pinSpots(
+      pinned().flatMap((id) => (places.has(id) ? [{ id, place: places.get(id) as Place }] : [])),
+      viewOf(),
+      sizeOf("pin"),
+    );
     const hover = hoverElement ? boxOf({ kind: "element", element: hoverElement }) : null;
     const selected = composePlace ? boxOf(composePlace) : null;
     setState((s) => {
@@ -1007,6 +1036,7 @@ export function Overlay(props: OverlayProps) {
         gutter={spaceOf("10")}
         labelledBy={ids.compose}
         keepOpenOnOutside
+        overlap
         class="wt-window--compose"
       >
         <Show when={state.compose}>
@@ -1040,6 +1070,7 @@ export function Overlay(props: OverlayProps) {
         // overlay.html: beside a pin, the window's top is a little above the pin's; above the mark, it keeps the
         // menu's distance.
         shift={windowShift()}
+        overlap={state.view?.at === "pin"}
         gutter={windowGutter()}
         labelledBy={ids.thread}
       >

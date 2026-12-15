@@ -17,11 +17,12 @@ export function wildThreadTokens(): Plugin {
     load(loadId) {
       if (loadId !== resolvedId) return undefined;
       this.addWatchFile(tokenFile);
-      const { css, markFilter, space } = convertTokens(JSON.parse(readFileSync(tokenFile, "utf8")));
+      const { css, markFilter, space, size } = convertTokens(JSON.parse(readFileSync(tokenFile, "utf8")));
       return [
         `export const tokenCss = ${JSON.stringify(css)};`,
         `export const markFilter = ${JSON.stringify(markFilter)};`,
         `export const space = ${JSON.stringify(space)};`,
+        `export const size = ${JSON.stringify(size)};`,
         "",
       ].join("\n");
     },

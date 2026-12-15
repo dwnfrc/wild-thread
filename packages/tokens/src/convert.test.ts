@@ -5,7 +5,7 @@ import { convertTokens } from "./convert";
 
 // Tests run from the repository root (make test).
 const tokenFile = JSON.parse(readFileSync(join(process.cwd(), "docs/06_design-tokens.json"), "utf8"));
-const { css, markFilter } = convertTokens(tokenFile);
+const { css, markFilter, size } = convertTokens(tokenFile);
 const [light = "", dark = ""] = css.split("@media (prefers-color-scheme: dark)");
 
 describe("docs/06_design-tokens.json", () => {
@@ -34,6 +34,12 @@ describe("docs/06_design-tokens.json", () => {
   test("only the semantic layer is emitted, with every alias resolved", () => {
     expect(css).not.toContain("primitive");
     expect(css).not.toMatch(/\{[a-z]/);
+  });
+
+  test("sizes in px are numbers for script; sizes in other units are left out", () => {
+    expect(size.pin).toBe(26);
+    expect(size["window-width"]).toBe(328);
+    expect(size["sheet-max-height"]).toBeUndefined();
   });
 
   test("the mark's filter parameters are numbers for the SVG attributes", () => {
