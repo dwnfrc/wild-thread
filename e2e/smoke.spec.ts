@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectFavicons } from "./icons";
 
 const admin = `http://localhost:${process.env.PUBLIC_PORT ?? 4310}`;
 const hostSite = `http://localhost:${process.env.HOST_SITE_PORT ?? 4320}`;
@@ -14,6 +15,11 @@ test("管理画面の SPA が開き、未ログインならログインに送る
   await page.goto(`${admin}/`);
   await expect(page).toHaveURL(new RegExp(`${admin}/(login|comments|setup)`));
   await expect(page.locator(".wt-auth, .wt-admin").first()).toBeAttached();
+});
+
+test("管理画面のタブに、印の favicon を出す（4.4）", async ({ page }) => {
+  await page.goto(`${admin}/login`);
+  await expectFavicons(page);
 });
 
 test("架空の対象ページが開き、overlay.js を組み込んでいる", async ({ page }) => {

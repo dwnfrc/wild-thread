@@ -832,7 +832,7 @@
         },
         "on-ink": {
           "$value": "{primitive.color.white}",
-          "$description": "ピンの頭文字、ピンの白い縁"
+          "$description": "ピンの頭文字、ピンと印の白い縁（右下の印、favicon、拡張機能のアイコン）"
         },
         "badge": {
           "$value": "{primitive.color.white}",
@@ -1634,11 +1634,11 @@
       }
     },
     "mark": {
-      "$description": "印の縁の揺らぎ（SVG の feTurbulence と feDisplacementMap）。形のパスは packages/ui の SVG が持つ",
+      "$description": "印の縁の揺らぎ（SVG の feTurbulence と feDisplacementMap）。形は packages/ui/src/mark-shape.ts が持つ",
       "turbulence-frequency": {
         "$type": "number",
         "$value": 1.1,
-        "$description": "右下の印、ヘッダー、拡張機能の設定、手描きの下線"
+        "$description": "右下の印、ヘッダー、拡張機能の設定、手描きの下線、favicon、拡張機能のアイコン"
       },
       "turbulence-frequency-large": {
         "$type": "number",
@@ -1656,7 +1656,7 @@
       "roughness": {
         "$type": "number",
         "$value": 0.7,
-        "$description": "右下の印、ヘッダー、拡張機能の設定、手描きの下線"
+        "$description": "右下の印、ヘッダー、拡張機能の設定、手描きの下線、favicon、拡張機能のアイコン"
       },
       "roughness-large": {
         "$type": "number",

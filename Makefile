@@ -25,7 +25,7 @@ define with_dev_running
 	$(COMPOSE) exec -T dev bun scripts/wait-ready.ts && $(1)
 endef
 
-.PHONY: setup dev dev-local down shell build npm-build test e2e e2e-empty visual lint lint-workflows format ext-build ext-zip \
+.PHONY: setup dev dev-local down shell build npm-build test e2e e2e-empty visual icons lint lint-workflows format ext-build ext-zip \
   image image-oci \
   image-check doc-lint \
   db-generate db-migrate db-seed db-seed-local db-studio db-studio-local backup
@@ -93,6 +93,11 @@ e2e-empty:
 # first: the popup is shot from apps/extension/.output/chrome-mv3.
 visual: ext-build
 	$(call with_dev_running,$(COMPOSE) --profile e2e run --rm --no-deps -e VISUAL_ONLY e2e node scripts/visual/run.ts)
+
+# The favicon and the extension's icons, drawn from the mark and the tokens (scripts/icons.ts). Run it after changing
+# either, and commit the images. The e2e container shares the dev container's network, so that one has to run.
+icons:
+	$(call with_dev_running,$(COMPOSE) --profile e2e run --rm --no-deps e2e node scripts/icons.ts)
 
 lint:
 	$(RUN) sh -c 'npx --no -- biome check . \

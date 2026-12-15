@@ -3,6 +3,7 @@
 // its network, so the page-side screens, the admin and the fonts must all come from the image. Elsewhere it is skipped.
 import { createServer, type Server } from "node:http";
 import { expect, type Page, test } from "@playwright/test";
+import { expectFavicons } from "./icons";
 
 const mode = process.env.IMAGE_CHECK;
 const server = "http://localhost:4310";
@@ -46,6 +47,8 @@ async function comment(page: Page, text: string) {
 async function seenInAdmin(page: Page, text: string) {
   await page.goto(`${server}/comments`);
   await expect(page.locator(".wt-row").filter({ hasText: text })).toHaveCount(1);
+  // The built admin's favicons are served from the image's /assets/.
+  for (const href of await expectFavicons(page)) expect(href.startsWith(`${server}/assets/`), href).toBe(true);
 }
 
 /** The fonts come from the image itself (ADR-009): the server finds them in its node_modules, installing nothing. */
