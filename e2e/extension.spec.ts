@@ -2,11 +2,12 @@
 // output: the popup connects to the dev server, and on the fictional site without its script tag (?embed=0) the
 // extension draws the page's screens, signs in through its own window, comments, replies and resolves. It runs in
 // whichever mode the dev server was started and removes the comments it makes.
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type APIRequestContext, type BrowserContext, chromium, expect, type Page, test } from "@playwright/test";
 import { distributedExtensionId } from "../packages/contract/src/extension-id";
+import { pngSize } from "./icons";
 
 const admin = `http://localhost:${process.env.PUBLIC_PORT ?? 4310}`;
 const hostSite = `http://localhost:${process.env.HOST_SITE_PORT ?? 4320}`;
@@ -86,6 +87,28 @@ test.describe("Chrome 拡張", () => {
       }
     });
     expect(level).toBe("ok");
+  });
+
+  test("拡張機能のアイコンは印で、16、32、48、128 の大きさがある（4.4）", async () => {
+    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+    const icons = await worker.evaluate(async () => {
+      const { runtime } = (globalThis as unknown as Extension).chrome;
+      const listed = runtime.getManifest().icons ?? {};
+      return Promise.all(
+        Object.entries(listed).map(async ([size, path]) => {
+          const res = await fetch(runtime.getURL(path));
+          const bytes = Array.from(new Uint8Array(await res.arrayBuffer()));
+          return { size, ok: res.ok, type: res.headers.get("content-type"), bytes };
+        }),
+      );
+    });
+    expect(icons.map((icon) => icon.size).sort((a, b) => Number(a) - Number(b))).toEqual(["16", "32", "48", "128"]);
+    for (const { size, ok, type, bytes } of icons) {
+      expect({ ok, type }, size).toEqual({ ok: true, type: "image/png" });
+      const file = readFileSync(join(process.cwd(), `apps/extension/public/icon/${size}.png`));
+      expect(Buffer.from(bytes).equals(file), `icon ${size} is the committed image (make icons)`).toBe(true);
+      expect(pngSize(file), `icon ${size}`).toEqual({ width: Number(size), height: Number(size) });
+    }
   });
 
   test("設定：URL の形が違えば欄の下に出し、保存するとつながってプロジェクト名を出す（6.9）", async () => {
@@ -246,10 +269,14 @@ test.describe("Chrome 拡張", () => {
   });
 });
 
-/** The extension page's own chrome API (its popup page), as far as the test uses it. */
+/** The extension's own chrome API (in its popup page or its service worker), as far as the test uses it. */
 type Extension = {
   chrome: {
-    runtime: { sendMessage: (message: unknown) => Promise<unknown> };
+    runtime: {
+      sendMessage: (message: unknown) => Promise<unknown>;
+      getManifest: () => { icons?: Record<string, string> };
+      getURL: (path: string) => string;
+    };
     storage: { local: { setAccessLevel: (options: { accessLevel: string }) => Promise<void> } };
   };
 };

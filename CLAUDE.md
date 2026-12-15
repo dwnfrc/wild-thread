@@ -51,6 +51,7 @@
 - `make e2e`: E2E（Playwright）
 - `make e2e-empty`: 「はじめる」からの流れの E2E を、空のサーバーで流す（開発サーバーを止めてから）
 - `make visual`: モックとの見比べ画像を `artifacts/visual/` に作る
+- `make icons`: 印とトークンから favicon と拡張機能のアイコンを作る（画像はコミットする）
 - `make lint`: Biome と型チェック
 - `make lint-workflows`: GitHub Actions のワークフローを actionlint で検査
 - `make format`: Biome で整形

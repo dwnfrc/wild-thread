@@ -268,6 +268,7 @@ make e2e-empty
 | `make e2e` | E2E |
 | `make e2e-empty` | 「はじめる」からの流れの E2E を、共有とローカルの空のサーバーで流す（開発サーバーを止めてから） |
 | `make visual` | モックとの見比べ画像を作る |
+| `make icons` | 印とトークンから、管理画面の favicon（`apps/admin/src/assets/`）と拡張機能のアイコン（`apps/extension/public/icon/`）を作る。印の形かトークンの色や揺らぎを変えたら流し、できた画像をコミットする（`favicon.svg` が古いと `make test` が落ちる。02-01 の10章）。PNG は E2E のコンテナの Chromium で描く。E2E のコンテナは開発のコンテナのネットワークを使うので、開発サーバーが動いていなければ起動し、終わると止める |
 | `make lint` | Biome の lint と、TypeScript の型チェック |
 | `make lint-workflows` | `.github/workflows/` を actionlint で検査する（1章の版のイメージを取ってきて動かす） |
 | `make format` | Biome で整形する |
