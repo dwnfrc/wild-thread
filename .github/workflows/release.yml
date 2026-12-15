@@ -171,8 +171,9 @@ jobs:
       - name: npm package
         if: needs.plan.outputs.npm == 'true'
         # Marked next for now; latest moves last, with the others. No lifecycle scripts: this job holds the publishing
-        # permissions and runs nothing that came out of the build.
-        run: npm publish release-files/npm --access public --tag next --ignore-scripts
+        # permissions and runs nothing that came out of the build. The ./ makes it a folder: npm reads a bare
+        # release-files/npm as the GitHub repository release-files/npm.
+        run: npm publish ./release-files/npm --access public --tag next --ignore-scripts
       - name: GitHub Release with the extension's zip
         if: needs.plan.outputs.release == 'true'
         run: |
