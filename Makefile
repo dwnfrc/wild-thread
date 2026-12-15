@@ -12,11 +12,16 @@ E2E := $(COMPOSE) --profile e2e run --rm --no-deps e2e
 LOCAL_ENV := WILD_THREAD_MODE=local DATA_DIR=./data-local
 DRIZZLE_CONFIG := --config apps/server/drizzle.config.ts
 
+# The dev service's own container, when it runs. One-off containers of the same service (make shell, make test) are
+# left out: they run no dev servers, and counting them would skip starting the real one.
+DEV_RUNNING = $$(for id in $$($(COMPOSE) ps -q --status running dev); do \
+  docker inspect -f '{{index .Config.Labels "com.docker.compose.oneoff"}}' $$id; done | grep -x False)
+
 # Start the dev container if it is not running and stop it afterwards; leave it alone when `make dev` already runs it.
 define with_dev_running
 	@started=; \
 	trap 'if [ -n "$$started" ]; then $(COMPOSE) stop dev; fi' EXIT; \
-	if [ -z "$$($(COMPOSE) ps -q --status running dev)" ]; then $(COMPOSE) up -d dev && started=1; fi; \
+	if [ -z "$(DEV_RUNNING)" ]; then $(COMPOSE) up -d dev && started=1; fi; \
 	$(COMPOSE) exec -T dev bun scripts/wait-ready.ts && $(1)
 endef
 
@@ -74,7 +79,7 @@ e2e: ext-build npm-build
 # an empty folder under .e2e-data/, which the e2e container sees too (the local flow puts another person's comment file
 # there); the containers and the folder go afterwards. A running dev server keeps its own data, so it must be stopped.
 e2e-empty:
-	@if [ -n "$$($(COMPOSE) ps -q --status running dev)" ]; then \
+	@if [ -n "$(DEV_RUNNING)" ]; then \
 	  echo "e2e-empty: the dev server is running; stop it first (make down)" >&2; exit 1; fi
 	@trap '$(COMPOSE) --profile e2e down; rm -rf .e2e-data' EXIT; \
 	rm -rf .e2e-data; \
