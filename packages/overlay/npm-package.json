@@ -1,0 +1,20 @@
+{
+  "name": "wild-thread",
+  "description": "The on-page screens of wild-thread, a review tool that leaves comments on web pages. Started with init({ server }).",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dwnfrc/wild-thread.git",
+    "directory": "packages/overlay"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "types": "./index.d.ts",
+  "files": ["index.js", "index.d.ts", "chunks", "THIRD_PARTY_LICENSES.txt"],
+  "keywords": ["review", "comments", "feedback"]
+}

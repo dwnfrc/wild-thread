@@ -1,0 +1,32 @@
+# Every PR and every push to main (docs/04_deployment-procedure.md, section 2). The same make targets and containers
+# as on a developer's PC; make e2e starts the containers it needs and stops them.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to a PR replaces its run. Each push to main gets a group of its own, so that every one of them runs to
+# the end (a release follows them).
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The images, the dependencies, .env from .env.example and the demo data the E2E expects.
+      - run: make setup
+      - run: make lint
+      - run: make test
+      - run: make build
+      - run: make e2e

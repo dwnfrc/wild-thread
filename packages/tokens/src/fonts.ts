@@ -6,13 +6,13 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
 /** wild-thread's own family names (06_design-tokens.json, primitive.font.family.sans), so a page's own Inter never clashes. */
-const families = [
+export const fontPackages = [
   // Weights the mocks load (docs/mocks/*.html). A 600 in Japanese text falls back to 700, as it did in the mocks.
   { name: "wt-inter", pkg: "@fontsource/inter", weights: [400, 500, 600, 700] },
   { name: "wt-noto-sans-jp", pkg: "@fontsource/noto-sans-jp", weights: [400, 500, 700] },
 ] as const;
 
-export const fontFamilyNames: readonly string[] = families.map((f) => f.name);
+export const fontFamilyNames: readonly string[] = fontPackages.map((f) => f.name);
 
 export type Fonts = {
   /** The @font-face rules (woff2 only), each with its unicode-range so a page loads only the subsets it shows. */
@@ -29,7 +29,7 @@ export function buildFonts(): Fonts {
   const require = createRequire(import.meta.url);
   const rules: string[] = [];
   const files = new Map<string, string>();
-  for (const family of families) {
+  for (const family of fontPackages) {
     for (const weight of family.weights) {
       const cssPath = require.resolve(`${family.pkg}/${weight}.css`);
       const dir = join(dirname(cssPath), "files");

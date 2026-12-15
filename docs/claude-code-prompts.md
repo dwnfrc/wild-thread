@@ -379,7 +379,7 @@ make visual の比較画像で popup がモックと同じに見える。make te
 
 ## Step 12: 配布と CI
 
-Status:
+Status: done 2026-12-15
 
 ```
 docs/04_deployment-procedure.md（1〜3章）と docs/02-01_system-design-doc.md の ADR-019 に従って、配布物と CI を作ってください。

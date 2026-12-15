@@ -7,18 +7,18 @@ MVP ではサーバーをホスティングしない（ADR-014）。この手順
 | 環境 | URL | サービス | DB | デプロイ方法 |
 |------|-----|----------|-----|-------------|
 | 手元の開発 | `03_dev-setup.md` の3章 | 開発のコンテナ | `DATA_DIR` の SQLite | `make dev` |
-| 自分で立てるサーバー（共有） | 使う人が決める | 配布イメージ `ghcr.io/<owner>/wild-thread` | ボリュームの中の SQLite（ADR-023） | 4章の `docker run` |
+| 自分で立てるサーバー（共有） | 使う人が決める | 配布イメージ `ghcr.io/dwnfrc/wild-thread` | ボリュームの中の SQLite（ADR-023） | 4章の `docker run` |
 | 各自の PC で使うサーバー（ローカル） | http://localhost:4310 | 同じ配布イメージ | 作業中のリポジトリの `.wild-thread/` のファイル（SQLite は作業用。ADR-025） | 4章のローカルの `docker run` |
 
 公開する配布物（版の番号は3つとも同じ。ADR-019）：
 
 | 配布物 | 置き場所 | 中身 |
 |--------|---------|------|
-| Docker イメージ | GitHub Container Registry の `ghcr.io/<owner>/wild-thread:<バージョン>` と `:latest` | サーバー（API、管理画面、`/overlay.js`、フォント） |
-| npm パッケージ | `wild-thread@<バージョン>` | ページ上の画面（`init({ server })`） |
-| 拡張機能の zip | GitHub Releases の `v<バージョン>` | `wild-thread-extension-<バージョン>.zip` |
+| Docker イメージ | GitHub Container Registry の `ghcr.io/dwnfrc/wild-thread:<バージョン>` と `:latest`。linux/amd64 と linux/arm64（Apple Silicon の Mac）の両方を1つの名前で出す | サーバー（API、管理画面、`/overlay.js`、フォント）と、`LICENSE`、`THIRD_PARTY_LICENSES.txt` |
+| npm パッケージ | `wild-thread@<バージョン>`。`make build` が `packages/overlay/npm-dist/` に公開する形のまま作る（`package.json` は `packages/overlay/npm-package.json` に版を入れたもの） | ページ上の画面（`init({ server })`）。入口の `index.js`、`init` が読み込む画面の本体（`chunks/`）、型（`index.d.ts`）、README、`LICENSE`、`THIRD_PARTY_LICENSES.txt` |
+| 拡張機能の zip | GitHub Releases の `v<バージョン>` | `wild-thread-extension-<バージョン>.zip`（`LICENSE`、`THIRD_PARTY_LICENSES.txt` を含む） |
 
-`<owner>` は GitHub のリポジトリの持ち主。
+リポジトリは GitHub の `dwnfrc/wild-thread`、ライセンスは MIT（リポジトリの `LICENSE`）。`THIRD_PARTY_LICENSES.txt` は、同梱するライブラリとフォントのライセンスで、`scripts/licenses.ts` がビルドのたびに作る。イメージの名前の `dwnfrc` は、`release.yml` がリポジトリの持ち主から作る。リポジトリを別の名前で作るときは、`packages/overlay/npm-package.json` の `repository.url`、`packages/overlay/README.md` のリンク、この章と3章・4章・6章の名前を直す。
 
 ## 2. CI/CD パイプライン
 
@@ -27,14 +27,14 @@ MVP ではサーバーをホスティングしない（ADR-014）。この手順
 ```
 [feature/fix の PR、main への push]
     │
-    └── ci.yml（make lint → make test → make build → make e2e）
+    └── ci.yml（make setup → make lint → make test → make build → make e2e）
 
 [release PR（release/version を更新）をマージ]
     │
     └── release.yml
           ├─ 配布物（Docker イメージ、npm、拡張機能の zip）と git タグのうち、その版がまだないものだけを作って出す
           └─ latest を release/version の版に付ける
-             （release PR の revert ＝ ロールバックのときは、3つとも出ているので latest だけが前の版に戻る。
+             （release PR の revert ＝ ロールバックのときは、3つとも出ているので何も作らず、latest だけが前の版に戻る。
                途中で失敗して流し直したときは、出ていないものだけが出る）
 ```
 
@@ -42,49 +42,59 @@ MVP ではサーバーをホスティングしない（ADR-014）。この手順
 
 **ci.yml**: 全 PR と main への push：
 ```
-make lint → make test → make build → make e2e
+make setup → make lint → make test → make build → make e2e
 ```
-`make e2e` は、必要なコンテナを自分で起動して止める。
+`make setup` は、イメージ、依存、`.env`（`.env.example` から）、デモデータを用意する。`make e2e` は、必要なコンテナを自分で起動して止める。PR の新しい push は前の実行を止めるが、main への push は1つずつ最後まで流す。
 
-**release.yml**: main の `release/version` が変わったとき：
+**release.yml**: main の `release/version` が変わったとき（Actions の画面から手で流すこともできる）。3つの仕事に分ける：
 ```
-make build → make image → make ext-zip → （まだないものだけ）git タグ、GHCR へ push、npm publish（trusted publishing）、GitHub Release を作り zip を添付 → latest を付ける
+plan     その版の git タグ、GHCR のイメージ、npm パッケージ、GitHub Release のうち、まだないものを調べる
+           （調べられなかったときは止める。出すコミットの CHANGELOG.md に「## <版>」の見出しと中身がなければ止める。
+           そのときは見出しを足した release PR を出し直す。流し直しても同じコミットを出すため）
+build    まだないものがあるときだけ：make setup → make build → make image-oci → make ext-zip（読む権限だけ）
+publish  まだないものだけ：git タグ、GHCR へ push（skopeo）、npm publish（trusted publishing、まず next の印で）、
+           GitHub Release を作り zip を添付（ノートは CHANGELOG.md のその版の節）→ latest を付ける
 ```
 
-ワークフローの中でも、手元と同じ `make` のターゲットとコンテナを使う。npm の公開だけは、trusted publishing に対応した npm（11.5.1 以上）が要るので、`actions/setup-node` の Node 24 の npm を使う。途中で失敗したら、ワークフローを流し直す。
+- 出すのは、`release/version` を最後に変えたコミット。手で流したときも、main がそのあと進んでいても同じ
+- 書き込みの権限（タグ、GHCR、npm の公開）を持つのは publish だけで、publish はリポジトリのコードを動かさない（build の作ったファイルを出すだけ。npm は package の scripts も動かさない）
+- npm の公開と `latest` の付け替えは、trusted publishing（OIDC）に対応した npm でする（版の決まりは `03_dev-setup.md` の1章）
+- 途中で失敗したら、Actions の画面から流し直す。出ていないものだけが出る
 
 ## 3. 初回のセットアップ
 
 ### Step 1: GitHub のリポジトリ
 
-- Settings → Actions → General → Workflow permissions を「Read and write」にする（タグと Release を作るため）
-- `release.yml` に `permissions: { contents: write, packages: write, id-token: write }` を書く。GHCR への push は `GITHUB_TOKEN` で行うので、Secrets は要らない
-- 最初に GHCR へ push したあと、パッケージの公開範囲を Public にする（使う人が `docker pull` できるように）
+- `dwnfrc/wild-thread` を作り、main を push する
+- Settings → Actions → General → Workflow permissions は既定の読むだけのままにする。`release.yml` は仕事ごとに要る権限だけを求め（2章）、GHCR への push も `GITHUB_TOKEN` で行うので、Secrets は要らない
 
-### Step 2: npm（最初の1回だけ手元から公開する）
+### Step 2: npm（最初の版だけ手元から公開する）
 
-npm の trusted publishing は、npm にすでにあるパッケージにしか設定できない。最初のバージョンだけ、開発のコンテナから手で公開する。
+npm の trusted publishing は、npm にすでにあるパッケージにしか設定できない。最初の版だけ、開発のコンテナから手で公開する。公開するのは、`make build` が作る `packages/overlay/npm-dist/`（1章）。
 
 ```bash
+make build
 make shell
 # コンテナの中で
-cd packages/overlay
-npx npm@11 login
-npx npm@11 publish --access public
+cd packages/overlay/npm-dist
+npm login
+npm publish --access public
 ```
 
-公開したら、npmjs.com の `wild-thread` の Settings → Trusted Publisher で、GitHub Actions のリポジトリ（`<owner>/<リポジトリ>`）とワークフロー（`release.yml`）を登録する。設定してから2日以内に、CI からの最初の公開を通す（通らないと設定が無効になる）。`packages/overlay/package.json` の `repository.url` を、登録したリポジトリと合わせる。
+次の版を出す直前に、npmjs.com の `wild-thread` の Settings → Trusted Publisher で、GitHub Actions のリポジトリ（`dwnfrc/wild-thread`）とワークフロー（`release.yml`）を登録し、「Allow npm dist-tag」をオンにする（`release.yml` が最後に `latest` を付け替えるため）。登録してから2日以内に CI からの公開を通さないと、登録が無効になる（無効になったら登録し直す）。
 
 ### Step 3: 拡張機能の ID
 
-拡張機能の鍵を作り、公開鍵を `apps/extension/wxt.config.ts` の manifest の `key` に入れてコミットする。秘密鍵はリポジトリに入れず、パスワードマネージャーなどに保管する（Chrome ウェブストアに出すときに同じ ID を保つのに使う。ADR-007）。
+拡張機能の ID は、manifest の `key`（`apps/extension/wxt.config.ts` の公開鍵）で決まっている。ID は `packages/contract/src/extension-id.ts` にあり、サーバーの `EXTENSION_IDS` の既定値になる。対になる秘密鍵はリポジトリに入れず、パスワードマネージャーなどに保管する（Chrome ウェブストアに出すときに同じ ID を保つのに使う。ADR-007）。鍵をなくして作り直すときは、ID が変わるので、公開鍵と `extension-id.ts` を直す。
 
 ```bash
 openssl genrsa 2048 | openssl pkcs8 -topk8 -nocrypt -out wild-thread-extension.pem
 openssl rsa -in wild-thread-extension.pem -pubout -outform DER | base64 -w0   # manifest の key
 ```
 
-決まった ID を、サーバーの `EXTENSION_IDS` の既定値にする。
+### Step 4: 最初のリリース
+
+Step 1〜3 のあと、Actions の画面で Release を main で手で流す。`release/version` の版の git タグ、GHCR のイメージ、GitHub Release ができる（npm は Step 2 で出ているので出さない）。できたら、GHCR のパッケージの公開範囲を Public にする（使う人が `docker pull` できるように）。
 
 ## 4. 自分でサーバーを立てる（使う人の手順）
 
@@ -97,7 +107,7 @@ docker run -d --name wild-thread \
   -v wild-thread-data:/data \
   --restart unless-stopped \
   --log-opt max-size=10m --log-opt max-file=5 \
-  ghcr.io/<owner>/wild-thread:<バージョン>
+  ghcr.io/dwnfrc/wild-thread:<バージョン>
 ```
 
 - `PUBLIC_URL` は、ブラウザからサーバーを開く URL にする。ほかの環境変数は `03_dev-setup.md` の「環境変数」
@@ -119,7 +129,7 @@ docker run -d --name wild-thread-local \
   -e WILD_THREAD_MODE=local \
   -v "$PWD/.wild-thread:/data" \
   --restart unless-stopped \
-  ghcr.io/<owner>/wild-thread:<バージョン>
+  ghcr.io/dwnfrc/wild-thread:<バージョン>
 ```
 
 - `-p 127.0.0.1:4310:4310` で、その PC からだけ届くようにする（`127.0.0.1:` を外すと、ほかの端末からも届く。ADR-024）
@@ -139,7 +149,7 @@ docker run -d --name wild-thread-local \
 - [ ] スキーマを変えた場合、マイグレーションを作ってコミットしてある（`make db-generate`）。前のバージョンのデータを持ったまま起動して、マイグレーションが通ることを手元で確かめた
 - [ ] 新しい環境変数がある場合、`.env.example` と `03_dev-setup.md` の「環境変数」に書いた
 - [ ] 契約（`packages/contract`）を変えた場合、足すだけになっている。壊す変更ならメジャーを上げた（ADR-019）
-- [ ] `make image` で作ったイメージを手元で `docker run` し、はじめる → コメント → 管理画面で見る、を通した
+- [ ] `make image-check` が通った（作ったイメージを4章のとおりに共有とローカルで動かし、はじめる → コメント → 管理画面で見る、を通す）
 - [ ] `make ext-zip` で作った zip を Chrome に読み込み、ログインとコメントを通した
 - [ ] `CHANGELOG.md` に変更点を書いた
 - [ ] release PR に、対象のバージョン、手元で確かめたこと、ロールバックの手順を書いた
@@ -148,17 +158,18 @@ docker run -d --name wild-thread-local \
 
 ### 通常のロールバック
 
-release PR を revert する PR をマージする。`release/version` が前のバージョンに戻り、`release.yml` が `latest` を前のバージョンに付け替える（Docker の `latest` タグ、npm の `latest`、GitHub Releases の Latest）。前のバージョンはすでに公開済みなので作り直さない。
+release PR を revert する PR をマージする。`release/version` が前のバージョンに戻り、`release.yml` が `latest` を前のバージョンに付け替える（Docker の `latest` タグ、npm の `latest`、GitHub Releases の Latest）。前のバージョンは3つとも公開済みなので、何も作り直さない（2章の plan が、作るものがないと判断する）。
 
 ### 手で戻すとき
 
 ```bash
 # Docker イメージの latest を前のバージョンに戻す
-docker buildx imagetools create -t ghcr.io/<owner>/wild-thread:latest ghcr.io/<owner>/wild-thread:<前のバージョン>
+docker buildx imagetools create -t ghcr.io/dwnfrc/wild-thread:latest ghcr.io/dwnfrc/wild-thread:<前のバージョン>
 
 # npm の latest を前のバージョンに戻す（公開したバージョンは消さない）
-npx npm@11 dist-tag add wild-thread@<前のバージョン> latest
-npx npm@11 deprecate wild-thread@<問題のバージョン> "<理由>"
+# （npm のログインが要る。make shell の中なら npm は 03 の1章の版）
+npm dist-tag add wild-thread@<前のバージョン> latest
+npm deprecate wild-thread@<問題のバージョン> "<理由>"
 
 # GitHub Releases の Latest を前のバージョンに戻す
 gh release edit v<前のバージョン> --latest

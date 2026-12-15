@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Fonts } from "@wild-thread/tokens/fonts";
 import { createApp } from "./app";
 import { databasePath } from "./config";
+import { fontHandler } from "./fonts";
 import { memoryLogger, testAuthSecret, useTestResources } from "./test-support";
 
 const { migratedDb, testConfig } = useTestResources();
@@ -79,6 +80,14 @@ describe("GET /assets/fonts/（ADR-009）", () => {
     const res = await get("/assets/fonts/fonts.css");
     expect(res.headers.get("access-control-allow-origin")).toBe("*");
     expect(res.headers.get("cache-control")).toBe("public, max-age=86400");
+  });
+
+  test("ローカルでは、Origin のない要求（管理画面）への答えにも Vary: Origin を付ける（ブラウザのキャッシュがページに渡すため）", async () => {
+    const { log } = memoryLogger();
+    const handle = fontHandler(log, "local", () => ({ css: "@font-face{}", files: new Map() }));
+    const res = await handle(new Request("http://localhost:4310/assets/fonts/fonts.css"), "fonts.css");
+    expect(res.headers.get("vary")).toBe("Origin");
+    expect(res.headers.get("cache-control")).toBe("private, max-age=86400");
   });
 
   test("fonts.css が名指すファイルを woff2 で返す", async () => {

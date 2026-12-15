@@ -9,7 +9,8 @@ import { toApiError } from "./rpc/errors";
  * Headers of a font answer. The shared mode allows every origin on every answer, not only on cross-origin requests
  * (cors.ts): the answers are cached for a day (the file names carry no version), and a shared cache in front of the
  * server (04, a tunnel) would otherwise hand the copy fetched by the admin, without the header, to a reviewed site.
- * The local mode allows only this PC's origins (cors.ts), so its answers stay out of shared caches.
+ * The local mode allows only this PC's origins (cors.ts), so its answers stay out of shared caches, and every answer
+ * varies by Origin: the browser's own cache would otherwise hand the admin's copy, without the header, to a page.
  */
 function fontHeaders(mode: Mode, requestId: string): Headers {
   const headers = new Headers({ "X-Request-Id": requestId });
@@ -18,6 +19,7 @@ function fontHeaders(mode: Mode, requestId: string): Headers {
     headers.set("Access-Control-Allow-Origin", "*");
   } else {
     headers.set("Cache-Control", "private, max-age=86400");
+    headers.set("Vary", "Origin");
   }
   return headers;
 }

@@ -193,7 +193,7 @@ docker cp wild-thread:/data/backups/. ./wild-thread-backups/
 # 写しは docker cp を打った人だけが読めるので root で読み、戻したファイルの持ち主を /data の持ち主にそろえる）
 docker stop wild-thread
 docker run --rm --user 0 -v wild-thread-data:/data -v "$PWD/wild-thread-backups/<日時>:/restore" --entrypoint sh \
-  ghcr.io/<owner>/wild-thread:<バージョン> -c '
+  ghcr.io/dwnfrc/wild-thread:<バージョン> -c '
     set -e
     test -f /restore/wild-thread.sqlite
     rm -f /data/wild-thread.sqlite-wal /data/wild-thread.sqlite-shm

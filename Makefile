@@ -20,7 +20,9 @@ define with_dev_running
 	$(COMPOSE) exec -T dev bun scripts/wait-ready.ts && $(1)
 endef
 
-.PHONY: setup dev dev-local down shell build test e2e visual lint format ext-build ext-zip image doc-lint \
+.PHONY: setup dev dev-local down shell build npm-build test e2e visual lint lint-workflows format ext-build ext-zip \
+  image image-oci \
+  image-check doc-lint \
   db-generate db-migrate db-seed db-seed-local db-studio db-studio-local backup
 
 setup:
@@ -44,18 +46,28 @@ down:
 shell:
 	$(RUN) bash
 
+# The npm package `wild-thread` as published, in packages/overlay/npm-dist (scripts/npm-package.ts).
+NPM_BUILD := npx --no -- vite build -c packages/overlay/vite.npm.config.ts \
+	  && npx --no -- tsc -p packages/overlay/tsconfig.npm.json \
+	  && bun scripts/npm-package.ts
+
 build:
 	$(RUN) sh -c 'npx --no -- vite build apps/admin \
 	  && npx --no -- vite build packages/overlay \
+	  && $(NPM_BUILD) \
 	  && bun build apps/server/src/index.ts --target bun --outfile apps/server/dist/server.js \
 	  && npx --no -- wxt build apps/extension'
+
+npm-build:
+	$(RUN) sh -c '$(NPM_BUILD)'
 
 test:
 	$(RUN) sh -c 'npx --no -- vitest run && bun test apps/server'
 
 # E2E_SPEC (spec files) runs only those, as the empty-server flow of e2e/setup.spec.ts needs (docs/03_dev-setup.md).
-# The extension is built first: e2e/extension.spec.ts loads apps/extension/.output/chrome-mv3.
-e2e: ext-build
+# The extension and the npm package are built first: e2e/extension.spec.ts loads apps/extension/.output/chrome-mv3,
+# and the host site serves packages/overlay/npm-dist for ?embed=npm.
+e2e: ext-build npm-build
 	$(call with_dev_running,$(E2E) npx --no -- playwright test $(E2E_SPEC))
 
 # VISUAL_ONLY (a comma-separated list of map.json names) is passed through to shoot only those. The extension is built
@@ -73,6 +85,10 @@ lint:
 format:
 	$(RUN) npx --no -- biome check --write .
 
+# The GitHub Actions workflows, with actionlint (and the shellcheck it carries) in its own image (docs/03, section 1).
+lint-workflows:
+	docker run --rm -v "$(CURDIR):/repo" -w /repo rhysd/actionlint:1.7.12 -color
+
 ext-build:
 	$(RUN) npx --no -- wxt build apps/extension
 
@@ -81,6 +97,18 @@ ext-zip:
 
 image:
 	docker build -t wild-thread:local -f Dockerfile .
+
+# The release image for both CPUs (linux/amd64, linux/arm64) as one OCI archive, which release.yml pushes. It needs a
+# builder that outputs several platforms (the docker driver with the containerd image store, or docker-container).
+image-oci:
+	mkdir -p artifacts
+	docker buildx build --platform linux/amd64,linux/arm64 --output type=oci,dest=artifacts/wild-thread.oci.tar -f Dockerfile .
+
+# The release image as docs/04_deployment-procedure.md (section 4) runs it, shared and local, with no network
+# (scripts/image-check.sh, e2e/image.spec.ts).
+image-check: image
+	$(COMPOSE) --profile e2e build e2e
+	scripts/image-check.sh
 
 doc-lint:
 	scripts/doc-lint.sh --docs

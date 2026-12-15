@@ -8,6 +8,8 @@ node_modules/
 /test-results/
 /playwright-report/
 dist/
+/packages/overlay/npm-dist/
+/packages/overlay/npm-dist-types/
 .output/
 .wxt/
 *.tsbuildinfo

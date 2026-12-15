@@ -51,6 +51,7 @@
 - `make e2e`: E2E（Playwright）
 - `make visual`: モックとの見比べ画像を `artifacts/visual/` に作る
 - `make lint`: Biome と型チェック
+- `make lint-workflows`: GitHub Actions のワークフローを actionlint で検査
 - `make format`: Biome で整形
 - `make db-generate`: マイグレーションを作る
 - `make db-migrate`: マイグレーションを当てる
@@ -61,6 +62,7 @@
 - `make ext-build`: 拡張機能をビルド
 - `make ext-zip`: 拡張機能の配布用の zip
 - `make image`: 配布用の Docker イメージ
+- `make image-check`: 配布用のイメージを共有とローカルで動かして確かめる
 - `make backup`: データのバックアップ
 - `make doc-lint`: ドキュメントと実体の整合検査（コミット前の検査は pre-commit のフックが行う）
 

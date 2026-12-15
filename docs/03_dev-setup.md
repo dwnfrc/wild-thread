@@ -20,7 +20,8 @@
 | ツール | バージョン | 用途 |
 |--------|-----------|------|
 | Bun | 1.4.5（イメージ `oven/bun:1.4.5-slim`） | サーバーの実行、パッケージ管理、サーバーのテスト |
-| Node.js | 24 | Vite、Vitest、WXT、Playwright の実行（ADR-001） |
+| Node.js | 24（イメージ `node:24.24.0-bookworm-slim`） | Vite、Vitest、WXT、Playwright の実行（ADR-001） |
+| npm | 11.21.3（Node 24.24.0 のもの） | npm パッケージの公開。trusted publishing（OIDC）での公開は 11.5.1 以上、`dist-tag` の付け替えは 11.21.0 以上が要る（npm の Trusted publishers の資料）。`release.yml` も同じ Node の版を使う |
 | TypeScript | 7.0 | 型チェック |
 | Elysia | 1.4 | サーバー |
 | oRPC（`@orpc/server`、`@orpc/contract`、`@orpc/client`） | 1.17 | API |
@@ -41,6 +42,16 @@
 | `@vitest/coverage-v8` | 5.1 | 位置の復元（`packages/anchoring`）の行カバレッジ。`make test` が測る |
 | Playwright（`@playwright/test`、Chromium だけ） | 1.66 | E2E とモックとの見比べ |
 | Biome | 2.6 | lint と整形 |
+
+CI（`.github/workflows/`。ワークフローの中身は `04_deployment-procedure.md` の2章）。Actions はコミットの SHA で固定する：
+
+| ツール | バージョン | 用途 |
+|--------|-----------|------|
+| ランナー | `ubuntu-24.04` | `ci.yml`、`release.yml`（Docker、buildx、skopeo、gh は入っているものを使う） |
+| `actions/checkout` | 7.0.1 | リポジトリの取得 |
+| `actions/setup-node` | 7.2.0 | npm の公開（Node は上の表の版） |
+| `actions/upload-artifact` / `actions/download-artifact` | 7.0.2 / 8.0.2 | `release.yml` の build から publish へ、出すファイルを渡す |
+| actionlint（イメージ `rhysd/actionlint:1.7.12`） | 1.7.12 | ワークフローの検査（`make lint-workflows`）。ワークフローを変えたときに流す |
 
 ### アカウント（公開するときに必要。手元の開発には要らない）
 
@@ -253,11 +264,13 @@ make down
 | `make dev-local` | ローカルの動き方で開発サーバーを起動する。URL は `make dev` と同じ。データは `data-local/` に分ける（中身はリポジトリの `.wild-thread/` と同じ形。ADR-025） |
 | `make down` | コンテナを止める |
 | `make shell` | 開発のコンテナに入る |
-| `make build` | 全部をビルドする（サーバー、管理画面、`overlay.js` と npm パッケージ、拡張機能） |
+| `make build` | 全部をビルドする（サーバー、管理画面、`overlay.js` と npm パッケージ、拡張機能。置き場所は `04_deployment-procedure.md` の1章） |
+| `make npm-build` | npm パッケージだけをビルドする（`make e2e` が先に流す） |
 | `make test` | 単体テスト |
 | `make e2e` | E2E |
 | `make visual` | モックとの見比べ画像を作る |
 | `make lint` | Biome の lint と、TypeScript の型チェック |
+| `make lint-workflows` | `.github/workflows/` を actionlint で検査する（1章の版のイメージを取ってきて動かす） |
 | `make format` | Biome で整形する |
 | `make db-generate` | マイグレーションを作る |
 | `make db-migrate` | マイグレーションを当てる |
@@ -268,6 +281,8 @@ make down
 | `make ext-build` | 拡張機能をビルドする |
 | `make ext-zip` | 拡張機能の配布用の zip を作る |
 | `make image` | 配布用の Docker イメージを作る |
+| `make image-oci` | 配布用のイメージを linux/amd64 と linux/arm64 の両方で作り、1つの OCI のアーカイブ（`artifacts/wild-thread.oci.tar`）にする（`release.yml` が使う。複数の CPU 向けに出力できる buildx のビルダーが要る） |
+| `make image-check` | 配布用のイメージを作り、共有とローカルで動かして確かめる（確かめることは 02-01 の10章） |
 | `make backup` | `DATA_DIR` のバックアップを取る（`05_operation-runbook.md` の5章） |
 | `make doc-lint` | ドキュメントと実体の整合検査（`scripts/doc-lint.sh --docs`） |
 

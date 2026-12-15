@@ -12,3 +12,7 @@ docs/mocks
 **/dist
 **/.output
 **/.wxt
+packages/overlay/npm-dist
+packages/overlay/npm-dist-types
+# The extension's private key, should one sit in the working tree (docs/04_deployment-procedure.md, section 3).
+*.pem
