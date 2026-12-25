@@ -193,8 +193,13 @@ test.describe("コメント表示とスレッド", () => {
     await expect(window.getByText("対象が見つからない", { exact: true })).toBeVisible();
     await expect(window.getByText("「年額なら2か月分お得」")).toBeVisible();
     await expect(window.getByRole("img", { name: "コメントしたときの画面" })).toBeVisible();
-    const [win, dock] = await Promise.all([window.boundingBox(), mark(page).boundingBox()]);
-    expect(win && dock && win.y + win.height <= dock.y).toBe(true);
+    // Once the window has moved up for the picture it now holds.
+    await expect
+      .poll(async () => {
+        const [win, dock] = await Promise.all([window.boundingBox(), mark(page).boundingBox()]);
+        return win && dock && win.y + win.height <= dock.y;
+      })
+      .toBe(true);
     await page.keyboard.press("Escape");
     await expect(window).toHaveCount(0);
     await expect(mark(page)).toBeFocused();
@@ -457,6 +462,7 @@ test.describe("コメント表示とスレッド", () => {
     const { json } = (await (await created).json()) as { json: { thread: { id: string } } };
     made.push(json.thread.id);
     await expect(mark(page)).toHaveAttribute("aria-label", "コメント 未解決4件");
+    await expect(mark(page)).toBeFocused();
 
     // Its pin is in view; pressing it must not scroll the page (the press would miss), and the thread opens at once.
     const pin = pins(page).first();

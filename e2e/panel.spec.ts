@@ -168,6 +168,7 @@ test.describe("一覧のパネル（design-spec 6.13）", () => {
     expect(pinBox.x + pinBox.width).toBeLessThanOrEqual(edge);
     expect(threadBox.x + threadBox.width).toBeLessThanOrEqual(edge);
     await expect(dialog(page)).toBeInViewport({ ratio: 1 });
+    await expect(dialog(page).locator(":focus")).toHaveCount(1);
     await page.keyboard.press("Escape");
     await expect(dialog(page)).toHaveCount(0);
     await expect(tableRow).toBeFocused();
@@ -197,10 +198,17 @@ test.describe("一覧のパネル（design-spec 6.13）", () => {
     await expect(dialog(page).getByRole("img", { name: "コメントしたときの画面" })).toBeVisible();
     // From a row, the next comment is chosen in the list: no 前へ／次へ.
     await expect(dialog(page).getByRole("button", { name: "次へ" })).toHaveCount(0);
-    const [win, side, dock] = await Promise.all([box(dialog(page)), box(panel(page)), box(mark(page))]);
-    expect(Math.abs(win.x + win.width - (side.x - 16))).toBeLessThanOrEqual(1);
-    expect(Math.abs(win.y + win.height - (dock.y + dock.height))).toBeLessThanOrEqual(1);
+    const [side, dock] = await Promise.all([box(panel(page)), box(mark(page))]);
+    // Once the window has moved up for the picture it now holds.
+    await expect
+      .poll(async () => {
+        const win = await box(dialog(page));
+        const off = [win.x + win.width - (side.x - 16), win.y + win.height - (dock.y + dock.height)];
+        return off.every((px) => Math.abs(px) <= 1);
+      })
+      .toBe(true);
     await expect(lostRow).toBeVisible();
+    await expect(dialog(page).locator(":focus")).toHaveCount(1);
     await page.keyboard.press("Escape");
     await expect(lostRow).toBeFocused();
 
@@ -334,6 +342,7 @@ test.describe("一覧のパネル（design-spec 6.13）", () => {
     await rows(page).nth(1).click();
     await expect(dialog(page).locator(".wt-resolved-note")).toContainText("解決済み");
     await expect(root(page).getByRole("button", { name: "田中のコメント" })).toHaveAttribute("aria-expanded", "true");
+    await expect(dialog(page).locator(":focus")).toHaveCount(1);
     await page.keyboard.press("Escape");
     await expect(root(page).getByRole("button", { name: "田中のコメント" })).toHaveCount(0);
     await expect(rows(page).nth(1)).toBeFocused();
@@ -434,6 +443,7 @@ test.describe("一覧のパネル（design-spec 6.13）", () => {
 
     await row.click();
     await field.fill("書きかけ");
+    await expect(pin).toBeInViewport({ ratio: 1 });
     const [first, gap] = [await box(pin), await beside()];
     await page.locator("main p").evaluate((el: HTMLElement) => {
       const next = el.cloneNode(true) as HTMLElement;
@@ -547,10 +557,13 @@ test.describe("一覧のパネル（design-spec 6.13）", () => {
     await tableRow.click();
     await expect(dialog(page)).toContainText("The yearly plan price looks wrong.");
     await expect(panel(page)).toBeHidden();
-    // The place shows above the thread that opened from the bottom.
-    const [place, thread] = await Promise.all([box(page.locator("#plan-table")), box(dialog(page))]);
-    expect(place.y).toBeGreaterThanOrEqual(0);
-    expect(place.y).toBeLessThan(thread.y);
+    // The place shows above the thread that opened from the bottom, once the page has scrolled.
+    await expect
+      .poll(async () => {
+        const [place, thread] = await Promise.all([box(page.locator("#plan-table")), box(dialog(page))]);
+        return place.y >= 0 && place.y < thread.y;
+      })
+      .toBe(true);
     await dialog(page).getByRole("button", { name: "閉じる" }).click();
     await expect(panel(page)).toBeVisible();
     await expect(tableRow).toBeFocused();
@@ -587,7 +600,7 @@ test.describe("一覧のパネル（design-spec 6.13）", () => {
     await openPanel(page);
     const tablePin = root(page).getByRole("button", { name: "田中のコメント" });
     const side = await box(panel(page));
-    expect((await box(tablePin)).x).toBeLessThan(side.x);
+    await expect.poll(async () => (await box(tablePin)).x + 26).toBeLessThanOrEqual(side.x);
     await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(async () => (await box(panel(page))).x).toBe(0);
     expect((await box(panel(page))).width).toBe(390);

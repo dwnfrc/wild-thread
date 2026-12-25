@@ -7,7 +7,7 @@ import { flush } from "solid-js";
 import { afterEach, beforeEach, describe, expect, type Mock, test, vi } from "vitest";
 import type { Api } from "./api";
 import type { OverlayProps } from "./app";
-import { choose, type Mounted, markOf, mountOverlay, press } from "./app.test-utils";
+import { choose, type Mounted, markOf, menuFor, mountOverlay, press } from "./app.test-utils";
 import { placeAt } from "./geometry.test-utils";
 import { whenSettled } from "./settle";
 import { settle, thread } from "./test-utils";
@@ -735,6 +735,22 @@ describe("空、絞り込みで0件、読み込めない、ログイン切れ（
     expect(panelOf(m)).toBeNull();
     expect(markSays(m)).toBe("コメント");
     expect(pinsShown(m)).toBe(0);
+    expect(deepActiveElement()).toBe(markOf(m));
+  });
+
+  test("ログイン切れの返事が、パネルを描くより先に来ても、フォーカスを印へ", async () => {
+    const server = fakeServer();
+    const m = start(server);
+    await ready(m);
+    const open = await menuFor(m, "コメント一覧");
+    const answer = delayed(server.api.thread.list, async () => {
+      throw refused();
+    });
+    // Kobalte takes a closed menu out by a timer or two: it is gone, and the focus with it, when the answer comes.
+    const wait = () => {};
+    await inOneFrame(open, wait, wait, () => expect(m.portal.querySelector('[role="menu"]')).toBeNull(), answer);
+    expect(panelOf(m)).toBeNull();
+    expect(markSays(m)).toBe("コメント");
     expect(deepActiveElement()).toBe(markOf(m));
   });
 
@@ -1851,6 +1867,24 @@ describe("開いている間に、箇所が隠れたり消えたりしたとき�
     named(windowOf(m), "閉じる")?.click();
     await settle();
     expect(deepActiveElement()).toBe(markOf(m));
+  });
+
+  test("スレッドの箇所がなくなったら、ピンが消えるのと同時に印の上へ移る。描き直すまでの間も、画面の左上に出さない", async () => {
+    const m = start(fakeServer());
+    await ready(m);
+    const found = later<void>();
+    vi.mocked(whenSettled).mockReturnValueOnce(found.promise);
+    click(m.container.querySelector(".wt-pin"));
+    await opened(m);
+    document.getElementById("table")?.remove();
+    await settle();
+    expect(isLost(windowOf(m))).toBe(false);
+    await inOneFrame(found.answer, () => {
+      expect(isLost(windowOf(m))).toBe(true);
+      expect(openPin(m)).toBeNull();
+      // Above the mark, it steps through the comments not found.
+      expect(named(windowOf(m), "次へ")).toBeDefined();
+    });
   });
 
   test("タグ付きで開いているスレッドの箇所が、取り直しで見つかったら、タグを外してピンを出す", async () => {

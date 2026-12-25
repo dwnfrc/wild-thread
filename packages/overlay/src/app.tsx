@@ -364,8 +364,9 @@ export function Overlay(props: OverlayProps) {
     background(report(open));
   }
   /**
-   * The open window after its place was looked for again (design-spec 6.2): lost, it says so and shows the screenshot;
-   * found after all, it takes both off. layout() moves a window whose pin has gone.
+   * The open window after its place was looked for again (design-spec 6.2): lost, it says so, shows the screenshot and
+   * goes where a thread without a pin opens; found after all, it takes the first two off and stays there. It goes as its
+   * pin does: left for the next frame's layout(), it would stand beside nothing, at the screen's top left, until then.
    */
   function followPlace() {
     const view = state.view;
@@ -373,7 +374,9 @@ export function Overlay(props: OverlayProps) {
     const lost = !places.has(view.id);
     if (lost === view.lost) return;
     setState((s) => {
-      if (s.view) s.view.lost = lost;
+      if (!s.view) return;
+      s.view.lost = lost;
+      if (lost) s.view.at = "mark";
     });
     if (lost) background(loadScreenshot(view.thread));
   }
@@ -653,8 +656,12 @@ export function Overlay(props: OverlayProps) {
     return url.href;
   };
 
+  /** Focus goes to the panel once it is drawn, or to the mark when the panel is gone by then (the sign-in had ended). */
   function focusPanel() {
-    requestAnimationFrame(() => panelElement()?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      const panel = panelElement();
+      (panel?.isConnected ? panel : mark())?.focus({ preventScroll: true });
+    });
   }
 
   /** The menu's コメント一覧: opens the panel, or brings focus to it when it is open already. */

@@ -61,14 +61,19 @@ export const press = (el: Element | undefined | null, key: string) =>
 
 export const markOf = (m: Mounted) => m.container.querySelector(".wt-mark-button") as HTMLButtonElement;
 
-/** Opens the mark's menu and chooses `label`, with the keyboard (as Kobalte's menu takes it). */
-export async function choose(m: Mounted, label: string) {
+/** Opens the mark's menu with the keyboard (as Kobalte's menu takes it); what it returns chooses `label`. */
+export async function menuFor(m: Mounted, label: string): Promise<() => void> {
   markOf(m).focus();
   press(markOf(m), "Enter");
   await settle();
   const item = [...m.portal.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((el) => el.textContent === label);
   if (!item) throw new Error(`no menu item ${label}`);
   item.focus();
-  press(item, "Enter");
+  return () => press(item, "Enter");
+}
+
+/** Opens the mark's menu and chooses `label`. */
+export async function choose(m: Mounted, label: string) {
+  (await menuFor(m, label))();
   await settle();
 }
