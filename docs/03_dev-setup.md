@@ -169,7 +169,7 @@ wild-thread/
    |-----|------|
    | http://localhost:4310 | 管理画面と API。開発では Vite が受け、API はコンテナの中の Elysia（4311）に渡す。配布イメージでは Elysia が直接受ける |
    | http://localhost:4320 | 架空の対象ページ（Acme Notes）。`/overlay.js` を script タグで組み込んである。`?embed=0` を付けると組み込まない（拡張機能を試すとき）。`?csp=strict` を付けると、自分のオリジンのものだけを許す CSP（`default-src 'self'`）を、`?csp=no-styles` を付けると、さらにスタイルを一切許さない CSP を付ける。どちらも `/overlay.js`（サーバーのオリジン）が止まるので、`?ui-gallery=dock` と合わせて使う。`?csp=server` を付けると、自分のオリジンのものと、wild-thread のサーバーの script、要求、フォント、画像（と `blob:` の画像）だけを許す CSP を付ける（script タグのまま使うときにページの CSP に足すもの。ADR-008） |
-   | http://localhost:4320/ui-gallery/ | 部品と枠を並べた確認用のページ（`fixtures/ui-gallery`。開発だけ）。`index.html` に部品と状態、`auth.html`、`admin.html`、`popup.html` に枠（`?lang=en` で英語）。右下の印とメニューの枠は、架空の対象ページに `?ui-gallery=dock&state=menu` を付けて開く（`state` は `menu`、`picking`、`offline`、`signed-out`、`idle`） |
+   | http://localhost:4320/ui-gallery/ | 部品と枠を並べた確認用のページ（`fixtures/ui-gallery`。開発だけ）。`index.html` に部品と状態、`auth.html`、`admin.html`、`popup.html` に枠（`?lang=en` で英語）。右下の印、メニュー、一覧のパネルは、架空の対象ページに `?ui-gallery=dock&state=menu` を付けて開く（`state` は `menu`、`picking`、`offline`、`signed-out`、`idle`、`panel`） |
 
 4. http://localhost:4310 を開き、デモデータのオーナー（`design-spec.md` 8章）のメールアドレスでログインする。パスワードは `.env` の `SEED_PASSWORD`。
 5. http://localhost:4320/pricing を開き、右下の印のメニューの「ログイン」からログインすると、ピンが出る。ページ上の画面（`overlay.js`）は、`make dev` が `packages/overlay` を変更のたびにビルドし直す。

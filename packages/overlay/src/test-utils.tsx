@@ -4,10 +4,11 @@ import { pageDictionaries } from "@wild-thread/i18n";
 import { PortalProvider, WordsProvider } from "@wild-thread/ui";
 import { flush } from "solid-js";
 
-export function mount(ui: () => JSX.Element) {
+/** Renders `ui` at the end of the page, or in `root`: a shadow root, as mountShadowRoot (packages/ui) does it. */
+export function mount(ui: () => JSX.Element, root: ParentNode = document.body) {
   const container = document.createElement("div");
   const portal = document.createElement("div");
-  document.body.append(container, portal);
+  root.append(container, portal);
   const dispose = render(
     () => (
       <WordsProvider locale="ja" dictionaries={pageDictionaries}>

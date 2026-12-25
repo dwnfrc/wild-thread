@@ -29,13 +29,14 @@ describe("Dock (design-spec 6.1)", () => {
     expect(container.querySelector(".wt-count-badge")).toBeNull();
   });
 
-  test("the menu: add, list (new tab), and the not-found row with its count", async () => {
+  test("the menu: add, list (the panel on the page), and the not-found row with its count", async () => {
     const { portal } = render({ menuOpen: true });
     await settle();
     const items = [...portal.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent);
     expect(items).toEqual(["コメントを追加", "コメント一覧", "対象が見つからないコメント1件"]);
-    expect(portal.querySelector('[aria-label="新しいタブで開く"]')).not.toBeNull();
-    // Rows are named by all their content, the new-tab arrow and the count included.
+    // コメント一覧 opens the panel on the page (design-spec 6.13): nothing in the menu leads to a new tab.
+    expect(portal.querySelector('[aria-label="新しいタブで開く"]')).toBeNull();
+    // Rows are named by all their content, the count included.
     for (const item of portal.querySelectorAll('[role="menuitem"]'))
       expect(item.getAttribute("aria-labelledby")).toBeNull();
     expect(portal.querySelector('[role="menu"]')?.getAttribute("aria-label")).toBe("wild-thread");

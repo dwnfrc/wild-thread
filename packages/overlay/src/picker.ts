@@ -12,7 +12,14 @@ export type PickerOptions = {
   onCancel: () => void;
   /** Read out where the keyboard moved the highlight. */
   announce?: (text: string) => void;
+  /**
+   * Whether wild-thread's own panel hides the element (the comment list, design-spec 6.13). The keyboard passes over
+   * such elements as over those off the screen; a press cannot reach them anyway.
+   */
+  covered?: (element: Element) => boolean;
 };
+
+const nothingCovered = () => false;
 
 const skippedTags = new Set([
   "HTML",
@@ -49,18 +56,18 @@ export function candidateFrom(target: EventTarget | null, host: Element): Elemen
   return element;
 }
 
-function isCandidate(element: Element, host: Element): boolean {
-  return candidateFrom(element, host) === element && isVisible(element);
+function isCandidate(element: Element, host: Element, covered: (element: Element) => boolean): boolean {
+  return candidateFrom(element, host) === element && isVisible(element) && !covered(element);
 }
 
 /** Every pickable element of the page in document order, for moving with the keyboard. */
-function candidates(doc: Document, host: Element): Element[] {
+function candidates(doc: Document, host: Element, covered: (element: Element) => boolean): Element[] {
   const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT, {
     acceptNode(node) {
       const element = node as Element;
       if (element === host) return NodeFilter.FILTER_REJECT;
       if (element instanceof SVGElement && element.ownerSVGElement) return NodeFilter.FILTER_REJECT;
-      return isCandidate(element, host) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      return isCandidate(element, host, covered) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
     },
   });
   const list: Element[] = [];
@@ -75,8 +82,14 @@ export type Move = "next" | "previous" | "parent" | "child";
  * Shift+Tab and ↑ to the previous one, ← up to the enclosing element, → into the first element inside. With nothing
  * highlighted yet, any move starts at the first element showing in the viewport. At either end, it stays.
  */
-export function moveFrom(current: Element | null, move: Move, doc: Document, host: Element): Element | null {
-  const list = candidates(doc, host);
+export function moveFrom(
+  current: Element | null,
+  move: Move,
+  doc: Document,
+  host: Element,
+  covered: (element: Element) => boolean = nothingCovered,
+): Element | null {
+  const list = candidates(doc, host, covered);
   const index = current ? list.indexOf(current) : -1;
   if (!current || index < 0) {
     const height = doc.defaultView?.innerHeight ?? 0;
@@ -97,7 +110,7 @@ export function moveFrom(current: Element | null, move: Move, doc: Document, hos
     }
     case "parent": {
       let parent = current.parentElement;
-      while (parent && !isCandidate(parent, host)) parent = parent.parentElement;
+      while (parent && !isCandidate(parent, host, covered)) parent = parent.parentElement;
       return parent ?? current;
     }
   }
@@ -207,7 +220,7 @@ export function startPicking(options: PickerOptions, win: Window = window): () =
     if (move && !e.altKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
       e.stopPropagation();
-      const next = moveFrom(current, move, doc, host);
+      const next = moveFrom(current, move, doc, host, options.covered);
       if (next && next !== current) {
         // Instant: a page's smooth scrolling would animate even for someone who asked for less motion.
         next.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });

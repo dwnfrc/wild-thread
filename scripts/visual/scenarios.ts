@@ -221,6 +221,26 @@ const invited = { 名前: "田中", メールアドレス: "tanaka@client.exampl
 
 type Scenario = { session: Session; run: (page: Page, context: BrowserContext, origins: Origins) => Promise<void> };
 
+/** The comment list on the page (design-spec 6.13): the menu's コメント一覧, then the rows once they are in. */
+async function openPanel(page: Page, filter?: string) {
+  await overlayReady(page);
+  await openMenu(page);
+  await page.getByRole("menuitem", { name: "コメント一覧" }).click();
+  if (filter) await root(page).locator(".wt-panel").getByRole("button", { name: filter, exact: true }).click();
+  await page.waitForFunction(
+    () => !document.querySelector("wild-thread-root")?.shadowRoot?.querySelector('.wt-panel[aria-busy="true"]'),
+  );
+  await settle(page);
+}
+
+/** Opens a row of the panel: the comment's text, or its target's quote. */
+async function openRow(page: Page, text: string) {
+  await root(page).locator(".wt-panel-row").filter({ hasText: text }).click();
+  await settle(page);
+}
+
+const emptyPage = { json: { threads: [] } };
+
 export const scenarios: Record<string, Scenario> = {
   "overlay-thread": {
     session: "kato",
@@ -334,6 +354,55 @@ export const scenarios: Record<string, Scenario> = {
       await page.reload({ waitUntil: "networkidle" });
       await mark(page).waitFor();
       await openMenu(page);
+    },
+  },
+  "panel-list": { session: "kato", run: (page) => openPanel(page) },
+  "panel-all": { session: "kato", run: (page) => openPanel(page, "すべて") },
+  "panel-filtered": { session: "kato", run: (page) => openPanel(page, "解決済み") },
+  "panel-thread": {
+    session: "kato",
+    run: async (page) => {
+      await openPanel(page);
+      await openRow(page, "申し込みはこちら");
+    },
+  },
+  "panel-lost": {
+    session: "kato",
+    run: async (page) => {
+      await openPanel(page);
+      await openRow(page, "年額なら2か月分お得");
+      await root(page).locator(".wt-shot img").waitFor();
+      await settle(page);
+    },
+  },
+  "panel-empty": {
+    session: "kato",
+    run: async (page) => {
+      // A page with no comments: both lists answer empty, from the page's load on.
+      await page.route("**/rpc/thread/listForPage", (route) => route.fulfill({ json: emptyPage }));
+      await page.route("**/rpc/thread/list", (route) => route.fulfill({ json: emptyList }));
+      await page.reload({ waitUntil: "networkidle" });
+      await openPanel(page);
+    },
+  },
+  "panel-error": {
+    session: "kato",
+    run: async (page) => {
+      await overlayReady(page);
+      await page.route("**/rpc/thread/list", (route) => route.abort());
+      await openPanel(page);
+    },
+  },
+  "panel-loading": {
+    session: "kato",
+    run: async (page) => {
+      await overlayReady(page);
+      // The resolved ones never answer: the panel stays loading.
+      await page.route("**/rpc/thread/list", () => {});
+      await openMenu(page);
+      await page.getByRole("menuitem", { name: "コメント一覧" }).click();
+      await root(page).locator('.wt-panel[aria-busy="true"]').waitFor();
+      await settle(page);
     },
   },
   comments: { session: "kato", run: (page) => openComments(page) },

@@ -10,11 +10,10 @@ export const enPage: PageDictionary = {
   overlay: {
     menu: {
       addComment: "Add comment",
-      commentList: "All comments",
+      commentList: "Comment list",
       lostComments: "Comments without a target",
       count: (n) => num(n),
       login: "Log in",
-      opensInNewTab: "Opens in a new tab",
     },
     picking: {
       click: "Click where to comment",
@@ -38,6 +37,23 @@ export const enPage: PageDictionary = {
       screenshot: "The page when the comment was made",
     },
     lostTag: "Target not found",
+    panel: {
+      title: "Comments",
+      openCount: (n) => `${num(n)} open`,
+      resolvedCount: (n) => `${num(n)} resolved`,
+      allCount: (open, resolved) => `${num(open)} open, ${num(resolved)} resolved`,
+      filter: {
+        open: "Open",
+        resolved: "Resolved",
+        all: "All",
+      },
+      filterGroup: "Filter",
+      openList: "Open the comment list in a new tab",
+      replies: (n) => plural(n, "reply", "replies"),
+      resolved: "Resolved",
+      none: "No comments yet",
+      noMatch: "No matching comments",
+    },
     failed: {
       comment: "Couldn't post the comment",
       reply: "Couldn't post the reply",
@@ -107,6 +123,7 @@ export const en: Dictionary = {
       resolve: "Resolve",
       reopen: "Reopen",
       openPage: "Open page",
+      opensInNewTab: "Opens in a new tab",
       export: "Export",
       copyMarkdown: "Copy Markdown",
       downloadMarkdown: "Download Markdown",

@@ -40,6 +40,14 @@ export {
   MenuTrigger,
 } from "./menu";
 export { CountBadge, createAnnouncer, Initial, LostTag } from "./misc";
+export {
+  CommentPanel,
+  type CommentPanelProps,
+  type PanelFilter,
+  type PanelNotice,
+  PanelRow,
+  type PanelRowProps,
+} from "./panel";
 export { Select, type SelectProps } from "./select";
 export { RoleTag, SettingsSection, SiteUrlText } from "./settings";
 export { mountShadowRoot, type ShadowMount } from "./shadow";

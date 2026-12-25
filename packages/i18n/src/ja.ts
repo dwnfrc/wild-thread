@@ -17,7 +17,6 @@ export const jaPage = {
       lostComments: "対象が見つからないコメント",
       count: (n: number) => `${num(n)}件`,
       login: "ログイン",
-      opensInNewTab: "新しいタブで開く",
     },
     picking: {
       click: "コメントする場所をクリック",
@@ -41,6 +40,25 @@ export const jaPage = {
       screenshot: "コメントしたときの画面",
     },
     lostTag: "対象が見つからない",
+    // The comment list on the page (design-spec 6.13). Its words match the admin's list, kept here as overlay.js
+    // carries only the page's dictionary.
+    panel: {
+      title: "コメント",
+      openCount: (n: number) => `未解決 ${num(n)}件`,
+      resolvedCount: (n: number) => `解決済み ${num(n)}件`,
+      allCount: (open: number, resolved: number) => `未解決 ${num(open)}件、解決済み ${num(resolved)}件`,
+      filter: {
+        open: "未解決",
+        resolved: "解決済み",
+        all: "すべて",
+      },
+      filterGroup: "絞り込み",
+      openList: "コメント一覧を新しいタブで開く",
+      replies: (n: number) => `返信 ${num(n)}`,
+      resolved: "解決済み",
+      none: "まだコメントはありません",
+      noMatch: "該当するコメントはありません",
+    },
     failed: {
       comment: "コメントできませんでした",
       reply: "返信できませんでした",
@@ -111,6 +129,7 @@ export const ja = {
       resolve: "解決",
       reopen: "未解決に戻す",
       openPage: "ページで開く",
+      opensInNewTab: "新しいタブで開く",
       export: "エクスポート",
       copyMarkdown: "Markdown をコピー",
       downloadMarkdown: "Markdown をダウンロード",

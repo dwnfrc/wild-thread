@@ -208,12 +208,7 @@ function Gallery() {
             </MenuTrigger>
             <MenuContent size="overlay">
               <MenuItem icon={<AddCommentIcon />}>{t().overlay.menu.addComment}</MenuItem>
-              <MenuItem
-                icon={<ListIcon />}
-                trail={<ExternalIcon size="small" label={t().overlay.menu.opensInNewTab} />}
-              >
-                {t().overlay.menu.commentList}
-              </MenuItem>
+              <MenuItem icon={<ListIcon />}>{t().overlay.menu.commentList}</MenuItem>
               <MenuSeparator />
               <MenuItem icon={<LostIcon />} trail={t().overlay.menu.count(1)}>
                 {t().overlay.menu.lostComments}

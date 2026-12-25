@@ -1243,7 +1243,7 @@
       },
       "sheet": {
         "$value": "{primitive.radius.16}",
-        "$description": "スマートフォンで下から開くウィンドウ（上の角だけ）、場所を選ぶ状態の札"
+        "$description": "スマートフォンで下から開くウィンドウと一覧のパネル（上の角だけ）、場所を選ぶ状態の札"
       },
       "pill": {
         "$value": "{primitive.radius.full}",
@@ -1315,6 +1315,20 @@
         },
         "$description": "ページ上のスレッドと入力欄の幅"
       },
+      "panel-width": {
+        "$value": {
+          "value": 360,
+          "unit": "px"
+        },
+        "$description": "ページ上の一覧のパネルの幅（デスクトップとタブレット）"
+      },
+      "panel-list-end": {
+        "$value": {
+          "value": 88,
+          "unit": "px"
+        },
+        "$description": "一覧のパネルの行の下の余白。右下の印（押せる範囲 48px、右下から 20px）に重ねず、最後の行を印の上までスクロールできるようにする（デスクトップとタブレット）"
+      },
       "menu-min-width": {
         "$value": {
           "value": 248,
@@ -1334,7 +1348,7 @@
           "value": 30,
           "unit": "px"
         },
-        "$description": "ページ上のウィンドウのボタンの高さ"
+        "$description": "ページ上のウィンドウのボタンと、一覧のパネルの絞り込みの高さ"
       },
       "control-admin": {
         "$value": {
@@ -1404,7 +1418,7 @@
           "value": 44,
           "unit": "px"
         },
-        "$description": "コメント一覧の「まだコメントはありません」の薄い印の大きさ"
+        "$description": "管理画面のコメント一覧と一覧のパネルの、「まだコメントはありません」の薄い印の大きさ"
       },
       "screenshot-detail-height": {
         "$value": {
@@ -1516,14 +1530,14 @@
           "value": 36,
           "unit": "px"
         },
-        "$description": "スマートフォンの絞り込みの高さ"
+        "$description": "スマートフォンの絞り込みの高さ。一覧のパネルでは、タッチ操作のときの高さ"
       },
       "icon-button-overlay": {
         "$value": {
           "value": 28,
           "unit": "px"
         },
-        "$description": "ページ上のウィンドウのアイコンだけのボタン（×など）"
+        "$description": "ページ上のウィンドウと一覧のパネルの、アイコンだけのボタン（×など）"
       },
       "icon-button-admin": {
         "$value": {
@@ -1619,7 +1633,7 @@
       "sheet-max-height": {
         "$type": "number",
         "$value": 62,
-        "$description": "スマートフォンで下から開くウィンドウの最大の高さ。画面の高さに対する割合（dvh）"
+        "$description": "スマートフォンで下から開くウィンドウと一覧のパネルの最大の高さ。画面の高さに対する割合（dvh）"
       }
     },
     "stroke": {
@@ -1900,7 +1914,68 @@
               }
             }
           ],
-          "$description": "ページ上のメニュー、スレッド、入力欄、場所を選ぶ状態の札。ダークは弱くして明るいページの上でにじませない"
+          "$description": "ページ上のメニュー、スレッド、入力欄、スマートフォンの一覧のパネル、場所を選ぶ状態の札。ダークは弱くして明るいページの上でにじませない"
+        },
+        "panel": {
+          "$value": [
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.063,
+                  0.086,
+                  0.133
+                ],
+                "alpha": 0.04,
+                "hex": "#101622"
+              },
+              "offsetX": {
+                "value": -1,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 0,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 2,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 0,
+                "unit": "px"
+              }
+            },
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.063,
+                  0.086,
+                  0.133
+                ],
+                "alpha": 0.16,
+                "hex": "#101622"
+              },
+              "offsetX": {
+                "value": -12,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 0,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 32,
+                "unit": "px"
+              },
+              "spread": {
+                "value": -12,
+                "unit": "px"
+              }
+            }
+          ],
+          "$description": "ページ上の一覧のパネル（デスクトップとタブレット）。左へだけ落とし、ウィンドウより弱くする"
         }
       },
       "dark": {
@@ -2085,7 +2160,68 @@
               }
             }
           ],
-          "$description": "ページ上のメニュー、スレッド、入力欄、場所を選ぶ状態の札。ダークは弱くして明るいページの上でにじませない"
+          "$description": "ページ上のメニュー、スレッド、入力欄、スマートフォンの一覧のパネル、場所を選ぶ状態の札。ダークは弱くして明るいページの上でにじませない"
+        },
+        "panel": {
+          "$value": [
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "alpha": 0.25,
+                "hex": "#000000"
+              },
+              "offsetX": {
+                "value": -1,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 0,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 2,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 0,
+                "unit": "px"
+              }
+            },
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "alpha": 0.35,
+                "hex": "#000000"
+              },
+              "offsetX": {
+                "value": -10,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 0,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 28,
+                "unit": "px"
+              },
+              "spread": {
+                "value": -12,
+                "unit": "px"
+              }
+            }
+          ],
+          "$description": "ページ上の一覧のパネル（デスクトップとタブレット）。左へだけ落とし、ウィンドウより弱くする"
         }
       },
       "fixed": {

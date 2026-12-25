@@ -1,11 +1,12 @@
 const focusable =
   'textarea:not([disabled]), input:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
-/** Focuses the first field or control inside `root`, or `root` itself when it has none. */
-export function focusFirst(root: HTMLElement | undefined): void {
+/** Focuses the first field or control inside `root`, or `root` itself when it has none, or with `itself`. */
+export function focusFirst(root: HTMLElement | undefined, itself = false): void {
   if (!root) return;
-  const target =
-    root.querySelector<HTMLElement>("textarea:not([disabled])") ?? root.querySelector<HTMLElement>(focusable);
+  const target = itself
+    ? null
+    : (root.querySelector<HTMLElement>("textarea:not([disabled])") ?? root.querySelector<HTMLElement>(focusable));
   if (target) target.focus({ preventScroll: true });
   else {
     if (!root.hasAttribute("tabindex")) root.setAttribute("tabindex", "-1");
