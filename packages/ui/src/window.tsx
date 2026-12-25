@@ -1,12 +1,12 @@
 // The small windows on a page (thread, comment field): Kobalte's non-modal Popover, so the page stays usable,
 // Esc and a press outside close it, and it is placed beside its anchor and kept in the viewport.
 // Kobalte 2.1.0 has #817: a non-modal popover moves focus neither into the content on open nor back on close.
-// PageWindow does both itself (design-spec 6.10: focus moves in; on close it returns to the pin or the mark).
+// PageWindow does both itself (design-spec 6.10: focus moves in; on close it returns to what the window opened from).
 
 import { space } from "virtual:wild-thread/tokens";
 import { Popover } from "@kobalte/core/popover";
 import type { JSX } from "@solidjs/web";
-import { createEffect, type ParentProps } from "solid-js";
+import { createEffect, type ParentProps, Show } from "solid-js";
 import { IconButton } from "./button";
 import { usePortalMount, useWords } from "./context";
 import { CloseIcon, ElementIcon } from "./icons";
@@ -14,11 +14,19 @@ import { focusFollowsOpen } from "./popover";
 
 export type PageWindowProps = ParentProps<{
   open: boolean;
-  /** Closed by a press outside the window, or by Esc. The ×, where a window has one, calls its own handler. */
-  onClose: (by: "outside" | "escape") => void;
-  /** What the window opens beside: a pin, the selected place, or the mark (for comments whose target is not found). */
+  /**
+   * Closed by a press outside the window (`pressed`: what was pressed, or took the focus), or by Esc. The ×, where a
+   * window has one, calls its own handler, and so does a row of the comment list.
+   */
+  onClose: (by: "outside" | "escape", pressed: Node | null) => void;
+  /**
+   * What the window opens beside: a pin or the selected place; for a comment with no pin to show, the mark, or the
+   * left edge of the comment list's panel while that is open.
+   */
   anchor: HTMLElement | undefined;
-  placement?: "right-start" | "bottom-start" | "top-end";
+  /** Closes the window by its own press, as the anchor does: the open thread's pin, while the window stands elsewhere. */
+  toggle?: HTMLElement;
+  placement?: "right-start" | "bottom-start" | "top-end" | "left-end";
   /** id of the element that names the window (the place quote). */
   labelledBy: string;
   /** Gets focus back on close. */
@@ -30,13 +38,19 @@ export type PageWindowProps = ParentProps<{
   keepOpenOnOutside?: boolean;
   /**
    * With no room on either side of the anchor (a header at the top, a place taller than the screen), the window
-   * moves over the anchor rather than off the screen (design-spec 6.1, 6.2). Off for a window above the fixed mark.
+   * moves over the anchor rather than off the screen (design-spec 6.1, 6.2). Off for a window above the mark or left of
+   * the panel, which it must not cover.
    */
   overlap?: boolean;
   /** Distance from the anchor in px; 14 unless given. */
   gutter?: number;
   /** Move along the anchor's edge in px (negative: up for right-start). */
   shift?: number;
+  /**
+   * Room to keep free at the screen's right edge, in px: the comment list's panel while it is open (design-spec 6.13).
+   * The window stays left of it; at other edges it keeps Kobalte's 8px.
+   */
+  rightInset?: number;
   /**
    * Where focus goes on opening: the first field (default), or the window itself. A thread opened on a touch screen
    * takes the window, so that the on-screen keyboard does not come up over what is being read.
@@ -69,10 +83,14 @@ function keepAboveKeyboard(open: () => boolean, content: () => HTMLElement | und
   });
 }
 
+/** Kobalte's own overflowPadding: how near a window may come to the screen's edges. */
+const kobalteEdge = 8;
+
 export function PageWindow(props: PageWindowProps) {
   const mount = usePortalMount();
   let content: HTMLElement | undefined;
   let closingBy: "outside" | "escape" = "outside";
+  let pressed: Node | null = null;
   const focus = focusFollowsOpen(
     () => props.open,
     () => content,
@@ -87,18 +105,27 @@ export function PageWindow(props: PageWindowProps) {
   // the memo it would make for an expression.
   const placement = () => props.placement ?? "right-start";
   const gutter = () => props.gutter ?? space["14"];
+  // Kobalte types overflowPadding as a number, but hands it as it is to floating-ui's flip, shift and size, which take
+  // one per side. Its only other use is a CSS variable that nothing here reads.
+  const overflowPadding = () => {
+    const edge = kobalteEdge;
+    const right = props.rightInset ? props.rightInset + edge : edge;
+    return { top: edge, bottom: edge, left: edge, right } as unknown as number;
+  };
   return (
     <Popover
       open={props.open}
       onOpenChange={(open: boolean) => {
-        if (!open) props.onClose(closingBy);
+        if (!open) props.onClose(closingBy, pressed);
         closingBy = "outside";
+        pressed = null;
       }}
       anchorRef={() => props.anchor}
       placement={placement()}
       gutter={gutter()}
       shift={props.shift}
       overlap={props.overlap === true}
+      overflowPadding={overflowPadding()}
       modal={false}
     >
       <Popover.Portal mount={mount}>
@@ -109,11 +136,15 @@ export function PageWindow(props: PageWindowProps) {
           class={["wt-window", props.class]}
           aria-labelledby={props.labelledBy}
           onInteractOutside={(e: Event) => {
-            // A press on the anchor (an open pin) is the anchor's own: it closes the window itself. Closing here
-            // as well would let the same press open it again.
-            const onAnchor = e.target instanceof Node && props.anchor?.contains(e.target);
-            if (props.keepOpenOnOutside || onAnchor) e.preventDefault();
-            else focus.outside();
+            // A press on the anchor or the toggle closes the window itself. Closing here as well would let the same
+            // press open it again. A row of the comment list closes it for its own thread: Kobalte takes a finger's
+            // press only after the click, and would close the thread the row just opened.
+            const target = e.target instanceof Element ? e.target : null;
+            const own =
+              [props.anchor, props.toggle].some((el) => el?.contains(target)) || target?.closest(".wt-panel-row");
+            if (props.keepOpenOnOutside || own) return e.preventDefault();
+            pressed = target;
+            focus.outside();
           }}
           onEscapeKeyDown={(e: KeyboardEvent) => {
             // Esc while an input method is converting cancels the conversion; it must not close the window and
@@ -157,12 +188,26 @@ export function PlaceQuote(props: {
   id?: string;
   /** `admin`: the comment list's detail, in the admin's body text. */
   size?: "overlay" | "admin";
+  /** Inside a button (a row of the comment list on the page), where a paragraph may not go. */
+  inline?: boolean;
 }) {
   const words = useWords();
-  return (
-    <p class={["wt-quote", { "wt-quote--admin": props.size === "admin" }]} id={props.id}>
+  const content = () => (
+    <>
       {props.kind === "element" && <ElementIcon size="small" />}
       <span>{props.kind === "text" ? words.t.common.quote(props.text) : props.text}</span>
-    </p>
+    </>
+  );
+  return (
+    <Show
+      when={props.inline}
+      fallback={
+        <p class={["wt-quote", { "wt-quote--admin": props.size === "admin" }]} id={props.id}>
+          {content()}
+        </p>
+      }
+    >
+      <span class="wt-quote">{content()}</span>
+    </Show>
   );
 }

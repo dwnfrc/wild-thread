@@ -31,3 +31,21 @@
     height: var(--wt-size-chip-mobile);
   }
 }
+
+/* The comment list on a page (design-spec 6.13): a size smaller than the admin's; larger for a finger. */
+.wt-chip--overlay {
+  height: var(--wt-size-control-overlay);
+  font: var(--wt-font-overlay-meta);
+}
+@media (pointer: coarse) {
+  .wt-chip--overlay {
+    height: var(--wt-size-chip-mobile);
+    padding: 0 var(--wt-space-14);
+  }
+}
+/* Phones: one step larger, as the page's other small text there (panel.css). */
+@media (max-width: 767px) {
+  .wt-chip--overlay {
+    font: var(--wt-font-overlay-ui);
+  }
+}

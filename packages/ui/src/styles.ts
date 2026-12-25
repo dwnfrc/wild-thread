@@ -13,6 +13,7 @@ import layouts from "./layouts.css?inline";
 import mark from "./mark.css?inline";
 import menu from "./menu.css?inline";
 import misc from "./misc.css?inline";
+import panel from "./panel.css?inline";
 import select from "./select.css?inline";
 import settings from "./settings.css?inline";
 import windowCss from "./window.css?inline";
@@ -36,14 +37,15 @@ const uiCss = () =>
     layouts,
     inbox,
     settings,
+    panel,
     dock,
   ].join("\n");
 
 /**
- * What a page's shadow root needs: the parts of P1 (ページに重ねる) only. The admin's layouts, dialog, chips and
- * selects stay out of overlay.js, which has a size budget (02-01, section 7).
+ * What a page's shadow root needs: the parts of P1 (ページに重ねる) only. The admin's layouts, dialog and selects stay
+ * out of overlay.js, which has a size budget (02-01, section 7). The chips are the comment list's filter.
  */
-const pageCss = () => [base, tokenCss, icons, mark, misc, button, field, menu, windowCss, dock].join("\n");
+const pageCss = () => [base, tokenCss, icons, mark, misc, button, field, chip, menu, windowCss, panel, dock].join("\n");
 
 const sheetOf = (css: string) => {
   const sheet = new CSSStyleSheet();

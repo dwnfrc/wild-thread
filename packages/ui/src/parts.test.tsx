@@ -168,6 +168,46 @@ describe("Menu", () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 
+  test("focus sent into a closing menu goes back where it came from; from one of its parts to another, it is let go", async () => {
+    const { portal, trigger } = setup();
+    trigger.focus();
+    key(trigger, "Enter");
+    await settle();
+    const items = portal.querySelectorAll<HTMLElement>('[role="menuitem"]');
+    expect(document.activeElement).toBe(items[0]);
+    // What a menu carries until it is taken out.
+    portal.querySelector('[role="menu"]')?.setAttribute("data-closed", "");
+    items[1]?.focus();
+    expect(portal.contains(document.activeElement)).toBe(false);
+    trigger.focus();
+    items[1]?.focus();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  test("Enter and Space end at the item: the page does not scroll, and what gets the focus next is not pressed", async () => {
+    const { portal, trigger, onSelect } = setup();
+    trigger.focus();
+    key(trigger, "Enter");
+    await settle();
+    for (const name of ["Enter", " "]) {
+      const pressed = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true });
+      portal.querySelector('[role="menuitem"]')?.dispatchEvent(pressed);
+      expect(pressed.defaultPrevented).toBe(true);
+    }
+    expect(onSelect).toHaveBeenCalledTimes(2);
+  });
+
+  test("a tap ends in the menu: no click follows, which would land on what lay under the item", async () => {
+    const { portal, trigger } = setup();
+    trigger.focus();
+    key(trigger, "Enter");
+    await settle();
+    const item = portal.querySelector('[role="menuitem"]');
+    const lifted = new Event("touchend", { bubbles: true, cancelable: true });
+    item?.dispatchEvent(lifted);
+    expect(lifted.defaultPrevented).toBe(true);
+  });
+
   test("arrow keys move between the items", async () => {
     const { portal, trigger } = setup();
     trigger.focus();
@@ -181,10 +221,10 @@ describe("Menu", () => {
 });
 
 describe("PageWindow (Kobalte #817)", () => {
-  const setup = () => {
+  const setup = (initialFocus?: "window") => {
     const close = vi.fn();
-    const opener = document.createElement("button");
-    document.body.append(opener);
+    const [opener, toggle] = [document.createElement("button"), document.createElement("button")];
+    document.body.append(opener, toggle);
     const [open, setOpen] = createSignal(false);
     const m = use(
       mount(() => (
@@ -195,8 +235,10 @@ describe("PageWindow (Kobalte #817)", () => {
             setOpen(false);
           }}
           anchor={opener}
+          toggle={toggle}
           returnFocus={opener}
           labelledBy="q"
+          initialFocus={initialFocus}
         >
           <WindowHeader onClose={() => setOpen(false)}>
             <PlaceQuote id="q" kind="text" text="年額なら2か月分お得" />
@@ -209,8 +251,9 @@ describe("PageWindow (Kobalte #817)", () => {
     cleanup = () => {
       done();
       opener.remove();
+      toggle.remove();
     };
-    return { ...m, opener, open: setOpen, close };
+    return { ...m, opener, toggle, open: setOpen, close };
   };
 
   test("opening moves focus into the field; it is a dialog named by the quote", async () => {
@@ -224,6 +267,13 @@ describe("PageWindow (Kobalte #817)", () => {
     expect(document.activeElement).toBe(portal.querySelector("textarea"));
   });
 
+  test("on a touch screen, opening moves focus to the window itself: no keyboard comes up over what is read", async () => {
+    const { portal, open } = setup("window");
+    open(true);
+    await settle();
+    expect(document.activeElement).toBe(portal.querySelector('[role="dialog"]'));
+  });
+
   test("Esc closes it and focus goes back to what opened it", async () => {
     const { portal, opener, open, close } = setup();
     opener.focus();
@@ -233,6 +283,21 @@ describe("PageWindow (Kobalte #817)", () => {
     await vi.waitFor(() => expect(portal.querySelector('[role="dialog"]')).toBeNull());
     expect(close).toHaveBeenCalled();
     expect(document.activeElement).toBe(opener);
+  });
+
+  test("a press outside closes it; one on what it opened beside, or on its toggle, is theirs to act on", async () => {
+    const { opener, toggle, open, close } = setup();
+    open(true);
+    await settle();
+    const press = async (el: Element) => {
+      el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" }));
+      await settle();
+    };
+    await press(opener);
+    await press(toggle);
+    expect(close).not.toHaveBeenCalled();
+    await press(document.body);
+    expect(close).toHaveBeenCalledOnce();
   });
 
   test("Esc while an input method is converting does not close it: the text being written stays (design-spec 1.3)", async () => {

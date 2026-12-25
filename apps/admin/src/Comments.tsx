@@ -576,7 +576,7 @@ export function Comments(props: CommentsProps) {
                 onClick={() => void openOnPage(thread())}
               >
                 {t().action.openPage}
-                <ExternalIcon size="small" label={words.t.overlay.menu.opensInNewTab} />
+                <ExternalIcon size="small" label={t().action.opensInNewTab} />
               </Button>
               <Show when={environment() === null}>
                 <span class="wt-detail__no-environment" id={noEnvironmentId}>

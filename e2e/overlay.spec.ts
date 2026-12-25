@@ -1,7 +1,15 @@
 // コメント表示 and スレッド on the fictional site, from overlay.js (design-spec 6.1, 6.2; Step 8), and the sign-in that
 // brings a login code back to the page (6.7, 02-01 section 2). The tests run against the dev server in whichever
 // mode it was started (make dev, make dev-local) and remove the comments they make, since it holds the dev data.
-import { type APIRequestContext, type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
+import {
+  type APIRequestContext,
+  type Browser,
+  type BrowserContext,
+  type BrowserContextOptions,
+  expect,
+  type Page,
+  test,
+} from "@playwright/test";
 import { sessionOf } from "./sessions";
 
 const admin = `http://localhost:${process.env.PUBLIC_PORT ?? 4310}`;
@@ -101,11 +109,17 @@ test.describe("コメント表示とスレッド", () => {
    * The pricing page (`query` added) with 佐藤's saved session (shared) or as it is (local). `before` runs on the page
    * before it is opened.
    */
-  async function openPricing(browser: Browser, query = "", before?: (page: Page) => void): Promise<Page> {
+  async function openPricing(
+    browser: Browser,
+    query = "",
+    before?: (page: Page) => void,
+    device: BrowserContextOptions = {},
+  ): Promise<Page> {
     const context = await browser.newContext({
       locale: "ja-JP",
       timezoneId: "Asia/Tokyo",
       storageState: member,
+      ...device,
     });
     await stayLocal(context);
     const page = await context.newPage();
@@ -325,6 +339,36 @@ test.describe("コメント表示とスレッド", () => {
     await page.getByRole("button", { name: "キャンセル" }).click();
   });
 
+  test("スマートフォン：「コメントを追加」を選んだタップは、メニューの下にあった箇所を選ばない（6.1、6.10）", async ({
+    browser,
+  }) => {
+    const page = await openPricing(browser, "", undefined, {
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const overlay = page.locator("wild-thread-root");
+    await mark(page).tap();
+    await page.getByRole("menuitem", { name: "コメントを追加" }).tap();
+    await expect(overlay.getByText("コメントする場所をタップ")).toBeVisible();
+    // The place tapped next is the one chosen, outlined 6px out to the sides.
+    const target = page.locator("#price-standard");
+    await target.tap();
+    const field = page.getByRole("textbox", { name: "コメント" });
+    await expect(field).toBeVisible();
+    await expect
+      .poll(async () => {
+        const [place, outline] = await Promise.all([
+          target.boundingBox(),
+          overlay.locator(".wt-highlight:not(.wt-highlight--hover)").boundingBox(),
+        ]);
+        return place && outline && Math.abs(outline.x - (place.x - 6)) <= 1 && Math.abs(outline.y - (place.y - 4)) <= 1;
+      })
+      .toBe(true);
+    await page.getByRole("button", { name: "キャンセル" }).tap();
+    await expect(field).toHaveCount(0);
+  });
+
   test("CSP のあるページでも、サーバーを許していれば描き、開き、コメントできる（ADR-008、ADR-009、ADR-011）", async ({
     browser,
   }) => {
@@ -470,5 +514,80 @@ test.describe("コメント表示とスレッド", () => {
     const thread = page.locator("wild-thread-root").getByRole("dialog");
     await expect(thread).toContainText("ヘッダーの高さを揃えてください");
     await expect(thread).toBeInViewport({ ratio: 1 });
+  });
+
+  test("開いている間に箇所が描き直されても動かず、隠れたり消えたりしたら、スレッドは右下の印の上へ移り、入力欄はその場に残る（6.1、6.2）", async ({
+    browser,
+  }) => {
+    const page = await openPricing(browser, "", (page) => {
+      // The place is gone in this test only: nothing of it goes into the dev data.
+      void page.route("**/rpc/thread/reportAnchors", (route) => route.abort());
+    });
+    const dialog = page.locator("wild-thread-root").getByRole("dialog");
+    /** Changes the table on the page, and says where the open window stood meanwhile, frame by frame. */
+    const whileTable = (change: "drawn again" | "hidden" | "shown" | "removed") =>
+      page.evaluate(async (change) => {
+        const table = document.querySelector("table");
+        if (change === "drawn again") table?.replaceWith(table.cloneNode(true));
+        else if (change === "removed") table?.remove();
+        else if (table) table.style.display = change === "hidden" ? "none" : "";
+        const stood = new Set<string>();
+        for (const until = performance.now() + 700; performance.now() < until; ) {
+          const box = document
+            .querySelector("wild-thread-root")
+            ?.shadowRoot?.querySelector(".wt-window")
+            ?.getBoundingClientRect();
+          if (box) stood.add(`${Math.round(box.left)},${Math.round(box.top)}`);
+          await new Promise(requestAnimationFrame);
+        }
+        return [...stood];
+      }, change);
+    /** Above the mark, its right edge in line with the mark's. */
+    const aboveMark = async () => {
+      await expect
+        .poll(async () => {
+          const [win, dock] = await Promise.all([dialog.boundingBox(), mark(page).boundingBox()]);
+          if (!win || !dock) return "no window";
+          const gap = dock.y - (win.y + win.height);
+          return gap > 0 && gap < 24 && Math.abs(win.x + win.width - (dock.x + dock.width)) < 24;
+        })
+        .toBe(true);
+    };
+
+    const pin = pins(page).filter({ hasText: "田" });
+    await pin.click();
+    await expect(page.getByRole("textbox", { name: "返信" })).toBeFocused();
+    expect(await whileTable("drawn again")).toHaveLength(1);
+    // It goes there straight, by no other place.
+    expect(await whileTable("hidden")).toHaveLength(2);
+    await aboveMark();
+    await expect(dialog.getByText("対象が見つからない", { exact: true })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(mark(page)).toBeFocused();
+
+    await whileTable("shown");
+    await pin.click();
+    await expect(page.getByRole("textbox", { name: "返信" })).toBeFocused();
+    expect(await whileTable("removed")).toHaveLength(2);
+    await aboveMark();
+    await expect(dialog.getByText("対象が見つからない", { exact: true })).toBeVisible();
+
+    await page.reload();
+    await expect(mark(page)).toHaveAttribute("aria-label", "コメント 未解決3件");
+    await mark(page).click();
+    await page.getByRole("menuitem", { name: "コメントを追加" }).click();
+    const table = await page.locator("table").boundingBox();
+    if (!table) throw new Error("no table");
+    await page.mouse.click(table.x + 6, table.y + 2);
+    const field = page.getByRole("textbox", { name: "コメント" });
+    await field.fill("書きかけ");
+    const stood = [
+      ...(await whileTable("drawn again")),
+      ...(await whileTable("hidden")),
+      ...(await whileTable("removed")),
+    ];
+    expect(new Set(stood).size).toBe(1);
+    await expect(dialog).toBeInViewport({ ratio: 1 });
+    await expect(field).toHaveValue("書きかけ");
   });
 });

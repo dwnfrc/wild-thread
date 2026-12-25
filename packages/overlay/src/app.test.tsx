@@ -1,9 +1,11 @@
 import { ORPCError } from "@orpc/client";
 import type { Thread, User } from "@wild-thread/contract";
+import { deepActiveElement } from "@wild-thread/ui";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Api } from "./api";
-import { Overlay, type OverlayProps } from "./app";
-import { mount, settle, thread } from "./test-utils";
+import type { OverlayProps } from "./app";
+import { choose, markOf, mountOverlay } from "./app.test-utils";
+import { settle, thread } from "./test-utils";
 
 const owner: User = { id: "u1", name: "加藤", email: "kato@example.com", role: "owner" };
 const found = thread();
@@ -48,52 +50,13 @@ function fakeApi(
   return { api, reportAnchors };
 }
 
-function start(props: Partial<OverlayProps>) {
-  const host = document.createElement("wild-thread-root");
-  host.attachShadow({ mode: "open" });
-  document.body.append(host);
-  const { api } = fakeApi();
-  const m = mount(() => (
-    <Overlay
-      server="http://localhost:4310"
-      mode="shared"
-      api={api}
-      host={host}
-      signedIn={() => true}
-      forgetToken={() => {}}
-      exchangeCode={async () => "ok"}
-      login={async () => "cancelled" as const}
-      fetchScreenshot={async () => new Blob()}
-      capture={async () => null}
-      hash={null}
-      startOffline={false}
-      recheck={async () => "draw"}
-      stop={() => {}}
-      {...props}
-    />
-  ));
-  cleanup = () => {
-    m.dispose();
-    host.remove();
-  };
+function start({ api = fakeApi().api, ...props }: Partial<OverlayProps>) {
+  const m = mountOverlay(api, props);
+  cleanup = m.dispose;
   return m;
 }
 
 const markLabel = (root: ParentNode) => root.querySelector(".wt-mark-button")?.getAttribute("aria-label");
-
-/** Opens the mark's menu and chooses `label`, with the keyboard (as Kobalte's menu takes it). */
-async function choose(m: { container: HTMLElement; portal: HTMLElement }, label: string) {
-  const enter = (el: Element) => el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-  const mark = m.container.querySelector(".wt-mark-button") as HTMLButtonElement;
-  mark.focus();
-  enter(mark);
-  await settle();
-  const item = [...m.portal.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((el) => el.textContent === label);
-  if (!item) throw new Error(`no menu item ${label}`);
-  item.focus();
-  enter(item);
-  await settle();
-}
 
 describe("ページ上の画面の状態（design-spec 6.1）", () => {
   test("未ログイン：印は「コメント」、ピンは出さず、サーバーに何も聞かない", async () => {
@@ -139,6 +102,21 @@ describe("ページ上の画面の状態（design-spec 6.1）", () => {
     await vi.waitFor(() => expect(forgetToken).toHaveBeenCalled());
     await settle();
     expect(markLabel(container)).toBe("コメント");
+  });
+
+  test("リンクから来てトークンが使えなかったら、メニューのログインは、そのスレッドへ戻るように開く（02-01 の2章）", async () => {
+    const { api } = fakeApi({
+      me: async () => {
+        throw new ORPCError("UNAUTHORIZED", { data: { reason: "NOT_SIGNED_IN", requestId: "r" } });
+      },
+    });
+    const forgetToken = vi.fn();
+    const login = vi.fn(async (_threadId: string | null) => "cancelled" as const);
+    const m = start({ api, forgetToken, login, hash: { threadId: found.id, code: null } });
+    await vi.waitFor(() => expect(forgetToken).toHaveBeenCalled());
+    await settle();
+    await choose(m, "ログイン");
+    expect(login).toHaveBeenCalledWith(found.id);
   });
 
   test("リンクのスレッドがこのページの未解決のものなら、一覧のものを開き、二重に数えない（02-01 の2章、5）", async () => {
@@ -219,7 +197,7 @@ describe("ページ上の画面の状態（design-spec 6.1）", () => {
     await settle();
     expect(m.portal.querySelector("textarea")).toBeNull();
     expect(m.container.querySelector(".wt-pin")).toBeNull();
-    await vi.waitFor(() => expect(document.activeElement).toBe(m.container.querySelector(".wt-mark-button")));
+    await vi.waitFor(() => expect(deepActiveElement()).toBe(markOf(m)));
     await choose(m, "ログイン");
     expect(login).toHaveBeenCalledWith(null);
   });

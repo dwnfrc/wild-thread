@@ -43,16 +43,24 @@ export function MenuContent(props: MenuContentProps) {
           // first or last item, which then focuses itself, or focuses the menu) without checking that the menu is still
           // open. When Esc or a press outside closes the menu before that timer runs and after focus was given back,
           // focus lands in the closing menu and falls to the page once the menu is removed. Such a move goes back to the
-          // element focus came from, or focus is let go when that element is missing or cannot take it (a disabled
-          // control, a custom element's host). Moving focus out makes Kobalte mark the list unfocused, so the event must
-          // not reach Kobalte's focusin handler (delegated at the root), which would then focus the item again.
+          // element focus came from, or focus is let go when that element is missing, cannot take it (a disabled
+          // control, a custom element's host) or is in the closing menu too, which would send it back here for ever.
+          // Moving focus out makes Kobalte mark the list unfocused, so the event must not reach Kobalte's focusin
+          // handler (delegated at the root), which would then focus the item again.
           el.addEventListener("focusin", (e) => {
             if (!el.hasAttribute("data-closed")) return;
             e.stopPropagation();
             const from = e.relatedTarget;
-            if (from instanceof HTMLElement || from instanceof SVGElement) from.focus({ preventScroll: true });
+            if ((from instanceof HTMLElement || from instanceof SVGElement) && !el.contains(from)) {
+              from.focus({ preventScroll: true });
+            }
             const active = (el.getRootNode() as Document | ShadowRoot).activeElement;
             if ((active instanceof HTMLElement || active instanceof SVGElement) && el.contains(active)) active.blur();
+          });
+          // Kobalte takes an item as the finger lifts and closes the menu at once, before the browser sends the tap's
+          // click: that would reach what lay under the item, and コメントを追加 would choose it as the place.
+          el.addEventListener("touchend", (e) => {
+            if (e.cancelable) e.preventDefault();
           });
         }}
         class={["wt-menu", `wt-menu--${props.size ?? "admin"}`, props.class]}
@@ -78,7 +86,7 @@ export function MenuContent(props: MenuContentProps) {
 
 export type MenuItemProps = ParentProps<{
   icon?: JSX.Element;
-  /** Shown at the end of the row: a count, or the new-tab arrow. */
+  /** Shown at the end of the row: a count. */
   trail?: JSX.Element;
   onSelect?: () => void;
   disabled?: boolean;
@@ -86,10 +94,19 @@ export type MenuItemProps = ParentProps<{
 
 export function MenuItem(props: MenuItemProps) {
   return (
-    <DropdownMenu.Item class="wt-menu__item" onSelect={props.onSelect} disabled={props.disabled}>
+    <DropdownMenu.Item
+      class="wt-menu__item"
+      onSelect={props.onSelect}
+      onKeyDown={(e: KeyboardEvent) => {
+        // Kobalte takes the item as the key goes down but lets the key go on: Space would scroll the page, and Enter
+        // would press, or add a line to, whatever has the focus by then.
+        if (e.key === "Enter" || e.key === " ") e.preventDefault();
+      }}
+      disabled={props.disabled}
+    >
       {props.icon}
-      {/* A plain span, not Kobalte's ItemLabel: that one names the row by itself and drops the trail (the new-tab arrow,
-          the count) from what screen readers say. */}
+      {/* A plain span, not Kobalte's ItemLabel: that one names the row by itself and drops the trail from what screen
+          readers say. */}
       <span class="wt-menu__label">{props.children}</span>
       {props.trail !== undefined && <span class="wt-menu__trail">{props.trail}</span>}
     </DropdownMenu.Item>

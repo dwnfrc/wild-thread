@@ -70,9 +70,12 @@
   box-shadow: var(--wt-shadow-highlight-hover);
 }
 
-/* Phones: while a window is open from the bottom, the mark and the × are hidden (design-spec 4.1, 4.3). */
+/* Phones: while a window or the comment list is open from the bottom, the mark and the × are hidden (design-spec 4.1,
+   4.3, 6.13). The list steps aside while a thread or the comment field is open, and comes back when it closes. */
 @media (max-width: 767px) {
-  .wt-overlay--sheet .wt-dock {
+  .wt-overlay--sheet .wt-dock,
+  .wt-overlay--panel .wt-dock,
+  .wt-overlay--sheet .wt-panel {
     display: none;
   }
 }

@@ -60,7 +60,7 @@ test.describe("コメント一覧", () => {
     expect(new URL(page.url()).searchParams.get("thread")).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  test("ページ上のメニューから開くと、そのページで絞り、開く環境はそのページになる", async ({ browser }) => {
+  test("一覧のパネルから開くと、そのページで絞り、開く環境はそのページになる", async ({ browser }) => {
     const { page } = await open(browser, "owner", `/comments?page=%2Fpricing&from=${encodeURIComponent(hostSite)}`);
     await expect(rows(page)).toHaveCount(3);
     await expect(page.locator(".wt-select--chip .wt-select__value")).toHaveText("/pricing");

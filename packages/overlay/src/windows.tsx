@@ -62,7 +62,7 @@ export function ComposeForm(props: ComposeProps) {
 
 export type ThreadViewProps = {
   thread: Thread;
-  /** Opened above the mark: the target was not found on the page. */
+  /** The target was not found on the page: the window says so and shows the screenshot. */
   lost: boolean;
   /** The screenshot's object URL and its size as shown (half its pixels), once fetched. */
   screenshot: { src: string; width: number; height: number } | null;

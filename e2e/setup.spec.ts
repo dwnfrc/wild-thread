@@ -256,10 +256,20 @@ test.describe("はじめる → コメント一覧 → 設定 → コメント �
       }),
     );
 
+    // The page stays open: opening the comment list on it asks again, and 佐藤's comment joins the rows in the page's
+    // order (the heading above the button), with its pin and the mark's count (design-spec 6.13).
+    const panel = page.locator("wild-thread-root").locator(".wt-panel");
     await expect(async () => {
-      await page.reload();
-      await expect(mark(page)).toHaveAttribute("aria-label", "コメント 未解決2件", { timeout: 2000 });
+      if (await panel.isVisible()) await panel.getByRole("button", { name: "閉じる" }).click();
+      await mark(page).click();
+      await page.getByRole("menuitem", { name: "コメント一覧" }).click();
+      await expect(panel.locator(".wt-panel-row")).toHaveCount(2, { timeout: 2000 });
     }).toPass({ timeout: 15000 });
+    await expect(panel.locator(".wt-panel-row__text")).toHaveText([
+      "見出しを短く",
+      "申し込みボタンの色を変えてください",
+    ]);
+    await expect(mark(page)).toHaveAttribute("aria-label", "コメント 未解決2件");
     await expect(page.getByRole("button", { name: "佐藤のコメント" })).toBeVisible();
     await list.reload();
     await expect(list.locator(".wt-row")).toHaveCount(2);

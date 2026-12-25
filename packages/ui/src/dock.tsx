@@ -7,7 +7,7 @@ import { createSignal, createUniqueId, Match, Show, Switch } from "solid-js";
 import { Button } from "./button";
 import { usePortalMount, useWords } from "./context";
 import { deepActiveElement } from "./focus";
-import { AddCommentIcon, CrosshairIcon, ExternalIcon, ListIcon, LostIcon } from "./icons";
+import { AddCommentIcon, CrosshairIcon, ListIcon, LostIcon } from "./icons";
 import { Mark } from "./mark";
 import { MenuContent, MenuItem, MenuRoot, MenuSeparator, MenuTrigger } from "./menu";
 import { CountBadge } from "./misc";
@@ -29,12 +29,16 @@ export type DockProps = {
   menuOpen?: boolean;
   onMenuOpenChange?: (open: boolean) => void;
   onAddComment?: () => void;
+  /** コメント一覧: opens the comment list's panel on the page (design-spec 6.13). */
   onOpenList?: () => void;
   onOpenLost?: () => void;
   onLogin?: () => void;
   onRetry?: () => void;
   onStopPicking?: () => void;
-  /** The mark's button: windows for comments whose target is not found open above it and give focus back to it. */
+  /**
+   * The mark's button: a comment opened from the menu gives focus back to it, and one with no pin to show opens above
+   * it (left of the comment list's panel while that is open).
+   */
   markRef?: (el: HTMLButtonElement) => void;
 };
 
@@ -205,11 +209,7 @@ export function Dock(props: DockProps) {
                   <MenuItem icon={<AddCommentIcon />} onSelect={() => props.onAddComment?.()}>
                     {words.t.overlay.menu.addComment}
                   </MenuItem>
-                  <MenuItem
-                    icon={<ListIcon />}
-                    trail={<ExternalIcon size="small" label={words.t.overlay.menu.opensInNewTab} />}
-                    onSelect={() => props.onOpenList?.()}
-                  >
+                  <MenuItem icon={<ListIcon />} onSelect={() => props.onOpenList?.()}>
                     {words.t.overlay.menu.commentList}
                   </MenuItem>
                   <Show when={props.lost > 0}>

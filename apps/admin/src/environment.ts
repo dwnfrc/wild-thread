@@ -16,7 +16,7 @@ export function environmentsOf(siteUrls: readonly string[]): string[] {
 export const environmentLabel = (url: string) => (URL.canParse(url) ? new URL(url).host : url);
 
 /**
- * The 開く環境 for a list opened from a page's menu (`from` is that page's origin; design-spec 6.3).
+ * The 開く環境 for a list opened from the comment list on a page (`from` is that page's origin; design-spec 6.3).
  * - shared: the site URL that covers the page without "*"; under a "*" only, the page's origin for this visit
  *   (`temporary`). A page no site URL covers is ignored: `from` is in the URL, so anyone can put anything there.
  * - local: any origin of this PC but the admin's own, added to the site URLs when not there yet (`register`, ADR-024).

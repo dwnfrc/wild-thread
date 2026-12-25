@@ -28,7 +28,7 @@
   },
   {
     "name": "p1-menu",
-    "mock": "docs/mocks/overlay-menu.png",
+    "mock": "docs/features/mocks/20261215-2317_on-page-comment-list/panel-menu.png",
     "url": "{hostSite}/pricing",
     "width": 1280,
     "height": 800,
@@ -37,7 +37,7 @@
   },
   {
     "name": "p1-menu-dark",
-    "mock": "docs/mocks/overlay-menu.png",
+    "mock": "docs/features/mocks/20261215-2317_on-page-comment-list/panel-menu.png",
     "url": "{hostSite}/pricing",
     "width": 1280,
     "height": 800,
@@ -142,6 +142,105 @@
     "height": 800,
     "scheme": "light",
     "scenario": "overlay-offline"
+  },
+  {
+    "name": "p1-panel-list",
+    "mock": "docs/features/mocks/20261215-2317_on-page-comment-list/panel-list.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light",
+    "scenario": "panel-list"
+  },
+  {
+    "name": "p1-panel-thread",
+    "mock": "docs/features/mocks/20261215-2317_on-page-comment-list/panel-thread.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light",
+    "scenario": "panel-thread"
+  },
+  {
+    "name": "p1-panel-thread-dark",
+    "mock": "docs/features/mocks/20261215-2317_on-page-comment-list/panel-thread-dark.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "dark",
+    "scenario": "panel-thread"
+  },
+  {
+    "name": "p1-panel-lost",
+    "mock": "docs/features/mocks/20261215-2317_on-page-comment-list/panel-lost.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light",
+    "scenario": "panel-lost"
+  },
+  {
+    "name": "p1-panel-all",
+    "mock": "docs/features/mocks/20261215-2317_on-page-comment-list/panel-all.png",
+    "url": "{hostSite}/",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light",
+    "scenario": "panel-all"
+  },
+  {
+    "name": "p1-panel-filtered",
+    "mock": "docs/features/mocks/20261215-2317_on-page-comment-list/panel-filtered.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light",
+    "scenario": "panel-filtered"
+  },
+  {
+    "name": "p1-panel-empty",
+    "mock": "docs/features/mocks/20261215-2317_on-page-comment-list/panel-empty.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light",
+    "scenario": "panel-empty"
+  },
+  {
+    "name": "p1-panel-error",
+    "mock": "docs/features/mocks/20261215-2317_on-page-comment-list/panel-error.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light",
+    "scenario": "panel-error"
+  },
+  {
+    "name": "p1-panel-loading",
+    "mock": "docs/features/mocks/20261215-2317_on-page-comment-list/panel-loading.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light",
+    "scenario": "panel-loading"
+  },
+  {
+    "name": "p1-panel-list-mobile",
+    "mock": "docs/features/mocks/20261215-2317_on-page-comment-list/panel-list-mobile.png",
+    "url": "{hostSite}/pricing",
+    "width": 390,
+    "height": 844,
+    "scheme": "light",
+    "scenario": "panel-list"
+  },
+  {
+    "name": "p1-panel-all-mobile-dark",
+    "mock": "docs/features/mocks/20261215-2317_on-page-comment-list/panel-all-mobile-dark.png",
+    "url": "{hostSite}/",
+    "width": 390,
+    "height": 844,
+    "scheme": "dark",
+    "scenario": "panel-all"
   },
   {
     "name": "p2-login",

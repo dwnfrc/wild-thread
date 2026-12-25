@@ -64,6 +64,47 @@ test.describe("右下の印とメニュー（Shadow DOM の中）", () => {
   }
 });
 
+test.describe("一覧のパネル（Shadow DOM の中、design-spec 6.13）", () => {
+  test("メニューで開くとパネルにフォーカスが移り、Tab で中を移り、絞り込みは押した状態を示し、Esc で閉じて印に戻る", async ({
+    page,
+  }) => {
+    await page.goto(dock());
+    await mark(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitem", { name: "コメントを追加" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("menuitem", { name: "コメント一覧" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("region", { name: "コメント 未解決 3件" })).toBeFocused();
+    // Its name follows the filter's count, so the rest finds it by its class.
+    const panel = page.locator("wild-thread-root").locator(".wt-panel");
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "コメント一覧を新しいタブで開く" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(panel.getByRole("button", { name: "閉じる" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    const open = panel.getByRole("button", { name: "未解決", exact: true });
+    await expect(open).toBeFocused();
+    await expect(page.getByRole("group", { name: "絞り込み" })).toBeVisible();
+    await expect(open).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Space");
+    await expect(panel.getByRole("button", { name: "解決済み", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(open).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("region", { name: "コメント 解決済み 1件" })).toBeVisible();
+    // Rows are buttons: Enter marks the one whose thread is open.
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    const row = panel.locator(".wt-panel-row");
+    await expect(row).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(row).toHaveAttribute("aria-current", "true");
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect(mark(page)).toBeFocused();
+  });
+});
+
 test.describe("ページ上のウィンドウ（Shadow DOM の中）", () => {
   const openLost = async (page: Page) => {
     await page.goto(dock());

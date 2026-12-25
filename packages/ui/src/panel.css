@@ -1,0 +1,234 @@
+/* The comment list on a page (design-spec 6.13), from docs/features/mocks/20261215-2317_on-page-comment-list/panel.html.
+   Over the page, which is not dimmed; only the list scrolls. */
+.wt-panel {
+  position: fixed;
+  /* The dock's layer, and drawn before the dock: the mark stays over the panel; menus and windows go over both. */
+  z-index: var(--wt-layer-dock);
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: var(--wt-size-panel-width);
+  border-left: var(--wt-size-border) solid var(--wt-color-line);
+  background: var(--wt-color-surface);
+  box-shadow: var(--wt-shadow-panel);
+  color: var(--wt-color-text);
+  font: var(--wt-font-overlay-ui);
+  outline: none;
+}
+.wt-panel__head {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-4);
+  padding: var(--wt-space-12) var(--wt-space-10) var(--wt-space-10) var(--wt-space-16);
+}
+.wt-panel__title {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--wt-space-8);
+  min-width: 0;
+  margin: 0;
+  font: var(--wt-font-overlay-ui);
+  font-size: var(--wt-font-overlay-comment-size);
+  font-weight: var(--wt-font-weight-semibold);
+}
+.wt-panel__count {
+  overflow: hidden;
+  color: var(--wt-color-text-2);
+  font: var(--wt-font-overlay-meta);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--wt-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The way to the admin's list stands out from the × beside it. */
+.wt-panel__link {
+  color: var(--wt-color-text);
+}
+/* A fieldset, named by its hidden legend 「絞り込み」. */
+.wt-panel__filters {
+  display: flex;
+  gap: var(--wt-space-6);
+  min-width: 0;
+  margin: 0;
+  padding: 0 var(--wt-space-16) var(--wt-space-12);
+  border: 0;
+  border-bottom: var(--wt-size-border) solid var(--wt-color-line);
+}
+/* The room at the end is the mark's, which stays over the panel: the last row scrolls up above it, and so does a row
+   that takes focus. */
+.wt-panel__rows {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 var(--wt-size-panel-list-end);
+  scroll-padding-bottom: var(--wt-size-panel-list-end);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.wt-panel-row {
+  display: grid;
+  gap: var(--wt-space-6);
+  width: 100%;
+  padding: var(--wt-space-12) var(--wt-space-16);
+  border: 0;
+  border-bottom: var(--wt-size-border) solid var(--wt-color-line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Only where a pointer hovers: on a touch screen the grey would stay on the row last tapped. */
+@media (hover: hover) {
+  .wt-panel-row:hover {
+    background: var(--wt-color-surface-2);
+  }
+  .wt-panel-row[aria-disabled="true"]:not([aria-current]):hover {
+    background: transparent;
+  }
+}
+.wt-panel-row[aria-current] {
+  background: var(--wt-color-ink-wash);
+  box-shadow: inset var(--wt-size-selected-rule) 0 0 var(--wt-color-ink-ui);
+}
+.wt-panel-row:focus-visible {
+  outline: var(--wt-size-focus-ring) solid var(--wt-color-ink-ui);
+  outline-offset: calc(-1 * var(--wt-size-focus-ring));
+}
+/* While the comment field is open a row opens nothing (design-spec 6.13), as the pins. */
+.wt-panel-row[aria-disabled="true"] {
+  cursor: default;
+}
+.wt-panel-row__head {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-10);
+  min-width: 0;
+}
+.wt-panel-row__head > .wt-quote {
+  flex: 1;
+}
+.wt-panel-row__date {
+  color: var(--wt-color-text-2);
+  font: var(--wt-font-overlay-meta);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* The first comment, two lines at most, a step larger than the names and dates (design-spec 4.4). */
+.wt-panel-row__text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: var(--wt-font-overlay-comment);
+  overflow-wrap: anywhere;
+  word-break: auto-phrase;
+}
+.wt-panel-row--resolved .wt-panel-row__text {
+  color: var(--wt-color-text-2);
+}
+.wt-panel-row__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-10);
+  min-width: 0;
+  color: var(--wt-color-text-2);
+  font: var(--wt-font-overlay-meta);
+}
+.wt-panel-row__who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wt-space-6);
+  min-width: 0;
+}
+/* Names run to 40 characters (02-01, section 5); a long one is cut rather than pushing the tag out. */
+.wt-panel-row__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-panel-row__replies,
+.wt-panel-row__done,
+.wt-panel-row__foot > .wt-lost-tag {
+  flex: none;
+  white-space: nowrap;
+}
+.wt-panel-row__done,
+.wt-panel-row__foot > .wt-lost-tag {
+  margin-left: auto;
+}
+.wt-panel-row__done {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wt-space-4);
+}
+
+/* Loading (empty and busy), no comments (the pale mark), none in the filter, or not loaded (with 再試行). */
+.wt-panel__notice {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  gap: var(--wt-space-10);
+  margin: 0 var(--wt-space-16);
+  padding: var(--wt-space-48) 0;
+  color: var(--wt-color-text-2);
+  text-align: center;
+}
+.wt-panel__notice > p {
+  margin: 0;
+}
+.wt-panel__notice-mark {
+  width: var(--wt-size-empty-mark);
+  height: var(--wt-size-empty-mark);
+  color: var(--wt-color-line);
+}
+
+/* Windows for comments with no pin to open beside open left of here (window.tsx, left-end): the mark's bottom. */
+.wt-panel__anchor {
+  position: absolute;
+  bottom: var(--wt-size-dock-offset);
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+/* Phones: from the bottom, full width, as tall as its rows up to the other sheets' height, top corners rounded. */
+@media (max-width: 767px) {
+  .wt-panel {
+    top: auto;
+    left: 0;
+    width: auto;
+    max-height: calc(var(--wt-size-sheet-max-height) * 1dvh);
+    border-top: var(--wt-size-border) solid var(--wt-color-line);
+    border-left: 0;
+    border-radius: var(--wt-radius-sheet) var(--wt-radius-sheet) 0 0;
+    box-shadow: var(--wt-shadow-window);
+    font: var(--wt-font-overlay-ui-mobile);
+  }
+  /* One step larger, as in the other sheets. */
+  .wt-panel__title {
+    font-size: var(--wt-font-overlay-comment-mobile-size);
+  }
+  .wt-panel__count,
+  .wt-panel-row__date,
+  .wt-panel-row__foot,
+  .wt-panel-row .wt-quote {
+    font-size: var(--wt-font-overlay-ui-size);
+  }
+  .wt-panel-row__text {
+    font: var(--wt-font-overlay-comment-mobile);
+  }
+  /* No mark over it on a phone (it is hidden while the list is open); only the home indicator's room. */
+  .wt-panel__rows {
+    padding-bottom: env(safe-area-inset-bottom);
+    scroll-padding-bottom: env(safe-area-inset-bottom);
+  }
+}

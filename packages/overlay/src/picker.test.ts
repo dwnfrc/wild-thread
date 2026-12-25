@@ -60,6 +60,20 @@ describe("選べるもの", () => {
   });
 });
 
+describe("パネルを開いている間のキーボード（design-spec 6.13）", () => {
+  test("パネルの下に隠れる要素を、画面の外の要素と同じく飛ばす。最初の要素もパネルを除いて決める", () => {
+    // The panel's left edge at 900: the price sits wholly under it.
+    placeAt($("price"), { left: 950, top: 120, width: 100, height: 20 });
+    placeAt($("main"), { left: 950, top: 0, width: 300, height: 300 });
+    const covered = (element: Element) => element.getBoundingClientRect().left >= 900;
+    expect(moveFrom(null, "next", document, host, covered)).toBe($("title"));
+    expect(moveFrom($("cta"), "next", document, host, covered)).toBe($("icon"));
+    expect(moveFrom($("icon"), "previous", document, host, covered)).toBe($("cta"));
+    // ← goes past the covered <main> to nothing further out: it stays.
+    expect(moveFrom($("title"), "parent", document, host, covered)).toBe($("title"));
+  });
+});
+
 describe("場所を選ぶ状態（design-spec 6.1）", () => {
   test("クリックで要素を選び、ページのリンクは動かない", () => {
     const onPick = vi.fn();
