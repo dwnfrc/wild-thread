@@ -1320,6 +1320,63 @@ describe("行から開く（design-spec 6.13）", () => {
     }
   });
 
+  test("パネルやピンにフォーカスを置いて、別のタブから戻っても、パネルの再試行をキーボードで押しても、書きかけの返信を残す。ページの入力欄へ移ると閉じる", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const server = fakeServer();
+    const m = start(server);
+    await ready(m);
+    const search = document.createElement("input");
+    document.body.append(search);
+    server.api.thread.list.mockRejectedValueOnce(unreachable());
+    await openPanel(m);
+    const pins = m.container.querySelectorAll<HTMLElement>(".wt-pin");
+    click(pins[0]);
+    await opened(m);
+    const field = windowOf(m)?.querySelector("textarea");
+    await type(field, "書きかけ");
+    // A tab that is left and come back to: focus goes nowhere, then to where it was.
+    for (const el of [named(panelOf(m), "すべて"), pins[1], markOf(m)]) {
+      el?.focus();
+      el?.blur();
+      el?.focus();
+      await settle();
+      expect(deepActiveElement()).toBe(el);
+      expect(field?.isConnected).toBe(true);
+    }
+    enter(named(panelOf(m), "再試行"));
+    await shown(m);
+    expect(rows(m)).toHaveLength(3);
+    expect(deepActiveElement()).toBe(panelOf(m));
+    expect(windowOf(m)?.querySelector("textarea")?.value).toBe("書きかけ");
+    named(windowOf(m), "閉じる")?.click();
+    await settle();
+    expect(deepActiveElement()).toBe(pins[0]);
+    click(pins[0]);
+    await opened(m);
+    search.focus();
+    await settle();
+    expect(windowOf(m)).toBeNull();
+    expect(deepActiveElement()).toBe(search);
+  });
+
+  test("パネルの再試行を指で押したら、スレッドを閉じて取り直す。フォーカスはパネルへ", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const server = fakeServer();
+    const m = start(server);
+    await ready(m);
+    server.api.thread.list.mockRejectedValueOnce(unreachable());
+    await openPanel(m);
+    click(m.container.querySelector(".wt-pin"));
+    await opened(m);
+    const retry = named(panelOf(m), "再試行");
+    // In a browser the button goes before Kobalte hears of the press, so it hears of none.
+    retry?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, detail: 1 }));
+    await shown(m);
+    expect(windowOf(m)).toBeNull();
+    expect(rows(m)).toHaveLength(3);
+    expect(deepActiveElement()).toBe(panelOf(m));
+  });
+
   test("行を開いてログインが切れていたと分かったら、パネルも閉じて未ログインにし、フォーカスを印へ", async () => {
     const server = fakeServer();
     for (const of of [button, heading]) {
@@ -1707,6 +1764,41 @@ describe("解決、未解決に戻す、返信（design-spec 6.13）", () => {
     expect(openPin(m)).not.toBeNull();
   });
 
+  test("タグ付きで開いた解決済みのスレッドが未解決に戻ったとき、箇所が見つかれば、タグと画面を外してピンを出す", async () => {
+    vi.stubGlobal("createImageBitmap", async () => ({ width: 200, height: 100, close: () => {} }));
+    const here = async (m: Mounted) => {
+      named(windowOf(m), "未解決に戻す")?.click();
+      await vi.waitFor(() => expect(named(windowOf(m), "解決")).toBeDefined(), soon);
+    };
+    const elsewhere = async (m: Mounted, server: Server) => {
+      server.change(terms.id, reopened);
+      await reply(m, "まだ切れています");
+    };
+    for (const reopen of [here, elsewhere]) {
+      const server = fakeServer([button, { ...terms, hasScreenshot: true }]);
+      const m = start(server);
+      await ready(m, 1);
+      await openPanel(m, "すべて");
+      click(row(m, terms));
+      await opened(m);
+      await vi.waitFor(() => expect(windowOf(m)?.querySelector(".wt-shot")).not.toBeNull(), soon);
+      expect(isLost(windowOf(m))).toBe(true);
+      const drawn = document.createElement("p");
+      drawn.id = "terms-gone";
+      drawn.textContent = "利用規約";
+      placeAt(drawn, { left: 100, top: 560, width: 200, height: 20 });
+      document.querySelector("main")?.append(drawn);
+      await reopen(m, server);
+      await settle();
+      expect(isLost(windowOf(m))).toBe(false);
+      expect(windowOf(m)?.querySelector(".wt-shot")).toBeNull();
+      expect(isLost(row(m, terms))).toBe(false);
+      expect(openPin(m)).not.toBeNull();
+      cleanup?.();
+      drawn.remove();
+    }
+  });
+
   test("返信すると、行の返信の数が増える。解決済みへの返信では解決済みを取り直す", async () => {
     const server = fakeServer();
     const m = start(server);
@@ -1885,6 +1977,27 @@ describe("開いている間に、箇所が隠れたり消えたりしたとき�
       // Above the mark, it steps through the comments not found.
       expect(named(windowOf(m), "次へ")).toBeDefined();
     });
+  });
+
+  test("隠れて印の側に移ったスレッドの箇所が、そのあとなくなったら、タグとコメントしたときの画面を出す（解決済みも）", async () => {
+    vi.stubGlobal("createImageBitmap", async () => ({ width: 200, height: 100, close: () => {} }));
+    const m = start(fakeServer([button, table, heading].map((t) => ({ ...t, hasScreenshot: true }))));
+    await ready(m, 2);
+    await openPanel(m, "すべて");
+    for (const [of, id] of [
+      [button, "cta"],
+      [heading, "features"],
+    ] as const) {
+      click(row(m, of));
+      await opened(m);
+      await show(id, null);
+      expect(isLost(windowOf(m))).toBe(false);
+      document.getElementById(id)?.remove();
+      await vi.waitFor(() => expect(isLost(windowOf(m))).toBe(true), soon);
+      await vi.waitFor(() => expect(windowOf(m)?.querySelector(".wt-shot")).not.toBeNull(), soon);
+      named(windowOf(m), "閉じる")?.click();
+      await settle();
+    }
   });
 
   test("タグ付きで開いているスレッドの箇所が、取り直しで見つかったら、タグを外してピンを出す", async () => {
@@ -2208,6 +2321,37 @@ describe("返事が遅れて届くとき（design-spec 6.2、6.13）", () => {
     expect(replies(row(m, button))).toBe("返信 1");
     expect(field?.value).toBe("書きかけ");
     expect(deepActiveElement()).toBe(field);
+  });
+
+  test("リンクで開く解決済みのスレッドを待つ間に、ほかの人が未解決に戻し、先に一覧に出たら、今の状態で開く。ピンは1つで、箇所がなくなれば行にもタグを出す", async () => {
+    for (const now of ["open", "resolved again"]) {
+      const server = fakeServer();
+      const answer = delayed(server.api.thread.get);
+      const m = start(server, { hash: { threadId: heading.id, code: null } });
+      await ready(m);
+      server.change(heading.id, reopened);
+      await openPanel(m);
+      expect(markSays(m)).toBe("コメント 未解決4件");
+      if (now !== "open") server.change(heading.id, done);
+      answer();
+      await opened(m);
+      expect(pinsShown(m)).toBe(3);
+      expect(openPin(m)).not.toBeNull();
+      expect(markSays(m)).toBe(now === "open" ? "コメント 未解決4件" : "コメント 未解決3件");
+      expect(windowOf(m)?.querySelector(".wt-resolved-note") != null).toBe(now !== "open");
+      const place = document.getElementById("features") as HTMLElement;
+      const page = place.parentElement;
+      place.remove();
+      await vi.waitFor(() => expect(isLost(windowOf(m))).toBe(true), soon);
+      // Resolved, it has left the open rows, and where it was found is not recorded (6.6).
+      expect(isLost(row(m, heading))).toBe(now === "open");
+      const recorded = server.api.thread.reportAnchors.mock.calls.flatMap(([{ results }]) => results);
+      const lost = { threadId: heading.id, status: "lost" };
+      if (now === "open") expect(recorded).toContainEqual(lost);
+      else expect(recorded).not.toContainEqual(lost);
+      page?.append(place);
+      cleanup?.();
+    }
   });
 
   test("返信や「未解決に戻す」の返事の前に別のパスへ移ったら、前のページのコメントを混ぜない", async () => {

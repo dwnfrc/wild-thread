@@ -420,6 +420,50 @@ test.describe("一覧のパネル（design-spec 6.13）", () => {
     expect(Math.abs(win.x + win.width - (side.x - 16))).toBeLessThanOrEqual(1);
   });
 
+  test("パネルの再試行をキーボードで押しても、別のタブから戻っても、書きかけの返信を残す。ページへ移ると閉じる（6.2）", async ({
+    browser,
+  }) => {
+    const { page } = await openPage(browser);
+    await page.route("**/rpc/thread/list", (route) => route.abort());
+    await openPanel(page);
+    await root(page).locator(".wt-pin").first().click();
+    const field = dialog(page).getByRole("textbox", { name: "返信" });
+    await field.fill("書きかけ");
+    await page.unroute("**/rpc/thread/list");
+    await panel(page).getByRole("button", { name: "再試行" }).press("Enter");
+    await expect(rows(page)).toHaveCount(3);
+    await expect(panel(page)).toBeFocused();
+    await expect(field).toHaveValue("書きかけ");
+
+    // Playwright keeps every page focused. In a tab left and come back to, focus goes nowhere and returns like this.
+    await chip(page, "すべて").focus();
+    await chip(page, "すべて").evaluate(async (el: HTMLElement) => {
+      el.blur();
+      el.focus();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    await expect(chip(page, "すべて")).toBeFocused();
+    await expect(field).toHaveValue("書きかけ");
+    await page.getByRole("link", { name: "Acme Notes" }).focus();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Acme Notes" })).toBeFocused();
+  });
+
+  test("タブレットで、パネルの再試行を指で押すと、外を押したときと同じくスレッドが閉じる（6.2）", async ({
+    browser,
+  }) => {
+    const { page } = await openPage(browser, "/pricing", { width: 1024, height: 768 }, true);
+    await page.route("**/rpc/thread/list", (route) => route.abort());
+    await openPanel(page);
+    await root(page).locator(".wt-pin").first().tap();
+    await expect(dialog(page)).toHaveCount(1);
+    await page.unroute("**/rpc/thread/list");
+    await panel(page).getByRole("button", { name: "再試行" }).tap();
+    await expect(rows(page)).toHaveCount(3);
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(panel(page)).toBeFocused();
+  });
+
   test("描き直されたテキストのピンも置き直す。隠れてまた見えた箇所は、行を押すとピンのそばに戻り、ピンを押すと閉じる（6.2、6.6）", async ({
     browser,
   }) => {

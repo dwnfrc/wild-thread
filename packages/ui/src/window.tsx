@@ -135,7 +135,16 @@ export function PageWindow(props: PageWindowProps) {
           }}
           class={["wt-window", props.class]}
           aria-labelledby={props.labelledBy}
+          onFocusOutside={(e: Event) => {
+            // Focus on another of our own screens has not left the window. A browser tells the document of no move inside
+            // a shadow root, but it does tell of focus that comes back from nowhere: on return from another tab, or
+            // after what had it was taken out.
+            const root = content?.getRootNode();
+            if (root instanceof ShadowRoot && root.contains(e.target as Node)) e.preventDefault();
+          }}
           onInteractOutside={(e: Event) => {
+            // Told of focus too, after onFocusOutside, whatever that decided.
+            if (e.defaultPrevented) return;
             // A press on the anchor or the toggle closes the window itself. Closing here as well would let the same
             // press open it again. A row of the comment list closes it for its own thread: Kobalte takes a finger's
             // press only after the click, and would close the thread the row just opened.
