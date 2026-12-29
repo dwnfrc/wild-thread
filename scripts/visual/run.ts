@@ -18,6 +18,8 @@ type Entry = {
   height: number;
   scheme: "light" | "dark";
   scenario?: string;
+  /** The mock is this part of a longer screen: `width` × `height` from 30px above the element (a CSS selector). */
+  around?: string;
   /** `{extension}` pages (the popup): shot in a browser with make ext-build's extension loaded. */
   extension?: boolean;
 };
@@ -87,7 +89,12 @@ try {
     await page.goto(expand(e.url), { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
     await scenario?.run(page, context, dev);
-    const actual = await page.screenshot();
+    const box = e.around ? await page.locator(e.around).boundingBox() : null;
+    if (e.around && !box) throw new Error(`${e.name}: no ${e.around}`);
+    const top = box ? box.y + (await page.evaluate(() => scrollY)) - 30 : 0;
+    const actual = await page.screenshot(
+      box ? { fullPage: true, clip: { x: 0, y: top, width: e.width, height: e.height } } : {},
+    );
     await context.close();
     if (profile) rmSync(profile, { recursive: true, force: true });
 

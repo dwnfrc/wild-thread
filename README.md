@@ -10,7 +10,7 @@
 A review tool for web pages. Open a deployed page (localhost, staging and preview deploys included), pick the part you want to talk about, leave a comment, and discuss it in a thread on the page.
 
 - Reviewers open the page in a browser and comment on an element or a piece of text.
-- The person who made the page checks the open comments in the comment list, then fixes the page or exports the comments for an AI agent.
+- The person who made the page checks the open comments in the comment list, then fixes the page or hands the comments to an AI agent.
 - When the fixed page is opened, each comment shows at the same place. A comment whose place cannot be found is kept and marked "Target not found".
 
 You run the server yourself. It works in one of two modes:
@@ -49,6 +49,19 @@ init({ server: "https://wild-thread.example.com" });
 ### Chrome extension
 
 Works without adding anything to the page (desktop Chrome only). How to install it is under "Chrome 拡張を入れる" in section 4 of [docs/04_deployment-procedure.md](docs/04_deployment-procedure.md).
+
+## AI agents
+
+In the shared mode, an AI agent that can run `curl` can read the comments and their screenshots, and reply with what it changed. No MCP server or extra tool is needed.
+
+1. In Settings, under "AI agents", issue a key and set it as `WILD_THREAD_KEY` in the environment the agent runs in. Keep it out of the repository.
+2. Copy the instructions shown there into `CLAUDE.md`, `AGENTS.md` or the file your agent reads.
+
+The agent's replies show under the key's name with an "AI" tag. Versions 0.1.x of the Chrome extension and the npm package show only the name; update them to see the tag. An agent cannot start, resolve or delete threads. The owner or a member checks the page and resolves them.
+
+Comments can come from people outside your team, and their text reaches the agent. wild-thread marks who wrote each comment and tells the agent to treat comments only as remarks about the page, but this cannot prevent every prompt injection. Limit what the agent may do (commands, files and network) in the agent's own settings.
+
+In the local mode, agents read and write the files in `.wild-thread/` instead.
 
 ## Development
 

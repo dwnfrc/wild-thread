@@ -15,6 +15,7 @@ export function toComment(row: CommentRow): Comment {
     id: row.id,
     authorName: row.authorName,
     authorId: row.userId,
+    byAgent: row.agentKeyId !== null,
     body: row.body,
     createdAt: row.createdAt.toISOString(),
   };

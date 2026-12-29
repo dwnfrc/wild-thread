@@ -151,10 +151,61 @@ async function answerLocal(page: Page) {
           ],
           invites: [],
           members: body.json.members.filter((m) => m.role === "owner"),
+          agentKeys: [],
         },
       },
     });
   });
+}
+
+const year = new Date().getFullYear();
+const agentKeys = {
+  claude: {
+    id: 2,
+    name: "Claude Code",
+    createdAt: `${year}-12-06T01:00:00.000Z`,
+    lastUsedAt: `${year}-12-06T05:05:00.000Z`,
+  },
+  codex: { id: 1, name: "Codex", createdAt: `${year}-12-05T01:00:00.000Z`, lastUsedAt: null },
+};
+
+/** The settings with keys for agents, answered in the browser: the dev data has none, and a real one would stay in it. */
+async function openAgents(page: Page, keys: object[] = Object.values(agentKeys)) {
+  await page.route("**/rpc/project/get", async (route) => {
+    const body = (await (await route.fetch()).json()) as { json: object };
+    await route.fulfill({ json: { json: { ...body.json, agentKeys: keys } } });
+  });
+  await page.reload({ waitUntil: "networkidle" });
+  await settingsReady(page);
+}
+
+/** An agent's reply at the end of 加藤's comment (thread-agent.html), answered in the browser. */
+async function answerAgentReply(page: Page) {
+  type Thread = { anchor: { text: string }; comments: object[] };
+  const add = (thread: Thread) =>
+    thread.anchor.text === "申し込みはこちら"
+      ? {
+          ...thread,
+          comments: [
+            ...thread.comments,
+            {
+              id: "01a23ffe-e880-742e-b4a1-055b30c22aaa",
+              authorName: "Claude Code",
+              authorId: null,
+              byAgent: true,
+              body: "ボタンの文言を「14日間無料で試す」に変更しました。ステージングに反映済みです。",
+              createdAt: `${year}-12-06T05:05:00.000Z`,
+            },
+          ],
+        }
+      : thread;
+  await page.route("**/rpc/thread/{get,listForPage}", async (route) => {
+    const { json } = (await (await route.fetch()).json()) as { json: { thread?: Thread; threads?: Thread[] } };
+    await route.fulfill({
+      json: { json: json.thread ? { thread: add(json.thread) } : { threads: json.threads?.map(add) } },
+    });
+  });
+  await page.reload({ waitUntil: "networkidle" });
 }
 
 /** A server nobody has begun yet (はじめる), shared or local, with or without the repository's project.json. */
@@ -210,7 +261,7 @@ async function fill(page: Page, fields: Record<string, string>) {
 }
 
 async function submitAndBlur(page: Page, name: string, shows = ".wt-field__error") {
-  await page.getByRole("button", { name }).click();
+  await page.getByRole("button", { name, exact: true }).click();
   await page.locator(shows).first().waitFor();
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.mouse.move(0, 0);
@@ -257,6 +308,15 @@ export const scenarios: Record<string, Scenario> = {
       await openPin(page, "加藤");
     },
   },
+  "overlay-thread-agent": {
+    session: "kato",
+    run: async (page) => {
+      await answerAgentReply(page);
+      await openPanel(page);
+      await openRow(page, "申し込みはこちら");
+    },
+  },
+  "comments-agent": { session: "kato", run: (page) => openComments(page, answerAgentReply) },
   "overlay-menu": {
     session: "kato",
     run: async (page) => {
@@ -491,6 +551,49 @@ export const scenarios: Record<string, Scenario> = {
         .filter({ hasText: "田中" })
         .getByRole("button", { name: "削除" })
         .click();
+      await page.getByRole("alertdialog").waitFor();
+      await settle(page);
+    },
+  },
+  "settings-agents": { session: "kato", run: (page) => openAgents(page) },
+  "settings-agents-none": { session: "kato", run: (page) => openAgents(page, []) },
+  "settings-agents-issued": {
+    session: "kato",
+    run: async (page) => {
+      await openAgents(page, [agentKeys.codex]);
+      await page.route("**/rpc/project/issueAgentKey", (route) =>
+        route.fulfill({
+          json: {
+            json: {
+              agentKey: { ...agentKeys.claude, lastUsedAt: null },
+              key: "wta_7Kq2mZt0Xa91pLr4VbN8cYh3JdQ6sWe5GfU1oTiRk2A",
+            },
+          },
+        }),
+      );
+      await page.getByLabel("エージェントの名前").fill("Claude Code");
+      await submitAndBlur(page, "発行", ".wt-settings__issued");
+    },
+  },
+  "settings-agents-usage": {
+    session: "kato",
+    run: async (page) => {
+      await openAgents(page);
+      await submitAndBlur(page, "表示 使い方の説明", ".wt-settings__usage pre");
+    },
+  },
+  "settings-agents-name-error": {
+    session: "kato",
+    run: async (page) => {
+      await openAgents(page);
+      await submitAndBlur(page, "発行");
+    },
+  },
+  "settings-agents-remove": {
+    session: "kato",
+    run: async (page) => {
+      await openAgents(page);
+      await page.getByRole("button", { name: /^削除 Claude Code/ }).click();
       await page.getByRole("alertdialog").waitFor();
       await settle(page);
     },

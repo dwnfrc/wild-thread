@@ -1,6 +1,15 @@
 // Shared types of docs/02-01_system-design-doc.md, section 5. The tables in that section copy these schemas.
 import { z } from "zod";
-import { commentBodyMax, emailMax, passwordMax, passwordMin, personNameMax, projectNameMax, urlMax } from "./limits";
+import {
+  agentKeyNameMax,
+  commentBodyMax,
+  emailMax,
+  passwordMax,
+  passwordMin,
+  personNameMax,
+  projectNameMax,
+  urlMax,
+} from "./limits";
 
 export const Role = z.enum(["owner", "member", "guest"]);
 export type Role = z.infer<typeof Role>;
@@ -50,6 +59,7 @@ export const IsoDateTime = z.iso.datetime({ offset: true }).refine(
 export const CommentBody = z.string().trim().min(1).max(commentBodyMax);
 export const PersonName = z.string().trim().min(1).max(personNameMax);
 export const ProjectName = z.string().trim().min(1).max(projectNameMax);
+export const AgentKeyName = z.string().trim().min(1).max(agentKeyNameMax);
 export const PageVersion = z.string().max(200).nullable();
 
 /** Trimmed and lowercased before the check, as Better Auth stores and looks up addresses in lower case. */
@@ -88,8 +98,10 @@ export type Anchor = z.infer<typeof Anchor>;
 export const Comment = z.object({
   id: EntityId,
   authorName: z.string(),
-  /** Null for comments that came from an import or, in the local mode, from a file. */
+  /** Null for an agent's reply and for comments that came from an import or, in the local mode, from a file. */
   authorId: z.string().nullable(),
+  /** An AI agent's reply. Left out by servers before 0.2.0, which have none: read that as false (ADR-019). */
+  byAgent: z.boolean().optional(),
   body: z.string(),
   createdAt: IsoDateTime,
 });
@@ -126,6 +138,15 @@ export type ThreadSummary = z.infer<typeof ThreadSummary>;
 
 export const User = z.object({ id: z.string(), name: z.string(), email: z.string(), role: Role });
 export type User = z.infer<typeof User>;
+
+/** A key for AI agents as the settings list it; the key itself is shown only once, by project.issueAgentKey. */
+export const AgentKey = z.object({
+  id: z.int().positive(),
+  name: z.string(),
+  createdAt: IsoDateTime,
+  lastUsedAt: IsoDateTime.nullable(),
+});
+export type AgentKey = z.infer<typeof AgentKey>;
 
 export const StatusFilter = z.enum(["open", "resolved", "all"]);
 export type StatusFilter = z.infer<typeof StatusFilter>;

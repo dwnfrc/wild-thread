@@ -15,6 +15,8 @@ export type ConfirmDialogProps = {
   description: JSX.Element;
   cancelLabel: string;
   confirmLabel: string;
+  /** As high as the screen's own buttons; `admin` by default. */
+  size?: "admin" | "settings";
   onConfirm: () => void;
   /** While the change is being sent, the buttons cannot be pressed (they keep focus; see Button). */
   busy?: boolean;
@@ -40,10 +42,15 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
           <AlertDialog.Title class="wt-dialog__title">{props.title}</AlertDialog.Title>
           <AlertDialog.Description class="wt-dialog__body">{props.description}</AlertDialog.Description>
           <div class="wt-dialog__actions">
-            <Button size="admin" aria-disabled={props.busy} onClick={() => props.onOpenChange(false)}>
+            <Button size={props.size ?? "admin"} aria-disabled={props.busy} onClick={() => props.onOpenChange(false)}>
               {props.cancelLabel}
             </Button>
-            <Button size="admin" variant="danger" aria-disabled={props.busy} onClick={() => props.onConfirm()}>
+            <Button
+              size={props.size ?? "admin"}
+              variant="danger"
+              aria-disabled={props.busy}
+              onClick={() => props.onConfirm()}
+            >
               {props.confirmLabel}
             </Button>
           </div>

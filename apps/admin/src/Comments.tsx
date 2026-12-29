@@ -529,6 +529,7 @@ export function Comments(props: CommentsProps) {
       return all.map((c) => ({
         id: c.id,
         name: c.authorName,
+        byAgent: c.byAgent,
         time: { text: formatDateTime(words.locale, new Date(c.createdAt)), iso: c.createdAt },
         body: c.body,
       }));

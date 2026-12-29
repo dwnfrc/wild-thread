@@ -66,13 +66,24 @@ function createInDb(db: Db, input: CreateInput, user: AuthUser, at: Date): strin
   return id;
 }
 
+/** Who a reply is from: a person, or an AI agent by its key (/agent/*). */
+export type ReplyAuthor = { name: string } & (
+  | { userId: string; agentKeyId: null }
+  | { userId: null; agentKeyId: number }
+);
+
 /** The shared mode's thread.reply. Returns the comment's ID. */
-function replyInDb(db: Db, input: { threadId: string; body: string }, user: AuthUser, at: Date): string {
+export function replyInDb(
+  db: Db,
+  input: { threadId: string; body: string },
+  { name, userId, agentKeyId }: ReplyAuthor,
+  at: Date,
+): string {
   const { row } = mustFind(db, input.threadId);
   const id = Bun.randomUUIDv7("hex", at);
   db.transaction((tx) => {
     tx.insert(t.comment)
-      .values({ id, threadId: row.id, userId: user.id, authorName: user.name, body: input.body, createdAt: at })
+      .values({ id, threadId: row.id, userId, agentKeyId, authorName: name, body: input.body, createdAt: at })
       .run();
     tx.update(t.thread).set({ updatedAt: at }).where(eq(t.thread.id, row.id)).run();
   });
@@ -154,7 +165,7 @@ export const thread = {
     .handler(async ({ input, context: { db, local, user, now } }) => {
       const id = local
         ? await local.reply(input.threadId, user.name, input.body, now())
-        : replyInDb(db, input, user, now());
+        : replyInDb(db, input, { userId: user.id, agentKeyId: null, name: user.name }, now());
       const after = mustFind(db, input.threadId);
       const comment = after.comments.find((c) => c.id === id);
       if (!comment) throw new Error(`reply ${id} was not stored`);

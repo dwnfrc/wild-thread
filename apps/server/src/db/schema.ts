@@ -95,6 +95,19 @@ export const inviteLink = sqliteTable(
   (t) => [index("invite_link_role").on(t.projectId, t.role)],
 );
 
+/** Keys for AI agents (/agent/*). Deleting one only sets revoked_at, so that its replies keep their mark. */
+export const agentKey = sqliteTable("agent_key", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  projectId: integer("project_id")
+    .notNull()
+    .references(() => project.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  keyHash: text("key_hash").notNull().unique(), // SHA-256 of the key; the key itself is never stored
+  lastUsedAt: timestamp("last_used_at"),
+  revokedAt: timestamp("revoked_at"),
+  createdAt: timestamp("created_at").notNull().default(now),
+});
+
 export const thread = sqliteTable(
   "thread",
   {
@@ -141,6 +154,7 @@ export const comment = sqliteTable(
       .notNull()
       .references(() => thread.id, { onDelete: "cascade" }),
     userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    agentKeyId: integer("agent_key_id").references(() => agentKey.id), // an agent's reply only; user_id is null then
     authorName: text("author_name").notNull(),
     body: text("body").notNull(),
     createdAt: timestamp("created_at").notNull().default(now),

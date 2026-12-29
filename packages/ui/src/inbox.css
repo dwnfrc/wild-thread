@@ -238,7 +238,15 @@
   overflow-wrap: anywhere;
   font-weight: var(--wt-font-weight-semibold);
 }
+/* An agent's name is cut rather than its tag and time; a person's, with neither to push away, wraps. */
+.wt-detail__name--agent {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .wt-detail__meta time {
+  flex: none;
   color: var(--wt-color-text-2);
   font: var(--wt-font-admin-caption);
 }

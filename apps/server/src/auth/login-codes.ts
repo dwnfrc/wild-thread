@@ -1,20 +1,18 @@
 // One-time codes that carry a sign-in to another origin (ADR-005, ADR-020): issued by auth.createLoginCode, put in
 // the return URL's hash, and exchanged for a bearer token by auth.exchangeCode.
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { matchSiteUrl } from "@wild-thread/contract";
 import { extensionOfReturnHost } from "@wild-thread/contract/extension-id";
 import { and, eq, gt, isNotNull, isNull, lte, or } from "drizzle-orm";
 import type { Db } from "../db/client";
 import * as t from "../db/schema";
 import type { Logger } from "../log";
+import { sha256 } from "../sha256";
 
 /** A code lasts 60 seconds and works once (02-01, section 7). */
 export const loginCodeTtlMs = 60_000;
 
 const sweepIntervalMs = 60 * 60 * 1000;
-
-/** Only the hash is stored, so that a copy of the database cannot be used to sign in. */
-const hashOf = (code: string) => createHash("sha256").update(code).digest("hex");
 
 /**
  * The origin to hand a code to, or null when `returnTo` may not receive one: a page under the site URLs, or the
@@ -60,7 +58,7 @@ export function issueLoginCode(db: Db, userId: string, returnOrigin: string, now
   const code = randomBytes(32).toString("base64url");
   db.insert(t.loginCode)
     .values({
-      codeHash: hashOf(code),
+      codeHash: sha256(code),
       userId,
       returnOrigin,
       expiresAt: new Date(now.getTime() + loginCodeTtlMs),
@@ -83,7 +81,7 @@ export function consumeLoginCode(db: Db, code: string, now: Date, requestOrigin:
     .set({ usedAt: now })
     .where(
       and(
-        eq(t.loginCode.codeHash, hashOf(code)),
+        eq(t.loginCode.codeHash, sha256(code)),
         eq(t.loginCode.returnOrigin, returnOrigin),
         isNull(t.loginCode.usedAt),
         gt(t.loginCode.expiresAt, now),

@@ -107,6 +107,16 @@ const calls: { [N in keyof Router]: { [P in keyof Router[N]]: Row } } = {
     removeUrl: { call: (c) => c.project.removeUrl({ id: 1 }), allowed: ["owner"] },
     reissueInvite: { call: (c) => c.project.reissueInvite({ role: "guest" }), allowed: ["owner"] },
     removeMember: { call: (c, api) => c.project.removeMember({ userId: api.idOf("tanaka") }), allowed: ["owner"] },
+    // Cookie sessions only, like createLoginCode.
+    issueAgentKey: {
+      call: async (c, api, person) =>
+        (person ? await api.cookieClient(person) : c).project.issueAgentKey({ name: "Claude Code" }),
+      allowed: ["owner"],
+    },
+    removeAgentKey: {
+      call: async (c, api, person) => (person ? await api.cookieClient(person) : c).project.removeAgentKey({ id: 1 }),
+      allowed: ["owner"],
+    },
   },
   thread: {
     listForPage: { call: (c) => c.thread.listForPage({ pagePath: "/pricing" }), allowed: signedIn },
@@ -187,6 +197,15 @@ describe("権限マトリクス（02-01 の7章）", () => {
     const api = start();
     const call = api.client("kato").auth.createLoginCode({ returnTo: "http://localhost:4320/pricing" });
     expect(await reasonOf(call)).toBe("NOT_SIGNED_IN");
+  });
+
+  test("エージェントのキーの発行と削除は cookie のセッションだけ。オーナーでも bearer のトークンでは NOT_SIGNED_IN", async () => {
+    const api = start();
+    const { agentKey } = await (await api.cookieClient("kato")).project.issueAgentKey({ name: "Claude Code" });
+    const byToken = api.client("kato");
+    expect(await reasonOf(byToken.project.issueAgentKey({ name: "別のキー" }))).toBe("NOT_SIGNED_IN");
+    expect(await reasonOf(byToken.project.removeAgentKey({ id: agentKey.id }))).toBe("NOT_SIGNED_IN");
+    expect((await byToken.project.get()).agentKeys).toEqual([agentKey]);
   });
 
   test("権限のない呼び出しは、入力の検証より先に弾く", async () => {

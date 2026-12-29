@@ -37,7 +37,7 @@ export type Services = {
   /** Current time; tests replace it. */
   now: () => Date;
   limits: {
-    /** thread.create and thread.reply, counted together per user (02-01, section 7). */
+    /** thread.create and thread.reply, counted together per user; an agent's replies, per key (02-01, section 7). */
     comments: RateLimiter;
     /** auth.join, setup, exchangeCode and lookupInvite, per procedure and client address, like the sign-in. */
     signUp: RateLimiter;

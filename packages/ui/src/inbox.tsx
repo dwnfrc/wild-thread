@@ -7,7 +7,7 @@ import { Button } from "./button";
 import { useWords } from "./context";
 import { CheckIcon } from "./icons";
 import { Mark } from "./mark";
-import { Initial, LostTag } from "./misc";
+import { AgentTag, Initial, LostTag } from "./misc";
 import { PlaceQuote } from "./window";
 
 /**
@@ -113,7 +113,7 @@ export type ThreadDetailProps = {
   message?: string;
   place: { kind: "element" | "text"; text: string };
   shot: string | null;
-  comments: { id: string; name: string; time: { text: string; iso: string }; body: string }[];
+  comments: { id: string; name: string; byAgent?: boolean; time: { text: string; iso: string }; body: string }[];
 };
 
 export function ThreadDetail(props: ThreadDetailProps) {
@@ -164,7 +164,10 @@ export function ThreadDetail(props: ThreadDetailProps) {
               <Initial name={comment.name} size="admin" />
               <div>
                 <div class="wt-detail__meta">
-                  <b>{comment.name}</b>
+                  <b class={comment.byAgent ? "wt-detail__name--agent" : undefined}>{comment.name}</b>
+                  <Show when={comment.byAgent}>
+                    <AgentTag size="admin" />
+                  </Show>
                   <time datetime={comment.time.iso}>{comment.time.text}</time>
                 </div>
                 <p class="wt-detail__body">{comment.body}</p>

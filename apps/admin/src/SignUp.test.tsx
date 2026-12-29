@@ -45,7 +45,7 @@ function fakeApi(options: { mode?: "shared" | "local"; needsSetup?: boolean; pro
       }),
     },
     project: {
-      get: async () => ({ name: "サイトリニューアル", urls: [], invites: [], members: [] }),
+      get: async () => ({ name: "サイトリニューアル", urls: [], invites: [], members: [], agentKeys: [] }),
     },
     thread: { list: async () => ({ threads: [], counts: { open: 0, resolved: 0 }, pages: [] }) },
   };

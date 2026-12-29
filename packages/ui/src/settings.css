@@ -118,6 +118,64 @@
   font: var(--wt-font-admin-small);
 }
 
+/* A key's name, then when it was issued and last used. A long name wraps; the dates stay whole. */
+.wt-settings__agents b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--wt-font-weight-medium);
+}
+.wt-settings__used {
+  display: flex;
+  flex: 1 0 auto;
+  flex-wrap: wrap;
+  column-gap: var(--wt-space-12);
+  color: var(--wt-color-text-2);
+  font: var(--wt-font-admin-small);
+}
+
+/* The key just issued: on grey rather than in a warning's color, since nothing went wrong. */
+.wt-settings__issued {
+  min-width: 0;
+  margin: 0 0 var(--wt-space-16);
+  padding: var(--wt-space-16);
+  border: 0;
+  border-radius: var(--wt-radius-control);
+  background: var(--wt-color-surface-2);
+}
+.wt-settings__once {
+  margin: 0 0 var(--wt-space-12);
+}
+.wt-settings__usage {
+  margin-top: var(--wt-space-24);
+}
+.wt-settings__paste-head {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space-12);
+  margin-bottom: var(--wt-space-6);
+}
+.wt-settings__paste-head > h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--wt-color-text-2);
+  font: var(--wt-font-admin-small);
+  font-weight: var(--wt-font-weight-medium);
+}
+.wt-settings__paste-text {
+  margin: 0;
+  padding: var(--wt-space-10) var(--wt-space-12);
+  border: var(--wt-size-border) solid var(--wt-color-line);
+  border-radius: var(--wt-radius-control);
+  background: var(--wt-color-surface);
+  font: var(--wt-font-admin-small);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wt-settings__issued .wt-settings__paste-text {
+  user-select: all;
+}
+
 .wt-role-tag {
   flex: none;
   padding: var(--wt-size-border) var(--wt-space-9);
@@ -135,7 +193,7 @@
 /*
  * Phones (design-spec 6.4): an invite link's URL on a second line, and what copying did under it. A member's initial,
  * name, role and 削除 make the first line and the address the second, as wide as the line past the initial: the
- * person's parts join the line's own flow for that.
+ * person's parts join the line's own flow for that. A key's dates make its second line.
  */
 @media (max-width: 767px) {
   .wt-settings__invites > li {
@@ -147,6 +205,26 @@
     order: 3;
   }
   .wt-settings__invites .wt-settings__copied {
+    flex-basis: 100%;
+    order: 4;
+  }
+  .wt-settings__agents > li {
+    flex-wrap: wrap;
+    column-gap: var(--wt-space-10);
+    row-gap: var(--wt-space-2);
+    padding: var(--wt-space-8) 0;
+  }
+  .wt-settings__agents b {
+    flex: 1;
+  }
+  .wt-settings__agents .wt-settings__used {
+    flex-basis: 100%;
+    order: 3;
+  }
+  .wt-settings__paste-head {
+    flex-wrap: wrap;
+  }
+  .wt-settings__paste-head > .wt-settings__copied {
     flex-basis: 100%;
     order: 4;
   }

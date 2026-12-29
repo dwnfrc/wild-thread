@@ -4,6 +4,7 @@
 export const commentBodyMax = 5000;
 export const personNameMax = 40;
 export const projectNameMax = 80;
+export const agentKeyNameMax = 40;
 export const emailMax = 254;
 export const passwordMin = 8;
 export const passwordMax = 128;

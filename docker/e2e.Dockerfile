@@ -11,6 +11,8 @@ ENV HOME=/tmp/home \
     npm_config_cache=/app/.cache/npm \
     npm_config_update_notifier=false \
     PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+# curl runs the commands the settings show for AI agents (e2e/agent.spec.ts).
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 # Keep the Playwright version in sync with @playwright/test in package.json.
 RUN npx -y playwright@1.66.0 install --with-deps chromium \
   && chmod -R a+rX /ms-playwright

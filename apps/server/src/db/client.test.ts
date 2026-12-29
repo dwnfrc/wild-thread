@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { useTestResources } from "../test-support";
 import { applyMigrations, type Db, openDatabase, repoMigrationsFolder } from "./client";
@@ -8,6 +8,7 @@ const { tempDataDir } = useTestResources();
 
 const tables = [
   "account",
+  "agent_key",
   "comment",
   "invite_link",
   "login_code",
@@ -98,6 +99,35 @@ describe("applyMigrations", () => {
       expect(applyMigrations(db, migrationsFolder([parentAndChild, rebuildParent]))).toBe(1);
       expect(db.$client.query("SELECT id, parent_id FROM child").all()).toEqual([{ id: 10, parent_id: 1 }]);
       expect(db.$client.query("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
+    });
+  });
+
+  test("公開中の 0000 だけのデータに残りを当てても、コメントは変わらず、エージェントのキーは空になる", () => {
+    const first = join(tempDataDir(), "drizzle");
+    mkdirSync(join(first, "meta"), { recursive: true });
+    const journal = JSON.parse(readFileSync(join(repoMigrationsFolder, "meta", "_journal.json"), "utf8"));
+    const [initial] = journal.entries;
+    copyFileSync(join(repoMigrationsFolder, `${initial.tag}.sql`), join(first, `${initial.tag}.sql`));
+    writeFileSync(join(first, "meta", "_journal.json"), JSON.stringify({ ...journal, entries: [initial] }));
+
+    const path = join(tempDataDir(), "wild-thread.sqlite");
+    const before = withDb(path, (db) => {
+      expect(applyMigrations(db, first)).toBe(1);
+      db.$client.exec(`
+        INSERT INTO project (id, name, mode) VALUES (1, 'p', 'shared');
+        INSERT INTO thread (id, project_id, page_path, first_comment_id, anchor_kind, anchor_selector, anchor_text)
+          VALUES ('t1', 1, '/', 'c1', 'element', '#a', 'x');
+        INSERT INTO comment (id, thread_id, author_name, body) VALUES ('c1', 't1', '加藤', '一つ目'), ('c2', 't1', '佐藤', '返信');
+      `);
+      return db.$client.query("SELECT * FROM comment ORDER BY id").all() as object[];
+    });
+    expect(before).toHaveLength(2);
+    withDb(path, (db) => {
+      expect(applyMigrations(db, repoMigrationsFolder)).toBe(journal.entries.length - 1);
+      expect(db.$client.query("SELECT * FROM comment ORDER BY id").all()).toEqual(
+        before.map((row) => ({ ...row, agent_key_id: null })),
+      );
+      expect(db.$client.query("PRAGMA foreign_key_check").all()).toEqual([]);
     });
   });
 

@@ -23,6 +23,22 @@ function codeSpan(text: string): string {
 /** Later lines of a body are indented so that they stay inside the list item. */
 const listItemText = (body: string) => body.replace(/\r\n?/g, "\n").split("\n").join("\n  ");
 
+/** A thread's heading, ID, status and place, one line each. `status` replaces the plain word for it. */
+export function threadHead(thread: Thread, locale: Locale, status?: (word: string) => string): string[] {
+  const words = dictionaries[locale].transfer.markdown;
+  const { anchor } = thread;
+  const title = shorten(anchor.text);
+  const location =
+    anchor.kind === "element" ? words.element(codeSpan(oneLine(anchor.selector))) : words.text(oneLine(anchor.text));
+  const state = thread.status === "open" ? words.open : words.resolved;
+  return [
+    title ? `## ${thread.pagePath} — ${title}` : `## ${thread.pagePath}`,
+    `- ${words.id}: ${thread.id}`,
+    `- ${words.status}: ${status ? status(state) : state}`,
+    `- ${words.location}: ${location}`,
+  ];
+}
+
 export function renderMarkdown(threads: Thread[], locale: Locale, timeZone: string): string {
   const words = dictionaries[locale].transfer.markdown;
   const time = new Intl.DateTimeFormat(locale, {
@@ -33,20 +49,13 @@ export function renderMarkdown(threads: Thread[], locale: Locale, timeZone: stri
     hourCycle: "h23",
     timeZone,
   });
-  const sections = threads.map((thread) => {
-    const { anchor } = thread;
-    const title = shorten(anchor.text);
-    const location =
-      anchor.kind === "element" ? words.element(codeSpan(oneLine(anchor.selector))) : words.text(oneLine(anchor.text));
-    return [
-      title ? `## ${thread.pagePath} — ${title}` : `## ${thread.pagePath}`,
-      `- ${words.id}: ${thread.id}`,
-      `- ${words.status}: ${thread.status === "open" ? words.open : words.resolved}`,
-      `- ${words.location}: ${location}`,
+  const sections = threads.map((thread) =>
+    [
+      ...threadHead(thread, locale),
       ...thread.comments.map(
         (c) => `- ${words.comment(oneLine(c.authorName), time.format(new Date(c.createdAt)))}: ${listItemText(c.body)}`,
       ),
-    ].join("\n");
-  });
+    ].join("\n"),
+  );
   return sections.length > 0 ? `${sections.join("\n\n")}\n` : "";
 }

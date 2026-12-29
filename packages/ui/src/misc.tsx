@@ -13,6 +13,17 @@ export function LostTag() {
   );
 }
 
+/** 「AI」 on an agent's reply, whatever name the owner gave its key (design-spec 6.2, 6.3). */
+export function AgentTag(props: { size: "overlay" | "admin" }) {
+  const words = useWords();
+  return (
+    <span class={["wt-agent-tag", `wt-agent-tag--${props.size}`]}>
+      <span aria-hidden="true">{words.t.common.agentTag}</span>
+      <span class="wt-visually-hidden">{words.t.common.agent}</span>
+    </span>
+  );
+}
+
 /**
  * A person's initial in a grey circle, so it is not mistaken for an ink pin (design-spec 4.4). `row` is the comment
  * list's row, `overlay` a thread on a page, `admin` the admin header and a comment's detail.

@@ -1,10 +1,13 @@
-// 設定 (design-spec 6.4): the project's name, its site URLs, the invite links and the members. The owner's only; the
-// local mode shows the name and the site URLs (ADR-024).
+// 設定 (design-spec 6.4): the project's name, its site URLs, the invite links, the members and the keys for AI agents.
+// The owner's only; the local mode shows the name and the site URLs (ADR-024).
+import type { AgentKey } from "@wild-thread/contract";
 import { projectNameMax, urlMax } from "@wild-thread/contract/limits";
+import { formatDate } from "@wild-thread/i18n";
 import {
   AdminTitle,
   Button,
   ConfirmDialog,
+  CopyResult,
   createAnnouncer,
   InboxNotice,
   Initial,
@@ -16,20 +19,24 @@ import {
   useWords,
 } from "@wild-thread/ui";
 import { createSignal, For, onSettled, Show } from "solid-js";
+import { AgentKeys } from "./AgentKeys";
 import { type Api, isSignedOutError, logError, reasonOf } from "./api";
+import { createCopier } from "./copy";
 
 type Project = {
   name: string;
   urls: { id: number; url: string }[];
   invites: { role: "member" | "guest"; url: string }[];
   members: { id: string; name: string; email: string; role: "owner" | "member" | "guest" }[];
+  agentKeys: AgentKey[];
 };
 
 /** Asked before it is done (design-spec 6.4); the local mode removes site URLs without asking. */
 type Confirmation =
   | { kind: "url"; id: number; url: string }
   | { kind: "member"; id: string; name: string }
-  | { kind: "reissue"; role: "member" | "guest" };
+  | { kind: "reissue"; role: "member" | "guest" }
+  | { kind: "agentKey"; agentKey: AgentKey };
 
 export type SettingsProps = {
   api: Api;
@@ -38,9 +45,6 @@ export type SettingsProps = {
   /** The header's project name and the comment list's 開く環境 follow what changed here. */
   onProjectChange: (change: { name?: string; siteUrls?: string[] }) => void;
 };
-
-/** How long 「コピーしました」 stays (design-spec 6.10). */
-const copiedFor = 3000;
 
 /** Focus goes to the field whose error says what to fix, once the error is on the screen. */
 const focusField = (name: string) =>
@@ -164,30 +168,24 @@ export function Settings(props: SettingsProps) {
     }
   }
 
-  const [copied, setCopied] = createSignal<{ role: "member" | "guest"; ok: boolean } | null>(null);
   const [invitesFailed, setInvitesFailed] = createSignal(false);
-  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
-  const clearCopied = () => {
-    clearTimeout(copiedTimer);
-    setCopied(null);
-  };
-  async function copy(invite: { role: "member" | "guest"; url: string }) {
-    clearCopied();
-    try {
-      if (!navigator.clipboard) throw new Error("no clipboard");
-      await navigator.clipboard.writeText(invite.url);
-      setCopied({ role: invite.role, ok: true });
-      announce(t().copied);
-      copiedTimer = setTimeout(() => setCopied(null), copiedFor);
-    } catch (error) {
-      logError("could not copy the invite link", error);
-      // The line then shows the whole link, to be copied by hand (design-spec 6.4).
-      setCopied({ role: invite.role, ok: false });
-      announce(t().copyFailed);
-    }
-  }
+  // Copying failed: the line then shows the whole link, to be copied by hand (design-spec 6.4).
+  const copier = createCopier<"member" | "guest">((_role, ok) => announce(ok ? t().copied : t().copyFailed));
 
   const [membersFailed, setMembersFailed] = createSignal(false);
+
+  const [agentsFailed, setAgentsFailed] = createSignal(false);
+  async function issueAgentKey(agentName: string) {
+    try {
+      const answer = await props.api.project.issueAgentKey({ name: agentName });
+      change((p) => ({ ...p, agentKeys: [answer.agentKey, ...p.agentKeys] }));
+      return answer;
+    } catch (error) {
+      failed("could not issue the agent's key", error);
+      setAgentsFailed(true);
+      return null;
+    }
+  }
 
   const [confirming, setConfirming] = createSignal<Confirmation | null>(null);
   const [busy, setBusy] = createSignal(false);
@@ -205,6 +203,7 @@ export function Settings(props: SettingsProps) {
     setUrlsFailed(false);
     setInvitesFailed(false);
     setMembersFailed(false);
+    setAgentsFailed(false);
     try {
       if (confirmation.kind === "url") {
         await props.api.project.removeUrl({ id: confirmation.id });
@@ -214,16 +213,22 @@ export function Settings(props: SettingsProps) {
         await props.api.project.removeMember({ userId: confirmation.id });
         change((p) => ({ ...p, members: p.members.filter((m) => m.id !== confirmation.id) }));
         announce(words.t.admin.announce.deleted);
+      } else if (confirmation.kind === "agentKey") {
+        const { id } = confirmation.agentKey;
+        await props.api.project.removeAgentKey({ id });
+        change((p) => ({ ...p, agentKeys: p.agentKeys.filter((k) => k.id !== id) }));
+        announce(words.t.admin.announce.deleted);
       } else {
         const fresh = await props.api.project.reissueInvite({ role: confirmation.role });
         // What was copied is the old link now: its 「コピーしました」 must not sit beside the new one.
-        clearCopied();
+        copier.clear();
         change((p) => ({ ...p, invites: p.invites.map((i) => (i.role === fresh.role ? fresh : i)) }));
       }
     } catch (error) {
       if (failed("could not change the settings", error)) return;
       if (confirmation.kind === "url") setUrlsFailed(true);
       else if (confirmation.kind === "member") setMembersFailed(true);
+      else if (confirmation.kind === "agentKey") setAgentsFailed(true);
       else setInvitesFailed(true);
     }
   }
@@ -274,12 +279,16 @@ export function Settings(props: SettingsProps) {
     if (c.kind === "member") {
       return { title: t().removeMember.title(c.name), body: t().removeMember.body(c.name), confirm: t().remove };
     }
+    if (c.kind === "agentKey") {
+      const date = formatDate(words.locale, new Date(c.agentKey.createdAt));
+      const { title, body } = t().agents.removeKey;
+      return { title: title(c.agentKey.name), body: body(date), confirm: t().remove };
+    }
     return { title: t().reissueLink.title(c.role), body: t().reissueLink.body, confirm: t().reissue };
   };
 
   onSettled(() => {
     void load();
-    return () => clearTimeout(copiedTimer);
   });
 
   const roleLabel = (role: "member" | "guest") => (role === "member" ? t().memberLink : t().guestLink);
@@ -391,33 +400,24 @@ export function Settings(props: SettingsProps) {
                   <For each={data().invites} keyed={(invite) => invite.role}>
                     {(invite) => {
                       const label = () => `wt-invite-${invite().role}`;
-                      const result = () => {
-                        const c = copied();
-                        return c?.role === invite().role ? c : null;
-                      };
+                      const result = () => copier.result(invite().role);
                       return (
                         <li>
                           <span class="wt-settings__role" id={label()}>
                             {roleLabel(invite().role)}
                           </span>
                           <span
-                            class={["wt-settings__link", { "wt-settings__link--whole": result()?.ok === false }]}
+                            class={["wt-settings__link", { "wt-settings__link--whole": result() === false }]}
                             translate="no"
                           >
                             {invite().url}
                           </span>
-                          <Show when={result()}>
-                            {(c) => (
-                              <span class={["wt-settings__copied", { "wt-settings__copied--failed": !c().ok }]}>
-                                {c().ok ? t().copied : t().copyFailed}
-                              </span>
-                            )}
-                          </Show>
+                          <CopyResult ok={result()} />
                           <Button
                             id={`${label()}-copy`}
                             size="settings"
                             aria-labelledby={`${label()}-copy ${label()}`}
-                            onClick={() => void copy(invite())}
+                            onClick={() => void copier.copy(invite().role, invite().url)}
                           >
                             {t().copy}
                           </Button>
@@ -471,11 +471,21 @@ export function Settings(props: SettingsProps) {
                 </ul>
                 <ResultLine text={membersFailed() ? t().saveFailed : ""} tone="error" />
               </SettingsSection>
+
+              <AgentKeys
+                keys={data().agentKeys}
+                onIssue={issueAgentKey}
+                onRemove={(agentKey, e) => ask({ kind: "agentKey", agentKey }, e)}
+                failed={agentsFailed()}
+                onAttempt={() => setAgentsFailed(false)}
+                announce={announce}
+              />
             </Show>
           </>
         )}
       </Show>
       <ConfirmDialog
+        size="settings"
         open={confirming() !== null}
         onOpenChange={(open) => {
           if (!open && !busy()) setConfirming(null);

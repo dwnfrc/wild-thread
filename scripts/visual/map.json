@@ -963,5 +963,111 @@
     "scheme": "dark",
     "scenario": "extension-popup-url-error",
     "extension": true
+  },
+  {
+    "name": "p3-settings-agents",
+    "mock": "docs/features/mocks/20261230-0057_agent-access/settings-agents.png",
+    "url": "{admin}/settings",
+    "width": 900,
+    "height": 350,
+    "scheme": "light",
+    "scenario": "settings-agents",
+    "around": ".wt-settings__card:has([name=\"agentName\"])"
+  },
+  {
+    "name": "p3-settings-agents-none",
+    "mock": "docs/features/mocks/20261230-0057_agent-access/settings-agents-none.png",
+    "url": "{admin}/settings",
+    "width": 900,
+    "height": 176,
+    "scheme": "light",
+    "scenario": "settings-agents-none",
+    "around": ".wt-settings__card:has([name=\"agentName\"])"
+  },
+  {
+    "name": "p3-settings-agents-issued",
+    "mock": "docs/features/mocks/20261230-0057_agent-access/settings-agents-issued.png",
+    "url": "{admin}/settings",
+    "width": 900,
+    "height": 517,
+    "scheme": "light",
+    "scenario": "settings-agents-issued",
+    "around": ".wt-settings__card:has([name=\"agentName\"])"
+  },
+  {
+    "name": "p3-settings-agents-usage",
+    "mock": "docs/features/mocks/20261230-0057_agent-access/settings-agents-usage.png",
+    "url": "{admin}/settings",
+    "width": 900,
+    "height": 954,
+    "scheme": "light",
+    "scenario": "settings-agents-usage",
+    "around": ".wt-settings__card:has([name=\"agentName\"])"
+  },
+  {
+    "name": "p3-settings-agents-name-error",
+    "mock": "docs/features/mocks/20261230-0057_agent-access/settings-agents-name-error.png",
+    "url": "{admin}/settings",
+    "width": 900,
+    "height": 377,
+    "scheme": "light",
+    "scenario": "settings-agents-name-error",
+    "around": ".wt-settings__card:has([name=\"agentName\"])"
+  },
+  {
+    "name": "p3-settings-agents-remove",
+    "mock": "docs/features/mocks/20261230-0057_agent-access/settings-agents-remove.png",
+    "url": "{admin}/settings",
+    "width": 900,
+    "height": 800,
+    "scheme": "light",
+    "scenario": "settings-agents-remove"
+  },
+  {
+    "name": "p3-settings-agents-issued-dark",
+    "mock": "docs/features/mocks/20261230-0057_agent-access/settings-agents-issued-dark.png",
+    "url": "{admin}/settings",
+    "width": 900,
+    "height": 517,
+    "scheme": "dark",
+    "scenario": "settings-agents-issued",
+    "around": ".wt-settings__card:has([name=\"agentName\"])"
+  },
+  {
+    "name": "p3-settings-agents-issued-mobile",
+    "mock": "docs/features/mocks/20261230-0057_agent-access/settings-agents-issued-mobile.png",
+    "url": "{admin}/settings",
+    "width": 390,
+    "height": 673,
+    "scheme": "light",
+    "scenario": "settings-agents-issued",
+    "around": ".wt-settings__card:has([name=\"agentName\"])"
+  },
+  {
+    "name": "p1-thread-agent",
+    "mock": "docs/features/mocks/20261230-0057_agent-access/thread-agent.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "light",
+    "scenario": "overlay-thread-agent"
+  },
+  {
+    "name": "p1-thread-agent-dark",
+    "mock": "docs/features/mocks/20261230-0057_agent-access/thread-agent-dark.png",
+    "url": "{hostSite}/pricing",
+    "width": 1280,
+    "height": 800,
+    "scheme": "dark",
+    "scenario": "overlay-thread-agent"
+  },
+  {
+    "name": "p3-comments-agent",
+    "mock": "docs/mocks/comment-list.png",
+    "url": "{admin}/comments",
+    "width": 1280,
+    "height": 860,
+    "scheme": "light",
+    "scenario": "comments-agent"
   }
 ]

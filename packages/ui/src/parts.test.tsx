@@ -5,7 +5,7 @@ import { Chip } from "./chip";
 import { ConfirmDialog } from "./dialog";
 import { TextArea, TextField } from "./field";
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "./menu";
-import { CountBadge, createAnnouncer, Initial, LostTag } from "./misc";
+import { AgentTag, CountBadge, createAnnouncer, Initial, LostTag } from "./misc";
 import { key, mount, settle } from "./test-utils";
 import { PageWindow, PlaceQuote, WindowHeader } from "./window";
 
@@ -444,5 +444,16 @@ describe("small parts", () => {
     expect(region?.textContent).toBe("");
     await settle();
     expect(region?.textContent).toBe("返信しました");
+  });
+});
+
+describe("AgentTag", () => {
+  test("shows AI and is read as AI エージェント", () => {
+    const { container } = use(mount(() => <AgentTag size="overlay" />));
+    const [shown, read] = container.querySelectorAll(".wt-agent-tag > span");
+    expect(shown?.textContent).toBe("AI");
+    expect(shown?.getAttribute("aria-hidden")).toBe("true");
+    expect(read?.textContent).toBe("AI エージェント");
+    expect(read?.className).toBe("wt-visually-hidden");
   });
 });

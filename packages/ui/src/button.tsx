@@ -14,6 +14,9 @@ type NativeButton = {
   "aria-describedby"?: string;
   /** A repeated button's name with its line's (`"<own id> <line's id>"`), as lists of buttons read it (削除 on each line). */
   "aria-labelledby"?: string;
+  /** Whether what the button shows and hides (`aria-controls`) is shown. */
+  "aria-expanded"?: "true" | "false";
+  "aria-controls"?: string;
   /**
    * Cannot be pressed but keeps focus (while a confirmation is being sent): a disabled button would drop focus to
    * body, and keyboard users would lose their place. Looks like a disabled button.

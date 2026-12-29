@@ -54,6 +54,24 @@
   white-space: nowrap;
 }
 
+/* As a role's tag in the settings, and as small as a name's line allows on a page. */
+.wt-agent-tag {
+  position: relative;
+  flex: none;
+  border: var(--wt-size-border) solid var(--wt-color-line);
+  border-radius: var(--wt-radius-pill);
+  color: var(--wt-color-text-2);
+  white-space: nowrap;
+}
+.wt-agent-tag--overlay {
+  padding: 0 var(--wt-space-7);
+  font-size: var(--wt-font-overlay-badge-size);
+}
+.wt-agent-tag--admin {
+  padding: var(--wt-size-border) var(--wt-space-9);
+  font: var(--wt-font-admin-caption);
+}
+
 .wt-status-dot {
   flex: none;
   width: var(--wt-size-status-dot);

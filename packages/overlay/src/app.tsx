@@ -1,9 +1,10 @@
 // コメント表示 and スレッド on a page (design-spec 6.1, 6.2), and the comment list beside it (6.13): the mark, the pins,
 // choosing a place, the comment field, the thread windows and the panel. Data comes from the server through `api`;
 // anchors are restored on the page (ADR-010).
-import { describeElement, describeRange, pagePathOf, readPageVersion, restoreAnchors } from "@wild-thread/anchoring";
+import { describeElement, describeRange, readPageVersion, restoreAnchors } from "@wild-thread/anchoring";
 import type { Anchor, Thread, ThreadSummary, User } from "@wild-thread/contract";
 import { reportAnchorsMax } from "@wild-thread/contract/limits";
+import { pagePathOf } from "@wild-thread/contract/page-path";
 import { formatDate } from "@wild-thread/i18n";
 import {
   CommentPanel,
