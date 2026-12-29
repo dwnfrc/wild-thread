@@ -339,6 +339,7 @@ fix/xxx    ──squash──▶   │
 | 問題 | 解決策 |
 |------|--------|
 | Playwright で `ERR_NETWORK_CHANGED` が出る、画面が真っ白になる | 同じマシンで別の Docker のコンテナやネットワークが作られたときに起きる。もう一度流す |
+| E2E が CI でだけ失敗する | ページの処理が遅れたときの順番で失敗していることが多い。テストの `context.addInitScript` で、ページの `requestAnimationFrame` と、0〜1ミリ秒の `setTimeout` を 0.1 秒遅らせて流すと、手元でも再現できる。前の操作の処理が済む前に次の操作をしていれば、間に `settled`（`e2e/settled.ts`）を入れる |
 | ポート 4310、4320 がほかと重なる | `.env` の `PUBLIC_PORT`、`HOST_SITE_PORT` を変える。`PUBLIC_URL` も合わせる |
 | Windows の Chrome から http://localhost:4310 が開けない | WSL の localhost の転送が切れている。`wsl --shutdown` のあと開き直す |
 | 拡張機能の変更が反映されない | `make ext-build` のあと、`chrome://extensions` で再読み込みする |

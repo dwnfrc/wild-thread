@@ -11,6 +11,7 @@ import {
   test,
 } from "@playwright/test";
 import { sessionOf } from "./sessions";
+import { settled } from "./settled";
 
 const admin = `http://localhost:${process.env.PUBLIC_PORT ?? 4310}`;
 const hostSite = `http://localhost:${process.env.HOST_SITE_PORT ?? 4320}`;
@@ -252,6 +253,7 @@ test.describe("コメント表示とスレッド", () => {
     await page.getByText("年額なら1か月分お得").selectText();
     await mark(page).click();
     await page.getByRole("menuitem", { name: "コメントを追加" }).click();
+    await settled(page);
     const field = page.getByRole("textbox", { name: "コメント" });
     await field.fill("税込か税抜きかを書いてください");
     await page.keyboard.press("Control+Enter");

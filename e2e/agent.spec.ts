@@ -128,7 +128,10 @@ test("エージェント：キーを発行 → 説明のコマンドで取得と
     await expect(row).toContainText("最終使用");
     await expect(section.getByText(key)).toHaveCount(0);
     await row.getByRole("button", { name: /^削除/ }).click();
-    await settings.getByRole("alertdialog").getByRole("button", { name: "削除" }).click();
+    const confirmation = settings.getByRole("alertdialog");
+    await confirmation.getByRole("button", { name: "削除" }).click();
+    // Until it closes, once the key is removed, it hides the row from roles.
+    await expect(confirmation).toHaveCount(0);
     await expect(row).toHaveCount(0);
     const refused = await request.get(`${admin}/agent/comments`, { headers: { authorization: `Bearer ${key}` } });
     expect(refused.status()).toBe(401);
