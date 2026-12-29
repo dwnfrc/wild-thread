@@ -137,7 +137,7 @@ type State = {
   found: Record<string, boolean>;
   /**
    * The resolved thread whose window is open: opened from a list, or resolved by someone else meanwhile. It is shown,
-   * with its pin, only while the window is (design-spec 6.2).
+   * with its pin, only while the window is (design-spec 6.2). Never one of `threads`: it would have two pins.
    */
   extra: Thread | null;
   menuOpen: boolean;
@@ -282,7 +282,7 @@ export function Overlay(props: OverlayProps) {
   };
   const layout = () => {
     frame = 0;
-    if (pinned().some((id) => isDetached(id))) scheduleRestoreAgain();
+    if (detached().length > 0) scheduleRestoreAgain();
     const panelLeft = measurePanelLeft();
     const view = viewOf();
     const spots = pinSpots(
@@ -323,6 +323,9 @@ export function Overlay(props: OverlayProps) {
     const place = places.get(id);
     return place !== undefined && isGone(place);
   };
+  /** The threads whose place left the page: open ones, and a resolved one while it is open, beside its pin or not. */
+  const detached = () =>
+    [...state.threads, ...(state.extra ? [state.extra] : [])].filter((thread) => isDetached(thread.id));
   /** Looks for the threads' places on the page, all at once; one not found has none. */
   function findPlaces(threads: readonly Thread[]) {
     const restored = restoreAnchors(threads.map((thread) => thread.anchor));
@@ -352,10 +355,10 @@ export function Overlay(props: OverlayProps) {
    */
   function restoreAgain() {
     if (state.phase !== "ready") return;
-    const open = state.threads.filter((thread) => isDetached(thread.id));
-    const extra = state.extra && isDetached(state.extra.id) ? [state.extra] : [];
-    if (open.length + extra.length === 0) return;
-    findPlaces([...open, ...extra]);
+    const gone = detached();
+    if (gone.length === 0) return;
+    const open = gone.filter((thread) => thread.id !== state.extra?.id);
+    findPlaces(gone);
     setState((s) => {
       for (const { id } of open) s.found[id] = places.has(id);
     });
@@ -825,6 +828,7 @@ export function Overlay(props: OverlayProps) {
       s.found[thread.id] = places.has(thread.id);
       s.panel.resolved = s.panel.resolved.filter((t) => t.id !== thread.id);
     });
+    followPlace();
     if (state.panel.open) measureRows(true);
     scheduleLayout();
   }
@@ -926,7 +930,14 @@ export function Overlay(props: OverlayProps) {
     });
   }
 
-  function retryPanel() {
+  function retryPanel(e: MouseEvent) {
+    // A finger's press has left an open thread open: 再試行 is gone before Kobalte looks at what was pressed. Pressed
+    // from the keyboard (no `detail`), it keeps the thread (design-spec 6.2).
+    if (state.view && e.detail > 0) {
+      closeView(true, e.target as Node);
+      flush();
+      if (state.phase === "signed-out") return;
+    }
     // 再試行 goes with the failure: focus stays in the panel.
     focusPanel();
     askRows();
@@ -1387,7 +1398,11 @@ export function Overlay(props: OverlayProps) {
       if (state.view?.id === id) closeView();
       return;
     }
-    if (thread.status === "resolved") {
+    // The comment list, opened while it was on its way, may have brought it as open: someone reopened it. It opens as
+    // the page holds it; opening asks the server for its state once more.
+    const listed = state.threads.find((t) => t.id === id);
+    if (listed) thread = listed;
+    else if (thread.status === "resolved") {
       findPlaces([thread]);
       setState((s) => {
         s.extra = thread;

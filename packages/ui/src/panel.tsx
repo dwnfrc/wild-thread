@@ -26,7 +26,7 @@ export type CommentPanelProps = ParentProps<{
   listHref: string;
   /** The rows are the children. */
   notice: PanelNotice;
-  onRetry: () => void;
+  onRetry: (e: MouseEvent) => void;
   /** The ×, and Esc while focus is inside the panel. */
   onClose: () => void;
   ref?: (el: HTMLElement) => void;
@@ -103,7 +103,7 @@ export function CommentPanel(props: CommentPanelProps) {
               </p>
             </Show>
             <Show when={notice() === "error"}>
-              <Button variant="quiet" size="overlay" onClick={() => props.onRetry()}>
+              <Button variant="quiet" size="overlay" onClick={(e: MouseEvent) => props.onRetry(e)}>
                 {words.t.overlay.retry}
               </Button>
             </Show>
