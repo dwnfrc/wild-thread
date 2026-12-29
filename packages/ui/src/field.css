@@ -58,8 +58,11 @@
   outline-offset: calc(-1 * var(--wt-size-border));
   border-color: transparent;
 }
+/* The browsers' own grey is too faint in the dark mode, and Firefox fades it further. */
+.wt-input::placeholder,
 .wt-textarea::placeholder {
   color: var(--wt-color-text-2);
+  opacity: 1;
 }
 
 /* Touch at any width (tablets included): fields reach 44px (design-spec 4.3). */

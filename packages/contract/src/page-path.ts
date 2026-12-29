@@ -6,5 +6,8 @@ import { urlMax } from "./limits";
  * `URL.pathname` is ASCII, so the cut cannot split a character.
  */
 export function pagePathOf(pathname: string): string {
-  return pathname.replace(/\/+$/, "").replace(/^\/*/, "/").slice(0, urlMax);
+  let end = pathname.length;
+  // Not /\/+$/: it takes the square of a row of slashes inside the path, and guests can have such paths stored.
+  while (pathname[end - 1] === "/") end -= 1;
+  return pathname.slice(0, end).replace(/^\/*/, "/").slice(0, urlMax);
 }

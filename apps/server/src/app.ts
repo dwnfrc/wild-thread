@@ -50,7 +50,8 @@ const adminHtmlHeaders = {
   "Content-Type": "text/html; charset=utf-8",
   "Content-Security-Policy": "frame-ancestors 'none'",
   "X-Frame-Options": "DENY",
-  "Cache-Control": "no-cache",
+  // Not kept anywhere: after signing out, the browser's Back would otherwise show the screens again (02-01, section 7).
+  "Cache-Control": "no-store",
 };
 
 const notFound = () => new Response("Not Found", { status: 404 });

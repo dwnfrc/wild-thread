@@ -50,8 +50,19 @@ async function readText(request: Request): Promise<string> {
   }
 }
 
-/** The page as threads store it: encoded, without a slash at the end (ADR-021), however the agent wrote it. */
-const storedPagePath = (path: string) => pagePathOf(new URL(`http://localhost${path}`).pathname);
+/** Text with one character for each of its bytes, for escapes that are not UTF-8, which old sites have. */
+const bytesOf = (text: string) => Buffer.from(text).toString("latin1");
+const unescaped = (bytes: string) =>
+  bytes.replace(/%([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(Number.parseInt(hex, 16)));
+
+/**
+ * The page an agent names, as a path in a URL has it. A path added to the command as it is starts with "/"; one that
+ * was escaped as a whole starts with "%2F" and is read once first. A query or a hash is no part of a page (ADR-021).
+ */
+function pageNamed(sent: string): string {
+  const path = sent.startsWith("/") ? sent : Buffer.from(unescaped(sent), "latin1").toString();
+  return pagePathOf(parse(PagePath, path, "page").replace(/[?#].*$/s, ""));
+}
 
 const keyInvalid = () => apiError("AGENT_KEY_INVALID", "send a key from the settings: Authorization: Bearer <key>");
 
@@ -80,14 +91,35 @@ export function createAgentHandler(services: Services, authenticate: Authenticat
     }));
   }
 
+  /**
+   * The stored paths of the page an agent names. Threads keep the escapes the page's own URL had, in either case and
+   * of any character, so paths are compared without them. Some tools escape a path that has escapes and leave its "/"
+   * (Python's quote), so the page is also looked for with one more round undone. That adds to the answer and never
+   * replaces it: a guest could otherwise hide a page's comments with a thread on a path that looks like its name.
+   */
+  function storedPages(named: string): string[] {
+    const stored = db
+      .selectDistinct({ path: t.thread.pagePath })
+      .from(t.thread)
+      .where(eq(t.thread.projectId, projectId))
+      .orderBy(t.thread.pagePath)
+      .all()
+      .map(({ path }) => path);
+    const plain = (bytes: string) => pagePathOf(unescaped(bytes));
+    const page = plain(bytesOf(named));
+    return [...new Set([page, plain(page)])].flatMap((one) => stored.filter((path) => plain(bytesOf(path)) === one));
+  }
+
   function listComments(query: URLSearchParams): string {
     const locale = parse(Locale, query.get("lang") ?? "en", "lang");
     const status = parse(StatusFilter, query.get("status") ?? "open", "status");
     const page = query.get("page");
-    const pagePath = page === null ? undefined : storedPagePath(parse(PagePath, page, "page"));
+    const named = page === null ? undefined : pageNamed(page);
+    const pagePaths = named === undefined ? undefined : storedPages(named);
+    const pagePath = pagePaths?.[0] ?? named;
     const project = db.select({ name: t.project.name }).from(t.project).where(eq(t.project.id, projectId)).get();
     if (!project) throw new Error("/agent/comments: the project row is missing");
-    const threads = withKinds(findThreads(db, { status, pagePath, order: "page" }));
+    const threads = withKinds(findThreads(db, { status, pagePaths, order: "page" }));
     return renderAgentComments(threads, { projectName: project.name, status, pagePath }, locale);
   }
 
@@ -113,7 +145,9 @@ export function createAgentHandler(services: Services, authenticate: Authenticat
   return async (request: Request): Promise<Response> => {
     const requestId = Bun.randomUUIDv7();
     const startedAt = performance.now();
-    const { pathname: procedure, searchParams: query } = new URL(request.url);
+    const { pathname: procedure, search } = new URL(request.url);
+    // Values stay as they were sent: a path copied into the query brings its own escapes, and "+" is itself in it.
+    const query = new URLSearchParams(search.replace(/[%+]/g, encodeURIComponent));
     const headers = new Headers({
       "X-Request-Id": requestId,
       "Cache-Control": "private, no-store",

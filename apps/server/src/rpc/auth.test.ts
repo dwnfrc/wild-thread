@@ -530,6 +530,7 @@ describe("/api/auth と管理画面の入口", () => {
       expect([path, res.status]).toEqual([path, 200]);
       expect(res.headers.get("Content-Security-Policy")).toBe("frame-ancestors 'none'");
       expect(res.headers.get("X-Frame-Options")).toBe("DENY");
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
       expect(res.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
       expect(await res.text()).toBe(testAdminHtml);
     }

@@ -70,6 +70,8 @@ describe("GET /agent/comments", () => {
       `- ID: ${threadId}`,
       "- 状態: 未解決（対象が見つからない）",
       "- 場所: テキスト「年額なら2か月分お得」",
+      expect.stringMatching(/^- 前後のテキスト: 直前「[^」]+」、直後「[^」]+」$/),
+      expect.stringMatching(/^- テキストを含む要素: `[^`]+`$/),
       "- コメントしたときの画面: あり",
       "- [ゲスト] 2026-12-04T07:40:00Z 田中",
       "  > 割引は2か月分ではなく1か月分です",
@@ -114,6 +116,73 @@ describe("GET /agent/comments", () => {
     expect((await api.agent("/agent/comments?page=/[")).status).toBe(200);
   });
 
+  test("page は、保存したパスのエスケープの書き方によらず、見出しのとおりでも、読めるとおりでも同じページを返す", async () => {
+    const api = await startWithKey();
+    const stored = [
+      ...["/%e6%96%99%e9%87%91", "/tags/c%2B%2B", "/docs/c", "/docs/c++", "/a%2Cb", "/lang/c%23", "/100%25", "/70%OFF"],
+      // Shift_JIS: 料金 and 事例, whose bytes are the same number of characters to a UTF-8 decoder.
+      ...["/%97%BF%8B%E0", "/%8E%96%97%E1"],
+      // A percent sign before hex digits, "#" in a name, what PagePath takes only with an escape, a slash at the end (as
+      // an import may have), a shell's characters.
+      ...["/a%2526b", "/lang/c", "/a%5Cb%00", "/imported/", "/pricing$(id)`id`\"'&status=all#a b"],
+    ];
+    for (const pagePath of stored) {
+      await api.client("kato").thread.create({
+        pagePath,
+        pageOrigin: "http://localhost:4320",
+        anchor: { version: 1, kind: "element", selector: "#x", text: "表", prefix: null, suffix: null },
+        pageVersion: null,
+        body: `保存したパス ${pagePath}`,
+      });
+    }
+    const found = async (page: string) => {
+      const text = await (await api.agent(`/agent/comments?lang=ja&page=${page}`)).text();
+      return [
+        text.split("\n")[0]?.match(/（(.*)、/)?.[1],
+        [...text.matchAll(/ {2}> 保存したパス (.*)/g)].map((m) => m[1]),
+      ];
+    };
+    const sections = (await (await api.agent("/agent/comments?lang=ja")).text()).split("\n## ");
+    for (const pagePath of stored) {
+      const heading = sections.find((one) => one.includes(`> 保存したパス ${pagePath}\n`))?.split(" — ")[0] ?? "";
+      expect(await found(heading)).toEqual([heading, [pagePath]]);
+      expect(await found(encodeURIComponent(heading))).toEqual([heading, [pagePath]]);
+    }
+    expect(await found("/imported")).toEqual(["/imported/", ["/imported/"]]);
+    expect(await found("/料金/")).toEqual(["/%e6%96%99%e9%87%91", ["/%e6%96%99%e9%87%91"]]);
+    expect(await found("/%E6%96%99%E9%87%91?plan=team")).toEqual(["/%e6%96%99%e9%87%91", ["/%e6%96%99%e9%87%91"]]);
+    expect(await found("/tags/c++")).toEqual(["/tags/c%2B%2B", ["/tags/c%2B%2B"]]);
+    expect(await found("/docs/c+")).toEqual(["/docs/c+", []]);
+    // As encodeURI and Python's quote leave it: the escapes of the heading escaped, the slashes not.
+    expect(await found("/%25e6%2596%2599%25e9%2587%2591")).toEqual(["/%e6%96%99%e9%87%91", ["/%e6%96%99%e9%87%91"]]);
+  });
+
+  test("page で指定した書き方と同じパスにゲストがコメントを作っても、そのページのコメントは隠れない", async () => {
+    const api = await startWithKey();
+    const comments = async (page: string) => {
+      const text = await (await api.agent(`/agent/comments?lang=ja&page=${page}`)).text();
+      return [...text.matchAll(/^ {2}> (.*)$/gm)].map((m) => m[1]);
+    };
+    const add = (who: "kato" | "tanaka", pagePath: string, body: string) =>
+      api.client(who).thread.create({
+        pagePath,
+        pageOrigin: "http://localhost:4320",
+        anchor: { version: 1, kind: "element", selector: "#x", text: "表", prefix: null, suffix: null },
+        pageVersion: null,
+        body,
+      });
+    const heading = "/%E6%96%99%E9%87%91";
+    await add("kato", heading, "本来のコメント");
+    await add("tanaka", heading.replaceAll("%", "%25"), "似たパスのコメント");
+    await add("tanaka", "/料金?plan=team", "クエリの付いたパスのコメント");
+    const ways = [heading, "/料金", encodeURIComponent(heading), "/料金?plan=team"];
+    for (const page of [...ways, encodeURIComponent("/料金?plan=team")]) {
+      expect(await comments(page)).toEqual(["本来のコメント"]);
+    }
+    // Named this way, either page may be meant: both answer, in the order of their paths.
+    expect(await comments(heading.replaceAll("%", "%25"))).toEqual(["似たパスのコメント", "本来のコメント"]);
+  });
+
   test("不正な値は VALIDATION。知らないパラメーターは無視する", async () => {
     const api = await startWithKey();
     for (const query of [
@@ -122,7 +191,8 @@ describe("GET /agent/comments", () => {
       "lang=fr",
       "page=pricing",
       "page=//evil.example",
-      "page=/%5Cevil",
+      "page=%2F%5Cevil",
+      "page=%2F%2Fevil.example",
       `page=/${"a".repeat(3000)}`,
     ]) {
       const res = await api.agent(`/agent/comments?${query}`);

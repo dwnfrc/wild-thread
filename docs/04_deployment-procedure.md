@@ -123,7 +123,7 @@ docker run -d --name wild-thread \
 - 対象のページに `<script src="<PUBLIC_URL>/overlay.js" defer></script>` を入れるか、npm の `wild-thread` を `init({ server: "<PUBLIC_URL>" })` で読み込むか、Chrome 拡張を入れる
 - 本番のページのオリジンは、レビューしたいとき以外はサイトの URL に入れない（入れなければ、組み込みが残っていても何も出ない。ADR-008）
 - インターネットに出すときは、HTTPS で終端するリバースプロキシ（Caddy など）か Cloudflare Tunnel の後ろに置く。cookie に `Secure` を付けるため、`PUBLIC_URL` は `https://` にする。コンテナから見た、プロキシからの要求の送り元のアドレス（同じホストで動くプロキシから、Docker の既定のブリッジに公開したポートへつなぐなら `172.17.0.1`）を `-e TRUSTED_PROXIES=...` で渡す。渡さないと、ログインなどの IP ごとのレート制限で、全員が1つの送り元として数えられる。このとき、ポートは `-p 127.0.0.1:4310:4310` で公開する（ほかの端末から直接つながる要求も同じアドレスから来たように見え、`X-Forwarded-For` で送り元を名乗れてしまうため）
-- AI エージェントにコメントを渡すときは、設定の「AI エージェント」でキーを発行し、環境変数 `WILD_THREAD_KEY` に設定する。「使い方の説明」は、エージェント向けの指示ファイル（`CLAUDE.md` など）に貼り付ける（`design-spec.md` 6.4）。エージェントを動かす PC から `PUBLIC_URL` に接続できる必要がある。別の PC から接続するときは、キーが通信の途中で読まれないように `https://` にする。キーはリポジトリに入れない
+- AI エージェントにコメントを渡すときは、設定の「AI エージェント」でキーを発行し、環境変数 `WILD_THREAD_KEY` に設定する。「使い方の説明」は、エージェント向けの指示ファイル（`CLAUDE.md` など）に貼り付ける（`design-spec.md` 6.4）。コマンドは bash や zsh などのシェル向けで、Windows では Git Bash か WSL で動かす。キーは渡す人や PC ごとに発行し、区別できる名前を付ける。1台の PC で複数のサーバーを使うときは、`WILD_THREAD_KEY` をプロジェクトごとに設定する（direnv の `.envrc` や、Claude Code の `.claude/settings.local.json` の `env` など。どちらもプロジェクトのフォルダに保存されるので、`.gitignore` に追加する）。エージェントを動かす PC から `PUBLIC_URL` に接続できる必要がある。別の PC から接続するときは、キーが通信の途中で読まれないように `https://` にする。キーはリポジトリに入れない
 
 ### ローカル
 
@@ -151,6 +151,23 @@ docker run -d --name wild-thread-local \
 - AI エージェントには、`.wild-thread/threads/` を読ませる。返信を書かせるときは、ファイルの形（`02-01_system-design-doc.md` の6章）を渡す
 - 共有のサーバーに移すときは、コメント一覧の絞り込みを「すべて」「すべてのページ」にして「JSON をダウンロード」し、共有のサーバーでインポートする。スクリーンショットは移らない
 
+### バージョンを上げる
+
+1. `CHANGELOG.md` で、新しいバージョンまでの変更点を確認する
+2. 共有はバックアップを取り、ボリュームの外にもコピーする（`05_operation-runbook.md` の5章）。ローカルは `.wild-thread/` の変更をコミットする
+3. コンテナを作り直す。データはボリューム（ローカルは `.wild-thread/`）に残り、起動したときにマイグレーションを当てる
+
+   ```bash
+   docker pull ghcr.io/dwnfrc/wild-thread:<新しいバージョン>
+   docker stop wild-thread && docker rm wild-thread   # ローカルは wild-thread-local
+   docker run ...（上と同じ。イメージのタグを新しいバージョンにする）
+   ```
+
+4. AI エージェントの使い方の説明を貼り直す必要があると `CHANGELOG.md` に書いてあれば、新しいバージョンの設定からコピーして貼り直す（設定に表示されるのは、動いているサーバーのバージョンの説明）
+5. npm パッケージは `npm install wild-thread@<新しいバージョン>` で上げる。0.x の間、`npm update` ではマイナーバージョンが上がらない。Chrome 拡張は、新しい zip を読み込み直す
+
+前のバージョンに戻すときは6章。
+
 ### Chrome 拡張を入れる
 
 ページに script タグや npm パッケージを入れずに使うとき（デスクトップの Chrome だけ。`design-spec.md` 6.9）。
@@ -167,6 +184,7 @@ docker run -d --name wild-thread-local \
 - [ ] スキーマを変えた場合、マイグレーションを作ってコミットしてある（`make db-generate`）。前のバージョンのデータを持ったまま起動して、マイグレーションが通ることを手元で確かめた
 - [ ] 新しい環境変数がある場合、`.env.example` と `03_dev-setup.md` の「環境変数」に書いた
 - [ ] 契約（`packages/contract`）を変えた場合、足すだけになっている。壊す変更ならメジャーを上げた（ADR-019）
+- [ ] `/agent/*` を変えた場合、足すだけになっている。環境変数の名前 `WILD_THREAD_KEY`、返信の終端文字列 `WILD_THREAD_REPLY`、エージェントの返信に付ける `[AI エージェント]`（英語は `[AI agent]`）は変えていない。AI エージェントの使い方の説明（`packages/i18n` の `usageText`）を変えた場合、貼り直しが必要かを `CHANGELOG.md` に書いた（ADR-026）
 - [ ] `make image-check` が通った（作ったイメージを4章のとおりに共有とローカルで動かし、はじめる → コメント → 管理画面で見る、を通す）
 - [ ] `make ext-zip` で作った zip を Chrome に読み込み、ログインとコメントを通した
 - [ ] `CHANGELOG.md` に変更点を書いた

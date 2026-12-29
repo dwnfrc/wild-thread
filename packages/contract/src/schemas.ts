@@ -56,8 +56,15 @@ export const IsoDateTime = z.iso.datetime({ offset: true }).refine(
   { error: "not a time between the years 0000 and 9999 in UTC" },
 );
 
-export const CommentBody = z.string().trim().min(1).max(commentBodyMax);
-export const PersonName = z.string().trim().min(1).max(personNameMax);
+/**
+ * What people write, without the marks that change the direction of text on a screen. With them, people could read
+ * "from 980 to 9,800" where an AI agent, which gets the characters in their stored order, reads the opposite (ADR-026).
+ * U+070F is no such mark by name, but it counts as a letter of a script written from the right and browsers draw nothing.
+ */
+const writtenText = z.string().overwrite((text) => text.replace(/[\p{Bidi_C}\u070f]/gu, ""));
+
+export const CommentBody = writtenText.trim().min(1).max(commentBodyMax);
+export const PersonName = writtenText.trim().min(1).max(personNameMax);
 export const ProjectName = z.string().trim().min(1).max(projectNameMax);
 export const AgentKeyName = z.string().trim().min(1).max(agentKeyNameMax);
 export const PageVersion = z.string().max(200).nullable();

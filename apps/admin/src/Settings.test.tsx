@@ -450,6 +450,39 @@ describe("設定の「AI エージェント」（design-spec 6.4）", () => {
     expect(agents(root).textContent).not.toContain("コピーしました");
   });
 
+  test("画面を離れたらキーを忘れる（ブラウザの「戻る」で、また出さない）", async () => {
+    const root = await start(withKeys().api);
+    await issue(root, "Cursor");
+    expect(agents(root).textContent).toContain("wta_22");
+    window.dispatchEvent(new Event("pagehide"));
+    await settle();
+    expect(agents(root).textContent).not.toContain("wta_");
+    expect(agents(root).querySelector("fieldset")).toBeNull();
+    expect(agents(root).querySelectorAll("li")).toHaveLength(3);
+  });
+
+  test("発行の返事を待つ間にほかの欄や確認に移っていたら、フォーカスを動かさない", async () => {
+    const { api } = withKeys();
+    let answer = () => {};
+    const send = api.project.issueAgentKey.getMockImplementation();
+    api.project.issueAgentKey.mockImplementation(async (input) => {
+      await new Promise<void>((done) => {
+        answer = done;
+      });
+      if (!send) throw new Error("no fake to answer with");
+      return send(input);
+    });
+    const root = await start(api);
+    await issue(root, "Cursor");
+    const projectName = input(root, "projectName");
+    projectName?.focus();
+    expect(document.activeElement).toBe(projectName);
+    answer();
+    await settle();
+    expect(agents(root).textContent).toContain("wta_22");
+    expect(document.activeElement).toBe(projectName);
+  });
+
   test("名前が空なら発行せず、欄を赤くして「名前を入れてください」。入力すると消える", async () => {
     const { api } = fakeApi();
     const root = await start(api);

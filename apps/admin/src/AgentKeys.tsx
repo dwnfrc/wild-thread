@@ -3,7 +3,7 @@ import type { AgentKey } from "@wild-thread/contract";
 import { agentKeyNameMax } from "@wild-thread/contract/limits";
 import { formatDate, formatDateTime } from "@wild-thread/i18n";
 import { Button, CopyResult, ResultLine, SettingsSection, TextField, useWords } from "@wild-thread/ui";
-import { createSignal, createUniqueId, For, Show } from "solid-js";
+import { createSignal, createUniqueId, For, onSettled, Show } from "solid-js";
 import { createCopier } from "./copy";
 
 export type AgentKeysProps = {
@@ -28,8 +28,14 @@ export function AgentKeys(props: AgentKeysProps) {
   const [name, setName] = createSignal("");
   const [nameError, setNameError] = createSignal<string | null>(null);
   const [issuing, setIssuing] = createSignal(false);
-  // The server never tells the key again, so it is only here: until another is issued, or this one is removed.
+  // The server never tells the key again, so it is only here: until another is issued, this one is removed, or the
+  // page is left. Browsers keep a page they leave, and Back would show the key again, even after signing out.
   const [issued, setIssued] = createSignal<{ id: number; key: string } | null>(null);
+  onSettled(() => {
+    const forget = () => setIssued(null);
+    window.addEventListener("pagehide", forget);
+    return () => window.removeEventListener("pagehide", forget);
+  });
   const shownKey = () => {
     const last = issued();
     return last && props.keys.some((k) => k.id === last.id) ? last.key : null;
@@ -62,7 +68,11 @@ export function AgentKeys(props: AgentKeysProps) {
       copier.clear();
       setName("");
       setIssued({ id: answer.agentKey.id, key: answer.key });
-      queueMicrotask(() => copyKey?.focus());
+      queueMicrotask(() => {
+        // Not while the owner has gone on, to a confirmation or another field, before the answer came.
+        const active = document.activeElement;
+        if (!active || active === document.body || nameInput?.form?.contains(active)) copyKey?.focus();
+      });
     } finally {
       setIssuing(false);
     }
