@@ -12,7 +12,8 @@ MVP ではホスティングしないので、この手順書は、使う人が�
 |--------|--------|----------|
 | サーバー | 標準出力に JSON 1行（`docker logs`） | 04 の4章の `docker run` の `--log-opt`（10MB を5つまで） |
 | ページ上の画面 | 対象のページのブラウザのコンソール（`[wild-thread]` で始まる） | 残らない |
-| 拡張機能 | `chrome://extensions` の service worker のコンソール | 残らない |
+| 拡張機能（content script） | 対象のページのブラウザのコンソールと、`chrome://extensions` の「エラー」（どちらも `[wild-thread]` で始まる） | コンソールは残らない。「エラー」は、「すべて削除」を押すか Chrome を終了するまで残る |
+| 拡張機能（background） | `chrome://extensions` の service worker のコンソール | 残らない |
 
 ### ログレベル
 

@@ -10,6 +10,7 @@ export default defineContentScript({
     runContent({
       send,
       fonts: browser.runtime.getURL("/fonts/" as "/"),
+      gone: () => ctx.isInvalid,
       onInvalidated: (dispose) => ctx.onInvalidated(dispose),
     }).catch((error: unknown) => console.warn("[wild-thread] could not start", error));
   },
