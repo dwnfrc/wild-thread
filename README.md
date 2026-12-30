@@ -20,11 +20,73 @@ You run the server yourself. It works in one of two modes:
 
 The screens are in English and Japanese, following the browser's language.
 
-## Usage
+## Start the server
 
-How to run the server is in section 4 of [docs/04_deployment-procedure.md](docs/04_deployment-procedure.md). Once it runs, open its URL in a browser and create the project with "Get started". In the shared mode, add the origins of the pages to review under "Site URLs" in Settings. In the local mode, pages opened at this PC's addresses need no setting.
+You need Docker. The commands are for a shell such as bash or zsh (WSL on Windows).
 
-There are three ways to show the comments on a page. Each shows them only on pages that match the site URLs.
+### Shared
+
+This command starts a server that can be reached only from the same machine. To let other people in, change it as described below the steps.
+
+```bash
+docker run -d --name wild-thread \
+  -p 127.0.0.1:4310:4310 \
+  -e PUBLIC_URL=http://localhost:4310 \
+  -v wild-thread-data:/data \
+  --restart unless-stopped \
+  --log-opt max-size=10m --log-opt max-file=5 \
+  ghcr.io/dwnfrc/wild-thread:latest
+```
+
+1. Open http://localhost:4310 and create the project with "Get started". A server has one project, and whoever creates it becomes the owner.
+2. In Settings, add the origins of the pages to review under "Site URLs", such as `https://staging.example.com`, or `https://*-myteam.vercel.app` for preview deploys.
+
+To let other people in, put the server behind an HTTPS reverse proxy (such as Caddy) or Cloudflare Tunnel that forwards to `http://127.0.0.1:4310`. In the command, keep `-p` as it is, so that nobody can bypass the proxy, and make two changes:
+
+- Set `PUBLIC_URL` to the server's own `https://` URL, and open that URL in step 1.
+- Add `-e TRUSTED_PROXIES=<address>` with the proxy's address as the container sees it. This is `172.17.0.1` if the proxy runs on the same Linux machine, outside a container, and Docker uses its default network. Without the right address, everyone shares one limit on sign-in attempts.
+
+Do step 1 right after you start the server, before someone else does. Then invite the others with the links under "Invite links" in Settings.
+
+### Local
+
+Run this in the folder of the repository you work in:
+
+```bash
+mkdir -p .wild-thread
+docker run -d --name wild-thread-local \
+  -p 127.0.0.1:4310:4310 \
+  --user "$(id -u):$(id -g)" \
+  -e WILD_THREAD_MODE=local \
+  -v "$PWD/.wild-thread:/data" \
+  --restart unless-stopped \
+  ghcr.io/dwnfrc/wild-thread:latest
+```
+
+Open http://localhost:4310 and create the project with "Get started". Comments show only on pages opened at `localhost`, `127.0.0.1` or `[::1]`, such as `http://localhost:5173`. You do not have to add these pages under "Site URLs".
+
+- Commit `.wild-thread/` to share the comments. Until you do, `git clean -fd` and `git stash -u` remove them.
+- The files contain text and screenshots from your pages. In a public repository anyone can read them, and deleted ones stay in the git history.
+- Keep `127.0.0.1:` in `-p`. Without it, other machines can reach the server, and this mode has no sign-in.
+- For another repository, start another container with its own name and port (such as `-p 127.0.0.1:4311:4310`), and use the script tag or the npm package with that port in its pages. Otherwise their comments are saved in this repository. The Chrome extension connects to only one server.
+
+### Upgrading
+
+The data is kept outside the container, in the `wild-thread-data` volume or in `.wild-thread/`. Read [CHANGELOG.md](CHANGELOG.md), back up the data and remove the old container:
+
+```bash
+docker exec wild-thread bun run backup   # saved in the volume, under /data/backups
+docker pull ghcr.io/dwnfrc/wild-thread:latest
+docker stop wild-thread && docker rm wild-thread
+```
+
+Then run the same `docker run` command again. In the local mode, commit `.wild-thread/` instead of making a backup, use the name `wild-thread-local`, and run the commands in the same folder as before.
+
+Backups and going back to an earlier version are described in [docs/05_operation-runbook.md](docs/05_operation-runbook.md) and [docs/04_deployment-procedure.md](docs/04_deployment-procedure.md), and the other environment variables in [docs/03_dev-setup.md](docs/03_dev-setup.md), all in Japanese.
+
+## Show the comments on a page
+
+Set up one of the three ways below. Each works only on pages that match the site URLs or, in the local mode, on pages opened at `localhost`. Then open a page, click the wild-thread mark at the bottom right and choose "Add comment" (in the shared mode, "Log in" first).
 
 ### Script tag
 
@@ -48,7 +110,17 @@ init({ server: "https://wild-thread.example.com" });
 
 ### Chrome extension
 
-Works without adding anything to the page (desktop Chrome only). How to install it is under "Chrome 拡張を入れる" in section 4 of [docs/04_deployment-procedure.md](docs/04_deployment-procedure.md).
+Works without adding anything to the page (desktop Chrome only). It is not in the Chrome Web Store, so you load it from a folder on your PC.
+
+1. Download `wild-thread-extension-<version>.zip` from the [latest release](https://github.com/dwnfrc/wild-thread/releases/latest) and extract it into a new folder, in a place where it can stay.
+2. Open `chrome://extensions`, turn on "Developer mode", click "Load unpacked" and choose that folder.
+3. Click the wild-thread icon in the toolbar (or under the puzzle-piece button), enter the server's URL and click "Save". Reload the pages that were already open.
+
+Do not move, rename or delete the folder, and leave "Developer mode" on. Otherwise the extension stops working.
+
+Chrome does not update it by itself. To update, repeat steps 1 and 2 with the new zip, then reload the open pages. The new version replaces the old one and keeps the server's URL and your sign-in. Do not click "Remove" first, because that deletes both. You can delete the old folder afterwards.
+
+The extension connects to one server at a time. In the shared mode, it does not show on pages that match only a site URL with `*`. Use the script tag or the npm package there. After you add a site URL in Settings, click the extension's icon and reload the page. Otherwise the change can take up to an hour to reach the extension.
 
 ## AI agents
 
