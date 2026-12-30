@@ -147,8 +147,8 @@ docker run -d --name wild-thread-local \
 - 1台の PC で複数のリポジトリを扱うときは、リポジトリごとにコンテナの名前とポートを分ける（`--name wild-thread-<リポジトリ名>`、`-p 127.0.0.1:<ポート>:4310`）。分けないと、別のリポジトリのページのコメントが、このリポジトリに書かれる。Chrome 拡張は1つのサーバーにしかつなげないので、複数のリポジトリでは script タグか npm を使う
 - http://localhost:4310 を開き、「wild-thread をはじめる」でプロジェクト名と名前を入れる。ほかの人がはじめていて、pull したあとなら、名前だけを入れる
 - 開発中のページ（`http://localhost:5173` など、その PC のアドレスで開くもの）に `<script src="http://localhost:4310/overlay.js" defer></script>` を入れるか、npm の `wild-thread` を `init({ server: "http://localhost:4310" })` で読み込むか、Chrome 拡張のサーバーの URL に `http://localhost:4310` を入れる
-- `.wild-thread/` をコミットして push すると、ほかの人が pull したときにコメントが出る。コメントはブランチごとになり、まだコミットしていないコメントは、作業中の変更を捨てる git の操作（`git clean -fd`、`git stash -u` など）で消えるので、早めにコミットする。作業用のデータ（`.wild-thread/.local/`）は、サーバーが作る `.wild-thread/.gitignore` で外れる
-- スクリーンショットを入れたくなければ、`.wild-thread/.gitignore` に `screenshots/` を足す（リポジトリのルートの `.gitignore` なら `.wild-thread/screenshots/`）
+- `.wild-thread/` をコミットして push すると、ほかの人が pull したときにコメントが出る。コメントはブランチごとになり、まだコミットしていないコメントは、作業中の変更を捨てる git の操作（`git clean -fd`、`git stash -u` など）で消えるので、早めにコミットする。作業用のデータ（`.wild-thread/.local/`）は、サーバーが作る `.gitignore` で除外される
+- スクリーンショットを入れたくなければ、`.wild-thread/.gitignore` に `screenshots/` を足す（リポジトリのルートの `.gitignore` なら `.wild-thread/screenshots/`）。この行のないブランチに切り替えている間は除外されないので、どのブランチでもコミットしないようにするには、各自の PC で `.git/info/exclude` に `.wild-thread/screenshots/` を追加する
 - リポジトリには、コメントのほかに、ページのパスとページの文の抜き出し、スクリーンショットが入る。公開のリポジトリなら誰でも読め、削除しても git の履歴に残る。スクリーンショットにテスト用のデータやキーが写っていないかに気をつける
 - AI エージェントには、`.wild-thread/threads/` を読ませる。返信を書かせるときは、ファイルの形（`02-01_system-design-doc.md` の6章）を渡す
 - 共有のサーバーに移すときは、コメント一覧の絞り込みを「すべて」「すべてのページ」にして「JSON をダウンロード」し、共有のサーバーでインポートする。スクリーンショットは移らない

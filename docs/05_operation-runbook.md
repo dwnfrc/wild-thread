@@ -133,6 +133,31 @@ docker logs wild-thread 2>&1 | jq -c 'select(.agentKeyId != null) | {time, agent
 
 作業用の SQLite（`.wild-thread/.local/`）は、ファイルから作り直せる。サーバーを止め、`.wild-thread/.local/` を消して起動し、http://localhost:4310 で名前を入れてはじめる。スレッド、コメント、状態はファイルから戻る。戻らないのは、この PC のサイトの URL、位置の復元の結果、「対象が見つからない」になった日時（`lost_at`）。
 
+### 作業用の SQLite をコミットしてしまった（ローカル）
+
+**症状:** ほかの人のブランチに切り替えたあと、自分のコメントがほかの人の名前で保存される。0.2.0 以前のサーバーを動かしたまま `.wild-thread/` のないブランチに切り替え、そこで `.wild-thread/` をコミットすると、作業用の SQLite もコミットされる。ほかの人がそのブランチに切り替えると、その人の SQLite が、コミットされた SQLite に置き換わる。
+
+**確認:** `.wild-thread/` のあるフォルダで `git fetch` を実行してから、`git log --all --oneline -- .wild-thread/.local` を実行する。何も表示されなければ、コミットされていない。コミットが表示されたら、`git ls-tree -r --name-only <ブランチ> .wild-thread/.local` を、手元のブランチ（`feature` など）とリモートのブランチ（`origin/feature` など）に対して実行する。ファイルが表示されるブランチに、SQLite が含まれている。
+
+**対処:** コメントは別のファイルにあるので、SQLite を作り直しても失われない。
+1. 全員がサーバーを停止する
+2. SQLite を含むブランチごとに、1人がブランチを切り替えて pull し、`git rm -rf .wild-thread/.local` を実行して、コミットと push をする
+3. ほかの人は、そのブランチが手元にあれば、切り替えて pull する
+4. 全員が、`.wild-thread/.local/` が残っていれば削除し、0.2.1 以降のサーバーを起動して、http://localhost:4310 で名前を入れてはじめる。プロジェクト名の欄も表示されたら、ほかのブランチと同じ名前を入れる（違う名前にすると、マージのときに `project.json` がコンフリクトする）
+
+途中で git の操作が止まったら、次のように対処する。
+- `.wild-thread/.local/` の変更が上書きされる、または `unstaged changes` があると表示された: `git restore .wild-thread/.local` を実行してから、止まったコマンドをもう一度実行する
+- `.wild-thread/.gitignore` か `.wild-thread/project.json` が上書きされると表示された: 次の項目の対処を行う
+- `.wild-thread/.local/` のファイルがコンフリクトした: `git rm -rf .wild-thread/.local` を実行してから、マージまたは rebase を完了する
+
+ほかの人の名前で保存されたコメントは、対処のあともそのまま残る。修正する場合は、`.wild-thread/threads/` にあるコメントのファイルの `authorName` を書き換える。コミットされた SQLite も、git の履歴に残る。削除したコメントや、ほかのブランチのコメントの本文も含まれるので、公開のリポジトリでは誰でも読める。
+
+### `.wild-thread/` のファイルが原因で git の操作が止まる（ローカル）
+
+**症状:** `git switch`、`git merge`、`git pull` が、`untracked working tree files would be overwritten` と、`.wild-thread/.gitignore` か `.wild-thread/project.json` を表示して止まる。`.wild-thread/` のないブランチでは、サーバーの起動時（PC の再起動後の自動起動を含む）に `.gitignore` が、「はじめる」のときに `project.json` が新しく作成される。切り替え先やマージ元のブランチにも同じファイルがあると、git が上書きを避けて止まる。
+
+**対処:** 表示されたファイルを削除して、もう一度実行する。切り替え先やマージ元のブランチのファイルが使われる。
+
 ### ローカルで、ほかの PC やスマートフォンから開けない
 
 **症状:** ローカルのサーバーを、同じネットワークの別の端末から開くと、つながらない（`127.0.0.1` にだけ公開しているため）。公開の設定を変えて届くようにしても、403 になる。ページ上の表示も出ない。

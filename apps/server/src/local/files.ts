@@ -25,8 +25,11 @@ export const threadFilePath = (threadId: string) => `${threadDir(threadId)}/thre
 export const commentFilePath = (threadId: string, id: string) => `${threadDir(threadId)}/comments/${id}.json`;
 export const eventFilePath = (threadId: string, id: string) => `${threadDir(threadId)}/events/${id}.json`;
 
+/** The folder of this PC's working SQLite. */
+const workDir = ".local";
+
 /** The lines the server keeps in .wild-thread/.gitignore: the working SQLite and files being written. */
-const gitignoreLines = [".local/", "*.tmp"];
+const gitignoreLines = [`${workDir}/`, "*.tmp"];
 
 /**
  * Two spaces, keys in the order the object was built, and a final newline. The same content comes out byte for byte
@@ -130,8 +133,10 @@ export function fileWriter(dataDir: string): FileWriter {
 /**
  * Creates .gitignore with the server's lines when there is none, or adds the lines it lacks; lines people added stay.
  * Keeps the working SQLite and temporary files out of the repository. Throws, so that the server does not start, when
- * .gitignore is a symbolic link or not a file: following a link would copy what it points to into the repository,
- * and replacing it could leave .local/ unignored.
+ * .gitignore is a symbolic link or not a file: following a link would copy what it points to into the repository.
+ *
+ * .local/ also ignores itself: the server keeps running while git switches to a branch that has no
+ * .wild-thread/.gitignore, and there git would offer the working SQLite for a commit.
  */
 export async function ensureGitignore(dataDir: string): Promise<void> {
   const path = join(dataDir, gitignoreFilePath);
@@ -145,6 +150,10 @@ export async function ensureGitignore(dataDir: string): Promise<void> {
   if (kind === "other") {
     throw new Error(`${path} is a symbolic link or not a file; make it a regular file (ADR-025)`);
   }
+  // Written only when it is missing or differs: a server that was set up before still has to start on a full disk.
+  const inner = join(dataDir, workDir, gitignoreFilePath);
+  const isFile = lstatSync(inner, { throwIfNoEntry: false })?.isFile();
+  if (!isFile || (await readFile(inner, "utf8")) !== "*\n") await writeFileAtomic(inner, "*\n");
   const current = kind === "missing" ? null : await readFile(path, "utf8");
   if (current === null) {
     await writeFileAtomic(path, `${gitignoreLines.join("\n")}\n`);
@@ -183,9 +192,9 @@ export function assertDataDirMatchesMode(config: Pick<Config, "mode" | "dataDir"
     );
   }
   // The working SQLite goes in .local/; through a link it would land outside, and git ignores ".local/" only as a folder.
-  const work = entry(".local");
+  const work = entry(workDir);
   if (work && !work.isDirectory()) {
-    throw new Error(`${join(config.dataDir, ".local")} is a symbolic link or a file; make it a folder or remove it`);
+    throw new Error(`${join(config.dataDir, workDir)} is a symbolic link or a file; make it a folder or remove it`);
   }
 }
 

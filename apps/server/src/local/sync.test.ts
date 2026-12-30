@@ -542,10 +542,12 @@ describe("書き出し", () => {
     ]);
 
     const b = await pc("佐藤", { setUp: false });
+    putThread(b.dir, uuid(1), uuid(2));
     b.db.$client.exec(`CREATE TRIGGER refuse_owner BEFORE INSERT ON "user" BEGIN SELECT RAISE(ABORT, 'busy'); END`);
     expect(await reasonOf(b.c.auth.setupLocal({ projectName: "はじめられない", name: "佐藤" }))).toBe("UNEXPECTED");
     expect(existsSync(join(b.dir, "project.json"))).toBe(false);
     expect(b.db.select().from(t.project).all()).toEqual([]);
+    expect(threadIds(b)).toEqual([]);
     expect(await b.c.site.check()).toMatchObject({ needsSetup: true, projectName: null });
     b.db.$client.exec("DROP TRIGGER refuse_owner");
     await b.c.auth.setupLocal({ projectName: "サイト", name: "佐藤" });
@@ -645,6 +647,34 @@ describe("書き出し", () => {
     symlinkSync(join(linked, "elsewhere"), join(linked, ".gitignore"));
     await expect(ensureGitignore(linked)).rejects.toThrow("symbolic link or not a file");
     expect(readFileSync(join(linked, "elsewhere"), "utf8")).toBe("外の中身\n");
+  });
+
+  test(".local/ は、.wild-thread/.gitignore のないブランチでも git の対象にならないように、自分の .gitignore を持つ", async () => {
+    const dir = tempDataDir();
+    const inner = join(dir, ".local", ".gitignore");
+    await ensureGitignore(dir);
+    expect(readFileSync(inner, "utf8")).toBe("*\n");
+    // Not written again: a server that was set up before still has to start on a full disk.
+    const { ino } = statSync(inner);
+    await ensureGitignore(dir);
+    expect(statSync(inner).ino).toBe(ino);
+
+    writeFileSync(inner, "");
+    await ensureGitignore(dir);
+    expect(readFileSync(inner, "utf8")).toBe("*\n");
+
+    // A server up to 0.2.0 left a .local/ without one, next to a .gitignore that is complete.
+    rmSync(inner);
+    await ensureGitignore(dir);
+    expect(readFileSync(inner, "utf8")).toBe("*\n");
+
+    // A link is replaced, never written through.
+    rmSync(inner);
+    put(dir, "elsewhere", "外の中身\n");
+    symlinkSync(join(dir, "elsewhere"), inner);
+    await ensureGitignore(dir);
+    expect(readFileSync(join(dir, "elsewhere"), "utf8")).toBe("外の中身\n");
+    expect(readFileSync(inner, "utf8")).toBe("*\n");
   });
 });
 
@@ -1146,6 +1176,24 @@ describe("project.json", () => {
     await c.c.auth.setupLocal({ projectName: "使わない", name: "田中" });
     expect((await c.c.project.get()).name).toBe("前の名前");
     expect(readFileSync(join(c.dir, "project.json"), "utf8")).toBe(conflicted);
+  });
+
+  test("コメントのファイルがあって project.json がない、または読めないときも、はじめるで取り込む", async () => {
+    // git removes project.json at the switch to a branch without .wild-thread/, where comments may then be committed.
+    const b = await pc("佐藤", { setUp: false });
+    putThread(b.dir, uuid(1), uuid(2));
+    await b.c.auth.setupLocal({ projectName: "サイト", name: "佐藤" });
+    expect(threadIds(b)).toEqual([uuid(1)]);
+    expect((await b.c.project.get()).name).toBe("サイト");
+
+    const c = await pc("田中", { setUp: false });
+    put(c.dir, "project.json", json({ format: "wild-thread/v1", name: "前の名前" }));
+    putThread(c.dir, uuid(1), uuid(2));
+    expect((await c.c.site.check()).projectName).toBe("前の名前");
+    put(c.dir, "project.json", "<<<<<<< HEAD\n");
+    await c.c.auth.setupLocal({ name: "田中" });
+    expect(threadIds(c)).toEqual([uuid(1)]);
+    expect((await c.c.project.get()).name).toBe("前の名前");
   });
 });
 

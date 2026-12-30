@@ -225,7 +225,8 @@ export class LocalSync {
     this.log.warn({ event: "local.file_skipped", path: entry.rel, reason: entry.reason });
   }
 
-  private async scanLocked(): Promise<Listing> {
+  /** `setUp` runs in the transaction that brings the files in: `before` them and `after` them. */
+  private async scanLocked(setUp?: Record<"before" | "after", (tx: Queryable) => void>): Promise<Listing> {
     const listing = await listDataDir(this.dataDir);
     for (const entry of listing.skipped) this.warnOnce(entry);
     for (const [id, shot] of listing.screenshots) {
@@ -281,8 +282,11 @@ export class LocalSync {
     }
     // undefined: a thread that could not be read, left as it is.
     const states = this.db.transaction((tx) => {
+      setUp?.before(tx);
       if (project?.kind === "ok") this.saveProjectNameIfChanged(tx, project.name);
-      return reads.map((read) => (read.unreadable ? undefined : this.applyThread(tx, read)));
+      const applied = reads.map((read) => (read.unreadable ? undefined : this.applyThread(tx, read)));
+      setUp?.after(tx);
+      return applied;
     });
 
     // SQLite changed: only now does the bookkeeping follow, so that a scan that fails leaves it for the next one.
@@ -640,10 +644,9 @@ export class LocalSync {
 
   /**
    * auth.setupLocal (ADR-025): takes the name from project.json when there is one; otherwise needs `projectName` and
-   * writes project.json. Brings in every file, and only then saves the project and calls `createOwner`, in one
-   * transaction, so that a failure leaves the server not set up, with project.json as it was, and the call can be
-   * retried. A name this call wrote is not left in SQLite either, where it would outlive the file as the last name
-   * read.
+   * writes project.json. Saves the project, brings in every file and calls `createOwner` in one transaction, so that
+   * a failure leaves the server not set up, with project.json as it was, and the call can be retried. A name this call
+   * wrote is not left in SQLite either, where it would outlive the file as the last name read.
    */
   async setUp<T>(projectName: string | undefined, at: Date, createOwner: (tx: Queryable) => T): Promise<T> {
     return this.locked(async () => {
@@ -655,7 +658,8 @@ export class LocalSync {
         throw apiError("VALIDATION", "projectName: required while the repository has no project.json");
       }
       const writes = known === null ? [{ rel: projectFilePath, data: projectFileText(name) }] : [];
-      const user = await this.writeAll(writes, [], async () => {
+      let user!: T;
+      await this.writeAll(writes, [], async () => {
         this.stamps.clear();
         this.rejected.clear();
         this.counted.clear();
@@ -664,10 +668,12 @@ export class LocalSync {
         this.pendingRemoved = 0;
         // The project.json written here is this PC's: the scan neither reads it again nor counts it.
         if (writes.length > 0) this.stamps.set(projectFilePath, await this.stampOf(projectFilePath));
-        await this.scanLocked();
-        return this.db.transaction((tx) => {
-          this.saveProjectName(tx, name, at);
-          return createOwner(tx);
+        await this.scanLocked({
+          // First, as the threads refer to the project, which the scan makes only from a project.json it reads.
+          before: (tx) => this.saveProjectName(tx, name, at),
+          after: (tx) => {
+            user = createOwner(tx);
+          },
         });
       });
       if (writes.length > 0) this.counted.add(projectFilePath);

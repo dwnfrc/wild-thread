@@ -401,8 +401,8 @@
   - `thread.json` がない、または最初のコメントがないあいだ（ブランチの切り替え、pull の途中、git の衝突の印）は、そのスレッドの行を SQLite から外す。ファイルが戻ると行を作り直すので、その PC の位置の復元の結果と `lost_at` はなくなり、次にページを開いたときに復元し直す
   - スレッドの状態は、記録のうち `at` が一番遅いもの（同じなら `id` が大きいもの）。記録がなければ未解決
   - ファイルから作る行は、`user_id`、`created_by`、`resolved_by` を空にし、名前だけで表す（自分の書いたものも同じ。名前で自分を見分けない）
-- **起動時の確かめ**：動き方とデータの置き場が合わなければ起動しない。共有なのに `DATA_DIR` に `project.json` か `threads/` があるとき、ローカルなのに `DATA_DIR` の直下に `wild-thread.sqlite` か `secret` があるとき（動き方を付け忘れて、共有の DB や鍵がリポジトリに入るのを防ぐ）。`make db-seed` と `make db-seed-local` も、DB とファイルに触る前に同じ確かめをする。起動時に一時ファイルを消す（共有の `screenshots/` に残った書きかけのスクリーンショットも同じ）。`.gitignore` の確かめは、作業用の SQLite を作る前に行う。ローカルで `.local` がフォルダでない（リンクやファイル）とき、`.gitignore` が通常のファイルでない（リンクなど）ときも起動しない（たどると、作業用の SQLite が外に作られたり、外の中身がリポジトリの `.gitignore` に写ったりするため）
-- **`.gitignore`**：`.wild-thread/.gitignore` は、ないときだけ作る（`.local/` と `*.tmp`）。あるときは、この2行があるかを確かめ、なければ足す。使う人が足した行は消さない
+- **起動時の確かめ**：動き方とデータの置き場が合わなければ起動しない。共有なのに `DATA_DIR` に `project.json` か `threads/` があるとき、ローカルなのに `DATA_DIR` の直下に `wild-thread.sqlite` か `secret` があるとき（動き方を付け忘れて、共有の DB や鍵がリポジトリに入るのを防ぐ）。`make db-seed` と `make db-seed-local` も、DB とファイルに触る前に同じ確かめをする。起動時に一時ファイルを消す（共有の `screenshots/` に残った書きかけのスクリーンショットも同じ）。`.gitignore` の確かめは、作業用の SQLite を作る前に行う。ローカルで `.local` がフォルダでない（リンクやファイル）とき、`.wild-thread/.gitignore` が通常のファイルでない（リンクなど）ときも起動しない（たどると、作業用の SQLite が外に作られたり、外の中身がリポジトリの `.gitignore` に写ったりするため）
+- **`.gitignore`**：`.wild-thread/.gitignore` は、ないときだけ作る（`.local/` と `*.tmp`）。あるときは、この2行があるかを確かめ、なければ足す。使う人が足した行は消さない。`.local/` の中にも、すべてを除外する `.gitignore`（`*`）を作成する。起動のたびに確認し、ないときと内容が違うときだけ書き込む（サーバーを動かしたまま `.wild-thread/.gitignore` のないブランチに切り替えても、作業用の SQLite が git の対象にならないようにするため）
 - **書き出しのバイト列をそろえる**：`project.json` と `.gitignore` は、同じ内容なら同じバイト列になるように書く（キーの順、インデント2、末尾の改行）。2人が別々に同じ内容を書いても git の衝突にならない
 - **ブランチ**：ファイルは作業ツリーにあるので、コメントはブランチごとになる。ほかのブランチのコメントは、マージするまで出ない
 - **ファイルの形の版**：`format` が `wild-thread/v1` の中では、項目を足すだけにする。読む側は知らない項目を無視する。知らない `format` のファイルは取り込まない
@@ -902,7 +902,7 @@ export const loginCode = sqliteTable("login_code", {
 │   ├── comments/<コメントの ID>.json   コメントと返信
 │   └── events/<記録の ID>.json        解決、未解決に戻す
 ├── screenshots/<スレッドの ID>.webp   スクリーンショット
-└── .local/                            git に入れない。wild-thread.sqlite（と WAL）
+└── .local/                            git に入れない。wild-thread.sqlite（と WAL）、すべてを除外する .gitignore
 ```
 
 ```ts
