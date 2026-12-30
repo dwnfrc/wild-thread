@@ -2,6 +2,16 @@
 
 Changes in each version. Each version's section starts with "## <version>" (the release steps are in `docs/04_deployment-procedure.md`).
 
+## 0.2.1
+
+- Local mode: comments could be saved under another person's name. If someone switched to a branch without `.wild-thread/` while the server was running and committed `.wild-thread/` there, the server's working database (`.wild-thread/.local/`) was committed too. Anyone who then switched to that branch got this database instead of their own. The database now stays out of git on every branch, unless you add it with `git add -f`. The server no longer uses a database made by 0.2.0 or earlier, and deletes it when it starts.
+- Local mode: "Get started" works on a branch that has comments but no `project.json`. Before, it always ended in "Can't connect to the server".
+- Chrome extension: comments show on a page that Chrome loaded before you opened it (prerendering, for example while you were typing its address). Before, they showed only after a reload.
+- Chrome extension: `chrome://extensions` no longer shows an "Errors" button after you sign in. The sign-in itself worked. If the button is still there after the update, click it and choose "Clear all".
+- Upgrading the local mode: everyone who works in the repository needs to upgrade, with the steps under ["Upgrading" in the README](https://github.com/dwnfrc/wild-thread/blob/v0.2.1/README.md#upgrading). On a PC that stays on 0.2.0 or earlier, comments can still be saved under another person's name, and commenting can stop working after a pull and a restart. Start the new version first and enter your name again, then commit `.wild-thread/`. Until you enter your name, wild-thread does not show on your pages. Your comments are kept. "Open page" in the comment list works again after you add a comment on a page, or open the list with ↗ at the top of a page's "Comments" panel.
+- Comments already saved under the wrong name keep it. To correct one, change `authorName` in its file under `.wild-thread/threads/`. A database that was committed stays in the git history. It contains no passwords or keys, but it can include the text of deleted comments and of comments on other branches.
+- Upgrading the rest: for the Chrome extension, load the new zip from GitHub Releases. A shared server and the npm package work as in 0.2.0, so there is no need to upgrade them from 0.2.0.
+
 ## 0.2.0
 
 - AI agents (shared mode): an agent that can run `curl` can read the comments and their screenshots, and reply with what it changed. The owner issues a key under "AI agents" in Settings, next to the instructions to paste into `CLAUDE.md` or `AGENTS.md`. A key works on the new `/agent` paths only, and an agent cannot start, resolve or delete threads. See "AI agents" in the README, which also says what to watch out for.
