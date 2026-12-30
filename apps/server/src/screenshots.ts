@@ -1,8 +1,10 @@
-// Screenshot files (ADR-011): DATA_DIR/screenshots/<threadId>.webp, served only to the project's users.
+// Screenshot files (ADR-011): DATA_DIR/screenshots/<threadId>.webp, served only to the project's users and
+// to AI agents with a key.
 import { lstat, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { screenshotMaxBytes } from "@wild-thread/contract";
 import { eq } from "drizzle-orm";
+import type { Db } from "./db/client";
 import * as t from "./db/schema";
 import { writeFileAtomic } from "./local/files";
 import { readRegularFile } from "./local/read";
@@ -42,6 +44,27 @@ function isRealFolder(path: string): Promise<boolean> {
 
 const fileName = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.webp$/;
 
+/**
+ * The bytes of `<threadId>.webp`, or null when there is none to serve. The file name comes from the checked ID; the
+ * column only says whether there is a screenshot. Only a regular file is served: in the local mode the folder is the
+ * repository's, and a symbolic link there must not expose whatever it points to.
+ */
+export async function readScreenshot(db: Db, dataDir: string, file: string): Promise<Uint8Array | null> {
+  const threadId = fileName.exec(file)?.[1];
+  if (!threadId) return null;
+  const row = db
+    .select({ screenshotPath: t.thread.screenshotPath })
+    .from(t.thread)
+    .where(eq(t.thread.id, threadId))
+    .get();
+  if (!row?.screenshotPath || !(await isRealFolder(join(dataDir, "screenshots")))) return null;
+  const image = await readRegularFile(join(dataDir, screenshotPath(threadId)), screenshotMaxBytes);
+  if (image.ok) return image.value;
+  // A file the server cannot read is its fault (500, logged with the cause); a missing or refused one is a 404.
+  if (image.io) throw new Error(`screenshot ${threadId}: ${image.reason}`);
+  return null;
+}
+
 /** GET /screenshots/<threadId>.webp. Failures answer in the API's error shape (02-01, section 8). */
 export async function serveScreenshot(
   request: Request,
@@ -60,32 +83,14 @@ export async function serveScreenshot(
     userId = found.user.id;
     // The admin's first request of the day may be an <img>; its cookie gets the extended expiry like any other.
     for (const cookie of found.setCookies) headers.append("Set-Cookie", cookie);
-    const threadId = fileName.exec(file)?.[1];
-    const row = threadId
-      ? services.db
-          .select({ screenshotPath: t.thread.screenshotPath })
-          .from(t.thread)
-          .where(eq(t.thread.id, threadId))
-          .get()
-      : undefined;
-    // The file name comes from the checked ID; the column only says whether there is a screenshot. Only a regular
-    // file is served: in the local mode the folder is the repository's, and a symbolic link there must not expose
-    // whatever it points to.
-    const dataDir = services.config.dataDir;
-    const image =
-      threadId && row?.screenshotPath && (await isRealFolder(join(dataDir, "screenshots")))
-        ? await readRegularFile(join(dataDir, screenshotPath(threadId)), screenshotMaxBytes)
-        : null;
-    // A file the server cannot read is its fault (500, logged with the cause); a missing or refused one is a 404.
-    if (image && !image.ok && image.io) throw new Error(`screenshot ${threadId}: ${image.reason}`);
-    const exists = image?.ok === true;
-    logRequest(services.log, { requestId, procedure, userId, status: exists ? 200 : 404, startedAt });
-    if (!image?.ok) return new Response("Not Found", { status: 404, headers });
+    const image = await readScreenshot(services.db, services.config.dataDir, file);
+    logRequest(services.log, { requestId, procedure, userId, status: image ? 200 : 404, startedAt });
+    if (!image) return new Response("Not Found", { status: 404, headers });
     headers.set("Content-Type", "image/webp");
     headers.set("X-Content-Type-Options", "nosniff");
     // The image shows the reviewed page, so shared caches must not keep it.
     headers.set("Cache-Control", "private, no-cache");
-    return new Response(image.value, { headers });
+    return new Response(image, { headers });
   } catch (thrown) {
     const error = toApiError(thrown, requestId);
     logRequest(services.log, { requestId, procedure, userId, status: error.status, startedAt, error });

@@ -60,7 +60,10 @@ export const adminOriginOnly = base.middleware(async ({ context, next }) => {
   return next();
 });
 
-/** auth.createLoginCode: the admin's cookie session only, so that a token on some page cannot mint codes. Use after a role check. */
+/**
+ * The admin's cookie session only: a token on some page, which its scripts can read, must not mint login codes or
+ * agent keys, which outlive it. Use after a role check.
+ */
 export const cookieSessionOnly = base.middleware(async ({ context, next }) => {
   if (context.caller.via !== "cookie") throw apiError("NOT_SIGNED_IN", "sign in to the admin first");
   return next();

@@ -9,7 +9,7 @@
 - Frontend: Solid 2 + Kobalte 2（ヘッドレス UI）+ CSS 変数を使った素の CSS。ビルドは Vite（`@solidjs/vite-plugin`）。ページ上の画面は Shadow DOM の中に描く
 - Backend: Bun + Elysia 1.x + oRPC 1.x（契約は Zod）
 - DB: SQLite（bun:sqlite）+ Drizzle ORM（drizzle-kit のマイグレーション）
-- Auth: Better Auth（メールとパスワード）。管理画面は cookie、ページ上の画面と拡張機能は bearer
+- Auth: Better Auth（メールとパスワード）。管理画面は cookie、ページ上の画面と拡張機能は bearer。AI エージェントは、設定で発行したキー（`/agent/*` だけ。ADR-026）
 - Chrome extension: WXT（Manifest V3）
 - Test: Vitest + happy-dom、サーバーは `bun test`、E2E とモックとの見比べは Playwright（Chromium だけ）
 - Infra: ホスティングしない。配布物は Docker イメージ（GHCR）、npm パッケージ `wild-thread`、拡張機能の zip（GitHub Releases）。サーバーには共有とローカル（ログインなし、その PC だけ）の2つの動き方がある（ADR-024）。ローカルのコメントの正はリポジトリの `.wild-thread/` のファイルで、git で同期する。SQLite は作業用（ADR-025）

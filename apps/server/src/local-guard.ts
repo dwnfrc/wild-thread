@@ -13,7 +13,7 @@ export function localRejection(request: Request, config: Pick<Config, "publicOri
   const origin = request.headers.get("origin");
   if (origin === null) {
     // Without an Origin, only reading passes: /rpc takes POST only, so that leaves static files, the admin's pages,
-    // /screenshots and /healthz.
+    // /screenshots, /healthz and /agent, which the local mode refuses itself.
     return request.method === "GET" || request.method === "HEAD" ? null : "a request that writes needs an Origin";
   }
   if (origin === config.publicOrigin || localOriginOf(origin) === origin) return null;

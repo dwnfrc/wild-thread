@@ -138,6 +138,8 @@ const localCalls: { [N in keyof Router]: { [P in keyof Router[N]]: LocalRow } } 
     removeUrl: { call: async (c, n) => c.project.removeUrl({ id: await n.urlId() }), setUp: "通る" },
     reissueInvite: { call: (c) => c.project.reissueInvite({ role: "guest" }), setUp: "LOCAL_MODE" },
     removeMember: { call: (c) => c.project.removeMember({ userId: "x" }), setUp: "LOCAL_MODE" },
+    issueAgentKey: { call: (c) => c.project.issueAgentKey({ name: "Claude Code" }), setUp: "LOCAL_MODE" },
+    removeAgentKey: { call: (c) => c.project.removeAgentKey({ id: 1 }), setUp: "LOCAL_MODE" },
   },
   thread: {
     listForPage: { call: (c) => c.thread.listForPage({ pagePath: "/pricing" }), setUp: "通る" },

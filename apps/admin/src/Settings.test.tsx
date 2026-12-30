@@ -1,11 +1,13 @@
 import { ORPCError } from "@orpc/client";
-import type { User } from "@wild-thread/contract";
+import type { AgentKey, User } from "@wild-thread/contract";
+import { formatDate, formatDateTime } from "@wild-thread/i18n";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { App } from "./App";
 import type { Api } from "./api";
 import { mount, settle } from "./test-utils";
 
 const owner: User = { id: "u1", name: "加藤", email: "kato@example.com", role: "owner" };
+const now = "2026-12-06T10:00:00.000Z";
 const failure = (code: string, reason: string) => new ORPCError(code, { data: { reason, requestId: "r" } });
 
 function fakeApi(mode: "shared" | "local" = "shared") {
@@ -28,6 +30,7 @@ function fakeApi(mode: "shared" | "local" = "shared") {
         ? [{ id: "u3", name: "田中", email: "tanaka@client.example.jp", role: "guest" as const }]
         : []),
     ],
+    agentKeys: [] as AgentKey[],
   };
   return {
     project,
@@ -61,6 +64,15 @@ function fakeApi(mode: "shared" | "local" = "shared") {
         reissueInvite: vi.fn(async ({ role }: { role: "member" | "guest" }) => ({ role, url: "x" })),
         removeMember: vi.fn(async ({ userId }: { userId: string }) => {
           project.members = project.members.filter((m) => m.id !== userId);
+          return { ok: true as const };
+        }),
+        issueAgentKey: vi.fn(async ({ name }: { name: string }) => {
+          const agentKey = { id: 20 + project.agentKeys.length, name: name.trim(), createdAt: now, lastUsedAt: null };
+          project.agentKeys = [agentKey, ...project.agentKeys];
+          return { agentKey, key: `wta_${agentKey.id}` };
+        }),
+        removeAgentKey: vi.fn(async ({ id }: { id: number }) => {
+          project.agentKeys = project.agentKeys.filter((k) => k.id !== id);
           return { ok: true as const };
         }),
       },
@@ -340,5 +352,250 @@ describe("設定（design-spec 6.4）", () => {
     expect(document.querySelector('[role="alertdialog"]')).toBeNull();
     expect(api.project.removeUrl).toHaveBeenCalledWith({ id: 1 });
     expect(section(root, "サイトの URL")?.querySelectorAll("li")).toHaveLength(1);
+  });
+});
+
+/** An element's name as screen readers get it from aria-labelledby. */
+const labelOf = (el: Element | null | undefined) =>
+  (el?.getAttribute("aria-labelledby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent)
+    .join(" ");
+
+describe("設定の「AI エージェント」（design-spec 6.4）", () => {
+  const agents = (root: ParentNode) => {
+    const found = section(root, "AI エージェント");
+    if (!found) throw new Error("no section for agents");
+    return found;
+  };
+  const dates = {
+    claude: "2026-12-06T03:00:00.000Z",
+    used: "2026-12-06T05:05:00.000Z",
+    codex: "2026-12-05T03:00:00.000Z",
+  };
+  const withKeys = () => {
+    const fake = fakeApi();
+    fake.project.agentKeys = [
+      { id: 12, name: "Claude Code", createdAt: dates.claude, lastUsedAt: dates.used },
+      { id: 11, name: "Codex", createdAt: dates.codex, lastUsedAt: null },
+    ];
+    return fake;
+  };
+  const issue = async (root: ParentNode, name: string) => {
+    await type(input(root, "agentName"), name);
+    button(root, "発行")[0]?.click();
+    await settle();
+  };
+  const stubClipboard = (writeText: (text: string) => Promise<void>) =>
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+
+  test("キーがなければ「キーがありません」と入力欄だけで、使い方の説明は出さない", async () => {
+    const root = await start(fakeApi().api);
+    expect(agents(root).textContent).toContain("キーがありません");
+    expect(agents(root).querySelectorAll("li")).toHaveLength(0);
+    expect(input(root, "agentName")?.placeholder).toBe("エージェントの名前");
+    expect(agents(root).textContent).not.toContain("使い方の説明");
+    expect(agents(root).querySelector("fieldset")).toBeNull();
+  });
+
+  test("名前、発行日、最終使用を並べる。削除は、名前と発行日まで読む", async () => {
+    const root = await start(withKeys().api);
+    const rows = [...agents(root).querySelectorAll("li")];
+    const texts = (row: Element | undefined) => [...(row?.querySelectorAll("b, .wt-settings__used > span") ?? [])];
+    expect(texts(rows[0]).map((el) => el.textContent)).toEqual([
+      "Claude Code",
+      `${formatDate("ja", new Date(dates.claude))} に発行`,
+      `最終使用 ${formatDateTime("ja", new Date(dates.used))}`,
+    ]);
+    expect(texts(rows[1]).at(-1)?.textContent).toBe("未使用");
+    expect(labelOf(rows[0]?.querySelector("button"))).toBe(
+      `削除 Claude Code ${formatDate("ja", new Date(dates.claude))} に発行`,
+    );
+  });
+
+  test("発行するとキーを一覧の上に出し、欄を空にして、フォーカスを注意付きの「コピー」に移す", async () => {
+    const { api } = withKeys();
+    const root = await start(api);
+    await issue(root, "  Cursor ");
+    expect(api.project.issueAgentKey).toHaveBeenCalledWith({ name: "  Cursor " });
+    const panel = agents(root).querySelector("fieldset");
+    expect(panel?.getAttribute("aria-label")).toBe("発行したキー");
+    expect(panel?.textContent).toContain("このキーは再表示できません。コピーして保管してください。");
+    expect(panel?.textContent).toContain("wta_22");
+    expect(panel?.nextElementSibling?.tagName).toBe("UL");
+    expect([...agents(root).querySelectorAll("li b")].map((b) => b.textContent)).toEqual([
+      "Cursor",
+      "Claude Code",
+      "Codex",
+    ]);
+    expect(input(root, "agentName")?.value).toBe("");
+    const copy = panel?.querySelector("button");
+    expect(document.activeElement).toBe(copy);
+    expect(labelOf(copy)).toBe("コピー キー");
+    expect(document.getElementById(copy?.getAttribute("aria-describedby") ?? "")?.textContent).toContain(
+      "再表示できません",
+    );
+
+    const writeText = vi.fn(async () => {});
+    stubClipboard(writeText);
+    copy?.click();
+    await settle();
+    expect(writeText).toHaveBeenCalledWith("wta_22");
+    expect(panel?.textContent).toContain("コピーしました");
+
+    // The next key takes its place, without the last one's 「コピーしました」.
+    await issue(root, "Cursor");
+    expect(agents(root).querySelectorAll("fieldset")).toHaveLength(1);
+    expect(agents(root).querySelector("fieldset")?.textContent).toContain("wta_23");
+    expect(agents(root).textContent).not.toContain("コピーしました");
+  });
+
+  test("画面を離れたらキーを忘れる（ブラウザの「戻る」で、また出さない）", async () => {
+    const root = await start(withKeys().api);
+    await issue(root, "Cursor");
+    expect(agents(root).textContent).toContain("wta_22");
+    window.dispatchEvent(new Event("pagehide"));
+    await settle();
+    expect(agents(root).textContent).not.toContain("wta_");
+    expect(agents(root).querySelector("fieldset")).toBeNull();
+    expect(agents(root).querySelectorAll("li")).toHaveLength(3);
+  });
+
+  test("発行の返事を待つ間にほかの欄や確認に移っていたら、フォーカスを動かさない", async () => {
+    const { api } = withKeys();
+    let answer = () => {};
+    const send = api.project.issueAgentKey.getMockImplementation();
+    api.project.issueAgentKey.mockImplementation(async (input) => {
+      await new Promise<void>((done) => {
+        answer = done;
+      });
+      if (!send) throw new Error("no fake to answer with");
+      return send(input);
+    });
+    const root = await start(api);
+    await issue(root, "Cursor");
+    const projectName = input(root, "projectName");
+    projectName?.focus();
+    expect(document.activeElement).toBe(projectName);
+    answer();
+    await settle();
+    expect(agents(root).textContent).toContain("wta_22");
+    expect(document.activeElement).toBe(projectName);
+  });
+
+  test("名前が空なら発行せず、欄を赤くして「名前を入れてください」。入力すると消える", async () => {
+    const { api } = fakeApi();
+    const root = await start(api);
+    await issue(root, "  ");
+    expect(api.project.issueAgentKey).not.toHaveBeenCalled();
+    expect(input(root, "agentName")?.getAttribute("aria-invalid")).toBe("true");
+    expect(agents(root).textContent).toContain("名前を入れてください");
+    expect(document.activeElement).toBe(input(root, "agentName"));
+    await type(input(root, "agentName"), "C");
+    expect(agents(root).textContent).not.toContain("名前を入れてください");
+  });
+
+  test("発行できなければ「保存できませんでした」を出し、名前は残す。次に発行できれば消える", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { api } = fakeApi();
+    api.project.issueAgentKey.mockImplementationOnce(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    const root = await start(api);
+    await issue(root, "Claude Code");
+    expect(agents(root).querySelector(".wt-result")?.textContent).toBe("保存できませんでした");
+    expect(input(root, "agentName")?.value).toBe("Claude Code");
+    expect(agents(root).querySelector("fieldset")).toBeNull();
+    button(root, "発行")[0]?.click();
+    await settle();
+    expect(agents(root).querySelector(".wt-result")?.textContent).toBe("");
+    expect(agents(root).querySelectorAll("li")).toHaveLength(1);
+  });
+
+  test("削除は確かめてから行い、フォーカスは見出しに移る。そのキーを出していれば、それも消える", async () => {
+    const { api } = withKeys();
+    const root = await start(api);
+    await issue(root, "Cursor");
+    const remove = agents(root).querySelector("li button") as HTMLButtonElement;
+    remove.focus();
+    remove.click();
+    await settle();
+    const dialog = document.querySelector('[role="alertdialog"]');
+    expect(dialog?.textContent).toContain("Cursor のキーを削除しますか？");
+    expect(dialog?.textContent).toContain(
+      `${formatDate("ja", new Date(now))} に発行したキーです。このキーではコメントの閲覧と返信ができなくなります。書いた返信は残ります。`,
+    );
+    button(dialog ?? document, "削除")[0]?.click();
+    await settle();
+    expect(api.project.removeAgentKey).toHaveBeenCalledWith({ id: 22 });
+    expect(agents(root).querySelectorAll("li")).toHaveLength(2);
+    expect(agents(root).querySelector("fieldset")).toBeNull();
+    expect(root.querySelector('[role="status"].wt-visually-hidden')?.textContent).toBe("削除しました");
+    expect(document.activeElement).toBe(agents(root).querySelector("h2"));
+  });
+
+  test("削除できなければ「保存できませんでした」を出し、行は残す", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { api } = withKeys();
+    api.project.removeAgentKey.mockImplementationOnce(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    const root = await start(api);
+    agents(root).querySelector<HTMLButtonElement>("li button")?.click();
+    await settle();
+    button(document.querySelector('[role="alertdialog"]') ?? document, "削除")[0]?.click();
+    await settle();
+    expect(agents(root).querySelector(".wt-result")?.textContent).toBe("保存できませんでした");
+    expect(agents(root).querySelectorAll("li")).toHaveLength(2);
+    // The failure goes with the next thing the owner does, sent or not.
+    button(root, "発行")[0]?.click();
+    await settle();
+    expect(agents(root).querySelector(".wt-result")?.textContent).toBe("");
+  });
+
+  test("使い方の説明は「表示」で開く。このサーバーの URL で書き、キーは入れない", async () => {
+    const root = await start(withKeys().api);
+    const text = agents(root).querySelector("pre");
+    const toggle = button(agents(root), "表示")[0];
+    expect(text?.hidden).toBe(true);
+    expect(toggle?.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle?.getAttribute("aria-controls")).toBe(text?.id);
+    expect(labelOf(toggle)).toBe("表示 使い方の説明");
+    toggle?.click();
+    await settle();
+    expect(text?.hidden).toBe(false);
+    expect(toggle?.textContent).toBe("非表示");
+    expect(toggle?.getAttribute("aria-expanded")).toBe("true");
+    const urls = [...(text?.textContent ?? "").matchAll(/https?:\/\/[^/"\s]+/g)].map(([url]) => url);
+    expect(new Set(urls.map((url) => new URL(url).origin))).toEqual(new Set([location.origin]));
+    expect(text?.textContent).not.toContain("wta_");
+    expect(text?.textContent).toContain("$WILD_THREAD_KEY");
+  });
+
+  test("使い方の説明をコピーする。できなければ、選んで写せるように文章を開く", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const writeText = vi.fn(async (_text: string) => {});
+    stubClipboard(writeText);
+    const root = await start(withKeys().api);
+    const copy = button(agents(root), "コピー")[0];
+    expect(labelOf(copy)).toBe("コピー 使い方の説明");
+    copy?.click();
+    await settle();
+    const text = agents(root).querySelector("pre");
+    expect(writeText).toHaveBeenCalledWith(text?.textContent);
+    expect(agents(root).textContent).toContain("コピーしました");
+    expect(text?.hidden).toBe(true);
+    writeText.mockImplementationOnce(async () => {
+      throw new DOMException("refused", "NotAllowedError");
+    });
+    copy?.click();
+    await settle();
+    expect(agents(root).textContent).toContain("コピーできませんでした");
+    expect(text?.hidden).toBe(false);
+  });
+
+  test("ローカルには出さない", async () => {
+    const root = await start(fakeApi("local").api);
+    expect(section(root, "AI エージェント")).toBeUndefined();
   });
 });

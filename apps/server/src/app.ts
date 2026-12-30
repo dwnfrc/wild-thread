@@ -3,6 +3,7 @@ import { join, resolve, sep } from "node:path";
 import { isErrorReason } from "@wild-thread/contract";
 import type { Fonts } from "@wild-thread/tokens/fonts";
 import { Elysia } from "elysia";
+import { createAgentHandler } from "./agent/handler";
 import { localAuthenticate, sharedAuthenticate } from "./auth/authenticate";
 import { type Auth, clientIpHeader, createAuth } from "./auth/better-auth";
 import { clientAddress, trustedProxyList } from "./client-ip";
@@ -49,7 +50,8 @@ const adminHtmlHeaders = {
   "Content-Type": "text/html; charset=utf-8",
   "Content-Security-Policy": "frame-ancestors 'none'",
   "X-Frame-Options": "DENY",
-  "Cache-Control": "no-cache",
+  // Not kept anywhere: after signing out, the browser's Back would otherwise show the screens again (02-01, section 7).
+  "Cache-Control": "no-store",
 };
 
 const notFound = () => new Response("Not Found", { status: 404 });
@@ -119,6 +121,7 @@ export function createApp({
   };
   const authenticated: Authenticate = authenticate ?? (auth ? sharedAuthenticate(auth, config) : localAuthenticate(db));
   const rpc = createRpcHandler(services, authenticated);
+  const agent = createAgentHandler(services, authenticated);
   const fontFile = fontHandler(log, config.mode, buildFonts);
   const trusted = trustedProxyList(config.trustedProxies);
   const clientIpOf = (request: Request, server: { requestIP(request: Request): { address: string } | null } | null) =>
@@ -131,7 +134,12 @@ export function createApp({
     const error = toApiError(apiError("LOCAL_ONLY", why), requestId);
     logRequest(log, { requestId, procedure, userId: null, status: error.status, startedAt: performance.now(), error });
     const body = procedure.startsWith("/rpc/") ? { json: error.toJSON() } : error.toJSON();
-    return Response.json(body, { status: error.status, headers: { "X-Request-Id": requestId } });
+    const headers = {
+      "X-Request-Id": requestId,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    };
+    return Response.json(body, { status: error.status, headers });
   };
 
   const app = new Elysia()
@@ -174,6 +182,8 @@ export function createApp({
       });
     })
     .get("/screenshots/:file", ({ request, params }) => serveScreenshot(request, params.file, services, authenticated))
+    // The body is read as it is, whatever type curl gives it.
+    .all("/agent/*", ({ request }) => agent(request), { parse: "none" })
     .get("/assets/fonts/:file", ({ request, params }) => fontFile(request, params.file))
     .get("/assets/*", ({ params }) =>
       adminFile(join(adminDir, "assets"), params["*"], {

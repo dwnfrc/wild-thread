@@ -1,6 +1,7 @@
 // The parts in Chromium, inside the shadow root on the fictional site (fixtures/ui-gallery, Step 7). Covers the Kobalte
 // issues ADR-006 lists (#817, #822, #768; #813 does not apply: no part animates its closing).
 import { expect, type Page, test } from "@playwright/test";
+import { settled } from "./settled";
 
 const hostSite = `http://localhost:${process.env.HOST_SITE_PORT ?? 4320}`;
 const dock = (query = "") => `${hostSite}/pricing?ui-gallery=dock${query}`;
@@ -36,6 +37,7 @@ test.describe("右下の印とメニュー（Shadow DOM の中）", () => {
     await page.goto(dock());
     await mark(page).click();
     await expect(page.getByRole("menu")).toBeVisible();
+    await settled(page);
     await page.mouse.click(300, 300);
     await expect(page.getByRole("menu")).toHaveCount(0);
   });
@@ -109,6 +111,7 @@ test.describe("ページ上のウィンドウ（Shadow DOM の中）", () => {
   const openLost = async (page: Page) => {
     await page.goto(dock());
     await mark(page).click();
+    await settled(page);
     await page.getByRole("menuitem", { name: /対象が見つからないコメント/ }).click();
     return page.getByRole("dialog", { name: "「年額なら2か月分お得」" });
   };
@@ -135,6 +138,7 @@ test.describe("ページ上のウィンドウ（Shadow DOM の中）", () => {
   test("ウィンドウの外（対象のページ）を押すと閉じる", async ({ page }) => {
     const window = await openLost(page);
     await expect(window).toBeVisible();
+    await settled(page);
     await page.mouse.click(300, 300);
     await expect(window).toHaveCount(0);
   });

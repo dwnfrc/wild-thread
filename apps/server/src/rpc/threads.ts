@@ -15,6 +15,7 @@ export function toComment(row: CommentRow): Comment {
     id: row.id,
     authorName: row.authorName,
     authorId: row.userId,
+    byAgent: row.agentKeyId !== null,
     body: row.body,
     createdAt: row.createdAt.toISOString(),
   };
@@ -74,6 +75,7 @@ export type ThreadWithComments = { row: ThreadRow; comments: CommentRow[] };
 export type ThreadQuery = {
   status?: StatusFilter;
   pagePath?: string;
+  pagePaths?: string[];
   ids?: string[];
   order: "updated" | "page";
 };
@@ -86,6 +88,7 @@ export function findThreads(db: Db, query: ThreadQuery): ThreadWithComments[] {
   const where: SQL[] = [eq(t.thread.projectId, projectId)];
   if (query.status && query.status !== "all") where.push(eq(t.thread.status, query.status));
   if (query.pagePath !== undefined) where.push(eq(t.thread.pagePath, query.pagePath));
+  if (query.pagePaths) where.push(inArray(t.thread.pagePath, query.pagePaths));
   if (query.ids) where.push(inArray(t.thread.id, query.ids));
   const order =
     query.order === "updated"

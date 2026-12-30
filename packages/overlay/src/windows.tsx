@@ -4,7 +4,17 @@
 import type { Anchor, Thread } from "@wild-thread/contract";
 import { commentBodyMax } from "@wild-thread/contract/limits";
 import { formatDate, formatDateTime } from "@wild-thread/i18n";
-import { Button, CheckIcon, Initial, LostTag, PlaceQuote, TextArea, useWords, WindowHeader } from "@wild-thread/ui";
+import {
+  AgentTag,
+  Button,
+  CheckIcon,
+  Initial,
+  LostTag,
+  PlaceQuote,
+  TextArea,
+  useWords,
+  WindowHeader,
+} from "@wild-thread/ui";
 import { For, Show } from "solid-js";
 
 export type ComposeProps = {
@@ -153,6 +163,9 @@ export function ThreadView(props: ThreadViewProps) {
               <div>
                 <p class="wt-comment__meta">
                   <span class="wt-comment__name">{comment.authorName}</span>
+                  <Show when={comment.byAgent}>
+                    <AgentTag size="overlay" />
+                  </Show>
                   <time class="wt-comment__time" datetime={comment.createdAt}>
                     {formatDateTime(words.locale, new Date(comment.createdAt))}
                   </time>

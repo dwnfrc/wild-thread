@@ -23,4 +23,5 @@ export function pickLocale(languages: readonly string[]): Locale {
 /** Never translated (design-spec 6.10); screens mark it translate="no". */
 export const productName = "wild-thread";
 
+export { agentReplyEnd } from "./agent";
 export { formatDate, formatDateTime } from "./dates";

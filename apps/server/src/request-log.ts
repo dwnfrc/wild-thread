@@ -3,14 +3,22 @@ import type { ErrorReason } from "@wild-thread/contract";
 import type { Logger } from "./log";
 import type { ApiError } from "./rpc/errors";
 
-/** Reasons the runbook asks to see at WARN: rate limits, origins that are not allowed, expired codes. */
-const warnReasons = new Set<ErrorReason>(["RATE_LIMITED", "ORIGIN_NOT_ALLOWED", "LOCAL_ONLY", "CODE_EXPIRED"]);
+/** Reasons the runbook asks to see at WARN: rate limits, origins that are not allowed, expired codes, unknown keys. */
+const warnReasons = new Set<ErrorReason>([
+  "RATE_LIMITED",
+  "ORIGIN_NOT_ALLOWED",
+  "LOCAL_ONLY",
+  "CODE_EXPIRED",
+  "AGENT_KEY_INVALID",
+]);
 
 export type RequestSummary = {
   requestId: string;
   /** Procedure name (thread.create) or, outside /rpc, the path. */
   procedure: string;
   userId: string | null;
+  /** The key an AI agent called with (/agent/*); left out elsewhere. */
+  agentKeyId?: number | null;
   status: number;
   startedAt: number;
   error?: ApiError;
@@ -25,6 +33,7 @@ export function logRequest(log: Logger, summary: RequestSummary): void {
     requestId: summary.requestId,
     procedure: summary.procedure,
     userId: summary.userId,
+    ...(summary.agentKeyId === undefined ? {} : { agentKeyId: summary.agentKeyId }),
     status: summary.status,
     code: error?.code ?? null,
     reason,
@@ -34,8 +43,8 @@ export function logRequest(log: Logger, summary: RequestSummary): void {
   });
 }
 
-/** Fields whose values must not reach the log at any level: passwords, tokens and login codes (and URLs carrying one). */
-const secretKeys = new Set(["password", "token", "code", "redirectTo"]);
+/** Fields whose values must not reach the log at any level: passwords, tokens, agent keys and login codes (and URLs carrying one). */
+const secretKeys = new Set(["password", "token", "code", "key", "redirectTo"]);
 
 /** The token part of an invite link, wherever a URL with one appears (project.get, reissueInvite). */
 const inviteToken = /\/invite\/[^/?#\s]+/g;

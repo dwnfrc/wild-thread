@@ -4,6 +4,7 @@
 import { readFile } from "node:fs/promises";
 import { type APIRequestContext, type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { sessionOf, type Who } from "./sessions";
+import { settled } from "./settled";
 
 const admin = `http://localhost:${process.env.PUBLIC_PORT ?? 4310}`;
 const hostSite = `http://localhost:${process.env.HOST_SITE_PORT ?? 4320}`;
@@ -177,6 +178,7 @@ test.describe("コメント一覧", () => {
       // Its page alone, so that each change empties the list and focus has to move to what replaced it.
       await page.locator(".wt-select--chip").click();
       await page.getByRole("option", { name: "/e2e-import" }).click();
+      await settled(page);
       const row = rows(page).filter({ hasText: "インポートしたコメント" });
       await expect(rows(page)).toHaveCount(1);
       await detail(page).getByRole("button", { name: "解決" }).click();
@@ -295,6 +297,7 @@ test.describe("コメント一覧", () => {
     await page.getByRole("menuitem", { name: "削除" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "削除" }).click();
     await expect(detail(page).locator(".wt-result")).toHaveText("削除できませんでした");
+    await settled(page);
     await expect(rows(page)).toHaveCount(4);
 
     await page.route("**/rpc/thread/get", (route) => route.abort());

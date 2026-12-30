@@ -160,6 +160,18 @@ describe("コメント一覧（design-spec 6.3）", () => {
     expect(detailText(root)).toContain("t2 の最初のコメント");
   });
 
+  test("中身では、エージェントの返信の名前の次に「AI」を出す", async () => {
+    const { api, store } = fakeApi();
+    Object.assign(store[0]?.comments[1] ?? {}, { authorName: "Claude Code", byAgent: true });
+    const root = await start(api);
+    const metas = [...root.querySelectorAll(".wt-detail__meta")];
+    expect(metas.map((p) => p.querySelector("b")?.textContent)).toEqual(["加藤", "Claude Code"]);
+    expect(metas.map((p) => p.querySelector("b")?.nextElementSibling?.textContent)).toEqual([
+      expect.stringContaining("12/06"),
+      "AIAI エージェント",
+    ]);
+  });
+
   test("「すべて」のときは、未解決と解決済みの件数を並べる", async () => {
     const { api } = fakeApi();
     const root = await start(api, "/comments?status=all");

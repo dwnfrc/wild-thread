@@ -1,10 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { type InviteRole, localOriginOf, normalizeSiteUrl } from "@wild-thread/contract";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { issueAgentKey, liveAgentKeys, removeAgentKey } from "../agent/keys";
 import type { Config } from "../config";
 import type { Db } from "../db/client";
 import * as t from "../db/schema";
-import { ownerOnly, sharedOnly } from "./access";
+import { cookieSessionOnly, ownerOnly, sharedOnly } from "./access";
 import { apiError } from "./errors";
 import { impl } from "./impl";
 import { projectId } from "./threads";
@@ -37,7 +38,7 @@ function liveInvites(db: Db, now: Date): { role: InviteRole; token: string }[] {
 }
 
 export const project = {
-  /** The local mode has no invites and no members besides its owner (ADR-024). */
+  /** The local mode has no invites, no agent keys and no members besides its owner (ADR-024). */
   get: impl.project.get.use(ownerOnly).handler(({ context: { db, config, now } }) => {
     const local = config.mode === "local";
     const row = db.select({ name: t.project.name }).from(t.project).where(eq(t.project.id, projectId)).get();
@@ -57,7 +58,7 @@ export const project = {
     const invites = local
       ? []
       : liveInvites(db, now()).map(({ role, token }) => ({ role, url: inviteUrl(config, token) }));
-    return { name: row.name, urls, invites, members };
+    return { name: row.name, urls, invites, members, agentKeys: local ? [] : liveAgentKeys(db) };
   }),
 
   /** The local mode writes project.json first (ADR-025). */
@@ -142,6 +143,22 @@ export const project = {
         tx.delete(t.session).where(eq(t.session.userId, input.userId)).run();
         tx.delete(t.loginCode).where(eq(t.loginCode.userId, input.userId)).run();
       });
+      return { ok: true as const };
+    }),
+
+  issueAgentKey: impl.project.issueAgentKey
+    .use(sharedOnly)
+    .use(ownerOnly)
+    .use(cookieSessionOnly)
+    .handler(({ input, context: { db, now } }) => issueAgentKey(db, input.name, now())),
+
+  /** Removing a key already removed, or unknown, changes nothing. */
+  removeAgentKey: impl.project.removeAgentKey
+    .use(sharedOnly)
+    .use(ownerOnly)
+    .use(cookieSessionOnly)
+    .handler(({ input, context: { db, now } }) => {
+      removeAgentKey(db, input.id, now());
       return { ok: true as const };
     }),
 };

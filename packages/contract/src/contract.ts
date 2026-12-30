@@ -4,6 +4,8 @@ import { z } from "zod";
 import { apiErrors } from "./errors";
 import { importMaxBytes, reportAnchorsMax, screenshotMaxBytes, urlMax } from "./limits";
 import {
+  AgentKey,
+  AgentKeyName,
   Anchor,
   CommentBody,
   Email,
@@ -77,6 +79,8 @@ export const contract = {
         urls: z.array(SiteUrl),
         invites: z.array(Invite),
         members: z.array(User),
+        /** Newest first, without the removed ones. */
+        agentKeys: z.array(AgentKey),
       }),
     ),
     rename: base.input(z.object({ name: ProjectName })).output(z.object({ name: z.string() })),
@@ -85,6 +89,11 @@ export const contract = {
     removeUrl: base.input(z.object({ id: z.int().positive() })).output(Ok),
     reissueInvite: base.input(z.object({ role: InviteRole })).output(Invite),
     removeMember: base.input(z.object({ userId: z.string().min(1).max(200) })).output(Ok),
+    /** From the admin's cookie session, like createLoginCode. `key` is in no other answer. */
+    issueAgentKey: base
+      .input(z.object({ name: AgentKeyName }))
+      .output(z.object({ agentKey: AgentKey, key: z.string() })),
+    removeAgentKey: base.input(z.object({ id: z.int().positive() })).output(Ok),
   },
   thread: {
     listForPage: base.input(z.object({ pagePath: PagePath })).output(z.object({ threads: z.array(Thread) })),

@@ -2,6 +2,7 @@
 // the dev server in whichever mode it was started (make dev, make dev-local) and remove the comments they make.
 import { type APIRequestContext, type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { sessionOf } from "./sessions";
+import { settled } from "./settled";
 
 const admin = `http://localhost:${process.env.PUBLIC_PORT ?? 4310}`;
 const hostSite = `http://localhost:${process.env.HOST_SITE_PORT ?? 4320}`;
@@ -258,6 +259,7 @@ test.describe("一覧のパネル（design-spec 6.13）", () => {
     await expect(dialog(page)).toContainText("The yearly plan price looks wrong.");
     await expect(reply).toBeFocused();
     for (const key of ["Enter", "Space"]) {
+      await settled(page);
       await mark(page).focus();
       await page.keyboard.press(key);
       await expect(root(page).getByRole("menuitem", { name: "コメントを追加" })).toBeFocused();

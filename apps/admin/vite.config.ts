@@ -26,6 +26,7 @@ export default defineConfig({
       "/overlay.js": server,
       "/assets": server,
       "/screenshots": server,
+      "/agent/": server,
       "/healthz": server,
     },
   },

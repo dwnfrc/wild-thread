@@ -919,7 +919,7 @@
             "letterSpacing": "{primitive.font.letter-spacing.normal}",
             "lineHeight": "{primitive.font.line-height.normal}"
           },
-          "$description": "件数のバッジ、頭文字の丸"
+          "$description": "件数のバッジ、頭文字の丸。「AI」のタグ（大きさだけ）"
         },
         "ui-mobile": {
           "$value": {
@@ -1012,7 +1012,7 @@
             "letterSpacing": "{primitive.font.letter-spacing.normal}",
             "lineHeight": "{primitive.font.line-height.normal}"
           },
-          "$description": "一覧の行の見出し、日時。管理画面の頭文字の丸の文字（太さは font-weight.semibold）"
+          "$description": "一覧の行の見出し、日時、ロールと「AI」のタグ。管理画面の頭文字の丸の文字（太さは font-weight.semibold）"
         },
         "initial-small": {
           "$value": {
@@ -1247,7 +1247,7 @@
       },
       "pill": {
         "$value": "{primitive.radius.full}",
-        "$description": "絞り込み、件数のバッジ"
+        "$description": "絞り込み、件数のバッジ、ロールと「AI」のタグ"
       }
     },
     "size": {

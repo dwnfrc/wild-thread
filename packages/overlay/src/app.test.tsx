@@ -299,11 +299,24 @@ describe("ページ上の画面の状態（design-spec 6.1）", () => {
           body: "ほかの人の返信",
           createdAt: found.updatedAt,
         },
+        {
+          id: "01a23ffe-e880-742e-b4a1-055b30c2237f",
+          authorName: "Claude Code",
+          authorId: null,
+          byAgent: true,
+          body: "変更しました",
+          createdAt: found.updatedAt,
+        },
       ],
     };
     answer({ thread: later });
     await settle();
     expect(window()?.textContent).toContain("ほかの人の返信");
+    // Only the agent's reply has the tag, between its name and the time (servers before 0.2.0 leave byAgent out).
+    const tagged = [...m.portal.querySelectorAll(".wt-comment__meta")].filter((p) => p.querySelector(".wt-agent-tag"));
+    expect(tagged.map((p) => [...p.children].map((el) => el.textContent).slice(0, 2))).toEqual([
+      ["Claude Code", "AIAI エージェント"],
+    ]);
   });
 
   test("拡張機能のログイン：ページを離れずにログインし、そのまま読み込み直す", async () => {

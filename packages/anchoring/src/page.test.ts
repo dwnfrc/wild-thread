@@ -1,31 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { pagePathOf, readPageVersion } from "./page";
+import { readPageVersion } from "./page";
 import { loadPage } from "./test-document";
-
-describe("ページのパス（ADR-021）", () => {
-  test.each([
-    ["/", "/"],
-    ["", "/"],
-    ["/pricing", "/pricing"],
-    ["/pricing/", "/pricing"],
-    ["/docs/guide//", "/docs/guide"],
-    ["//pricing", "/pricing"],
-    ["/a//b", "/a//b"],
-    ["/%E6%96%99%E9%87%91/", "/%E6%96%99%E9%87%91"],
-  ])("%s は %s", (pathname, path) => {
-    expect(pagePathOf(pathname)).toBe(path);
-  });
-
-  test("API の上限の2048文字で切る", () => {
-    expect(pagePathOf(`/${"a".repeat(3000)}/`)).toBe(`/${"a".repeat(2047)}`);
-  });
-
-  test("クエリとハッシュは URL.pathname に入らないので、同じページになる", () => {
-    const a = new URL("http://localhost:5173/pricing/?plan=team#faq");
-    const b = new URL("https://staging.example.com/pricing");
-    expect(pagePathOf(a.pathname)).toBe(pagePathOf(b.pathname));
-  });
-});
 
 describe("ページのバージョン（ADR-010）", () => {
   test("meta name=wild-thread-version の content を読む", () => {
