@@ -98,6 +98,6 @@ describe("parseTrustedProxies", () => {
 describe("databasePath", () => {
   test("共有は DATA_DIR の直下、ローカルは DATA_DIR/.local/（ADR-023、ADR-025）", () => {
     expect(databasePath({ mode: "shared", dataDir: "/data" })).toBe("/data/wild-thread.sqlite");
-    expect(databasePath({ mode: "local", dataDir: "/data" })).toBe("/data/.local/wild-thread.sqlite");
+    expect(databasePath({ mode: "local", dataDir: "/data" })).toBe("/data/.local/work.sqlite");
   });
 });

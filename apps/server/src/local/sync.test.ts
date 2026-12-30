@@ -14,6 +14,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { createORPCClient } from "@orpc/client";
+import { RPCLink } from "@orpc/client/fetch";
 import { type ApiClient, reasonOf, useApiTestResources, webp } from "../api-test-support";
 import type { Config } from "../config";
 import * as t from "../db/schema";
@@ -23,6 +25,7 @@ import {
   ensureGitignore,
   type FileWriter,
   fileWriter,
+  removeOldDatabase,
   removeTempFiles,
   writeFileAtomic,
 } from "./files";
@@ -1327,6 +1330,12 @@ describe("起動時の確かめ", () => {
     const linked = tempDataDir();
     symlinkSync(tempDataDir(), join(linked, ".local"));
     expect(() => assertDataDirMatchesMode({ mode: "local", dataDir: linked })).toThrow("symbolic link");
+    // To a place that git does not ignore, and where there is nothing yet.
+    const linkedFile = tempDataDir();
+    mkdirSync(join(linkedFile, ".local"));
+    symlinkSync("../screenshots/x", join(linkedFile, ".local", "work.sqlite"));
+    expect(() => assertDataDirMatchesMode({ mode: "local", dataDir: linkedFile })).toThrow("symbolic link");
+    expect(check("local", ".local/work.sqlite")).not.toThrow();
   });
 
   test("サーバーは起動せず、server.start_failed を出して終わる", async () => {
@@ -1383,10 +1392,10 @@ describe("起動時の確かめ", () => {
     });
     try {
       const deadline = Date.now() + 10_000;
-      while (!existsSync(join(dataDir, ".local", "wild-thread.sqlite")) && Date.now() < deadline) await Bun.sleep(50);
+      while (!existsSync(join(dataDir, ".local", "work.sqlite")) && Date.now() < deadline) await Bun.sleep(50);
       expect(readFileSync(join(dataDir, ".gitignore"), "utf8")).toBe(".local/\n*.tmp\n");
       expect(existsSync(join(dataDir, ".project.json.tmp"))).toBe(false);
-      expect(existsSync(join(dataDir, ".local", "wild-thread.sqlite"))).toBe(true);
+      expect(existsSync(join(dataDir, ".local", "work.sqlite"))).toBe(true);
     } finally {
       proc.kill();
       await proc.exited;
@@ -1394,10 +1403,123 @@ describe("起動時の確かめ", () => {
   });
 });
 
+describe("0.2.0 以前の作業用の SQLite", () => {
+  /** Runs index.ts on `dataDir` while `use` calls it; returns its log lines. */
+  async function serve(
+    dataDir: string,
+    port: number,
+    use: (c: ApiClient) => Promise<void> = async () => {},
+    mode: Config["mode"] = "local",
+  ) {
+    const proc = Bun.spawn(["bun", join(import.meta.dir, "..", "index.ts")], {
+      env: { ...process.env, WILD_THREAD_MODE: mode, DATA_DIR: dataDir, PORT: String(port), LOG_LEVEL: "info" },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const origin = `http://localhost:${port}`;
+    const isUp = () =>
+      fetch(`${origin}/healthz`).then(
+        (res) => res.ok,
+        () => false,
+      );
+    try {
+      while (proc.exitCode === null && !(await isUp())) await Bun.sleep(50);
+      await use(createORPCClient(new RPCLink({ url: `${origin}/rpc`, headers: { Origin: origin } })));
+    } finally {
+      proc.kill();
+      await proc.exited;
+    }
+    const out = await new Response(proc.stdout).text();
+    return out
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+  }
+
+  test("3つのファイルだけを消し、.local/ のほかのファイルとリンクの先は残す", async () => {
+    const dataDir = tempDataDir();
+    const outside = tempDataDir();
+    put(outside, "linked", "x");
+    const others = [".gitignore", "work.sqlite", "work.sqlite-shm", "work.sqlite-wal"];
+    for (const name of ["wild-thread.sqlite", "wild-thread.sqlite-wal", ...others]) put(dataDir, `.local/${name}`, "x");
+    symlinkSync(join(outside, "linked"), join(dataDir, ".local", "wild-thread.sqlite-shm"));
+    expect(await removeOldDatabase(dataDir)).toEqual({ removed: 3, kept: [], error: undefined });
+    expect(readdirSync(join(dataDir, ".local")).sort()).toEqual(others);
+    expect(existsSync(join(outside, "linked"))).toBe(true);
+
+    expect(await removeOldDatabase(dataDir)).toEqual({ removed: 0, kept: [], error: undefined });
+    // The first start of all, without .local/.
+    expect(await removeOldDatabase(tempDataDir())).toEqual({ removed: 0, kept: [], error: undefined });
+  });
+
+  test("ほかの人の SQLite があっても、その人としてではなく、はじめるで入れた名前とファイルのコメントで始める", async () => {
+    const a = await pc("加藤", { projectName: "サイト" });
+    const { thread } = await create(a, "加藤のコメント");
+    // 佐藤 has switched to the branch in which 加藤 committed the working SQLite.
+    const dataDir = tempDataDir();
+    pull(a.dir, dataDir);
+    mkdirSync(join(dataDir, ".local"));
+    a.db.$client.query("VACUUM INTO ?").run(join(dataDir, ".local", "wild-thread.sqlite"));
+
+    const lines = await serve(dataDir, 45934, async (c) => {
+      expect(await c.site.check()).toMatchObject({ needsSetup: true, projectName: "サイト" });
+      await c.auth.setupLocal({ name: "佐藤" });
+      await c.thread.reply({ threadId: thread.id, body: "佐藤の返信" });
+      expect((await c.thread.get({ id: thread.id })).thread.comments).toMatchObject([
+        { authorName: "加藤", body: "加藤のコメント" },
+        { authorName: "佐藤", body: "佐藤の返信" },
+      ]);
+    });
+    expect(lines).toContainEqual(
+      expect.objectContaining({ level: "info", event: "local.old_database_removed", files: 1 }),
+    );
+    expect(existsSync(join(dataDir, ".local", "wild-thread.sqlite"))).toBe(false);
+  });
+
+  test("消せないもの（同じ名前のフォルダ）があっても、WARN を出して起動する", async () => {
+    const dataDir = tempDataDir();
+    put(dataDir, ".local/wild-thread.sqlite/x", "x");
+    put(dataDir, ".local/wild-thread.sqlite-wal", "x");
+    const lines = await serve(dataDir, 45935, async (c) => {
+      expect(await c.site.check()).toMatchObject({ needsSetup: true });
+    });
+    expect(lines).toContainEqual(
+      expect.objectContaining({ level: "info", event: "local.old_database_removed", files: 1 }),
+    );
+    expect(lines).toContainEqual(
+      expect.objectContaining({
+        level: "warn",
+        event: "local.old_database_kept",
+        paths: [".local/wild-thread.sqlite"],
+        error: expect.objectContaining({ message: expect.stringContaining("EISDIR") }),
+      }),
+    );
+    expect(existsSync(join(dataDir, ".local", "wild-thread.sqlite", "x"))).toBe(true);
+  });
+
+  test(".gitignore を確かめる前に消す（ディスクがいっぱいでも、空いた容量で起動できるように）", async () => {
+    const dataDir = tempDataDir();
+    put(dataDir, ".local/wild-thread.sqlite", "x");
+    // Stops the start at the check of .gitignore.
+    symlinkSync("project.json", join(dataDir, ".gitignore"));
+    const lines = await serve(dataDir, 45936);
+    expect(lines.at(-1)).toMatchObject({ event: "server.start_failed" });
+    expect(existsSync(join(dataDir, ".local", "wild-thread.sqlite"))).toBe(false);
+  });
+
+  test("共有のサーバーは .local/ に触れない", async () => {
+    const dataDir = tempDataDir();
+    put(dataDir, ".local/wild-thread.sqlite", "x");
+    const lines = await serve(dataDir, 45937, undefined, "shared");
+    expect(lines).toContainEqual(expect.objectContaining({ event: "server.started", mode: "shared" }));
+    expect(readdirSync(join(dataDir, ".local"))).toEqual(["wild-thread.sqlite"]);
+  });
+});
+
 describe("LocalSync を直接", () => {
   test("はじめる前の scan は何もしない", async () => {
     const dataDir = tempDataDir();
-    const db = migratedDb(join(dataDir, ".local", "wild-thread.sqlite"));
+    const db = migratedDb(join(dataDir, ".local", "work.sqlite"));
     putThread(dataDir, uuid(1), uuid(2));
     await new LocalSync({ db, log: memoryLogger("error").log, dataDir }).scan();
     expect(db.select().from(t.thread).all()).toEqual([]);

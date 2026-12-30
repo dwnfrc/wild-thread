@@ -1,7 +1,7 @@
 // The local mode's files in DATA_DIR (02-01, section 6, "ローカルのコメントのファイル"; ADR-025): where they go, the
 // bytes the server writes, and the checks at start-up. Paths here are relative to DATA_DIR with "/" separators.
 import { lstatSync } from "node:fs";
-import { lstat, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readdir, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import {
   type Anchor,
@@ -14,7 +14,7 @@ import {
   ThreadFile,
 } from "@wild-thread/contract";
 import type { z } from "zod";
-import type { Config } from "../config";
+import { type Config, databasePath } from "../config";
 
 export const projectFilePath = "project.json";
 const gitignoreFilePath = ".gitignore";
@@ -27,6 +27,9 @@ export const eventFilePath = (threadId: string, id: string) => `${threadDir(thre
 
 /** The folder of this PC's working SQLite. */
 const workDir = ".local";
+
+/** The working SQLite as servers up to 0.2.0 named it, with its WAL files. */
+const oldDatabaseFiles = ["wild-thread.sqlite", "wild-thread.sqlite-wal", "wild-thread.sqlite-shm"];
 
 /** The lines the server keeps in .wild-thread/.gitignore: the working SQLite and files being written. */
 const gitignoreLines = [`${workDir}/`, "*.tmp"];
@@ -167,6 +170,31 @@ export async function ensureGitignore(dataDir: string): Promise<void> {
 }
 
 /**
+ * Removes the working SQLite of servers up to 0.2.0. Some were committed by mistake: for others who switched to that
+ * branch, git replaced their own with it, and their comments were saved under the committer's name. Nothing in the
+ * file tells whose it is, so this server neither opens it nor takes the name over from it (ADR-025). With it gone, the
+ * next commit of .wild-thread/ takes a committed one out of the branch. Paths that cannot be removed come back in
+ * `kept` with the first error.
+ */
+export async function removeOldDatabase(dataDir: string): Promise<{ removed: number; kept: string[]; error: unknown }> {
+  let removed = 0;
+  const kept: string[] = [];
+  let error: unknown;
+  for (const name of oldDatabaseFiles) {
+    try {
+      // unlink removes a link itself, not what it points to, and leaves a folder.
+      await unlink(join(dataDir, workDir, name));
+      removed += 1;
+    } catch (cause) {
+      if ((cause as NodeJS.ErrnoException).code === "ENOENT") continue;
+      kept.push(`${workDir}/${name}`);
+      error ??= cause;
+    }
+  }
+  return { removed, kept, error };
+}
+
+/**
  * The start-up check of ADR-025: refuses a DATA_DIR that holds the other mode's data, so that a server started without
  * WILD_THREAD_MODE=local does not put a shared database and its key into a repository, and a local server does not
  * mix its files into a shared one.
@@ -196,6 +224,10 @@ export function assertDataDirMatchesMode(config: Pick<Config, "mode" | "dataDir"
   if (work && !work.isDirectory()) {
     throw new Error(`${join(config.dataDir, workDir)} is a symbolic link or a file; make it a folder or remove it`);
   }
+  // The same goes for a link in place of the SQLite: git puts a committed one over the ignored file without asking.
+  const path = databasePath(config);
+  const database = lstatSync(path, { throwIfNoEntry: false });
+  if (database && !database.isFile()) throw new Error(`${path} is a symbolic link or not a file; remove it`);
 }
 
 /** Names in a folder; a folder that is not there has none. */
