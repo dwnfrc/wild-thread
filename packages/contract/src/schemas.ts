@@ -66,7 +66,7 @@ const writtenText = z.string().overwrite((text) => text.replace(/[\p{Bidi_C}\u07
 export const CommentBody = writtenText.trim().min(1).max(commentBodyMax);
 export const PersonName = writtenText.trim().min(1).max(personNameMax);
 export const ProjectName = z.string().trim().min(1).max(projectNameMax);
-export const AgentKeyName = z.string().trim().min(1).max(agentKeyNameMax);
+export const AgentKeyName = writtenText.trim().min(1).max(agentKeyNameMax);
 export const PageVersion = z.string().max(200).nullable();
 
 /** Trimmed and lowercased before the check, as Better Auth stores and looks up addresses in lower case. */
