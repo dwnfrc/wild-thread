@@ -3,7 +3,7 @@ import { createApp } from "./app";
 import { startLoginCodeSweeper } from "./auth/login-codes";
 import { databasePath, loadConfig } from "./config";
 import { applyMigrations, openDatabase } from "./db/client";
-import { assertDataDirMatchesMode, ensureGitignore, removeTempFiles } from "./local/files";
+import { assertDataDirMatchesMode, ensureGitignore, removeOldDatabase, removeTempFiles } from "./local/files";
 import { LocalSync } from "./local/sync";
 import { createLogger } from "./log";
 import { assertProjectMode } from "./mode";
@@ -23,8 +23,14 @@ try {
   assertDataDirMatchesMode(config);
   const tempFiles = await removeTempFiles(config.dataDir);
   if (tempFiles > 0) log.info({ event: "data.temp_files_removed", files: tempFiles });
-  // Before the working SQLite appears in .local/, so that git never offers it for a commit (ADR-025).
-  if (config.mode === "local") await ensureGitignore(config.dataDir);
+  if (config.mode === "local") {
+    // Before anything is written: on a full disk, this frees the space the start needs.
+    const old = await removeOldDatabase(config.dataDir);
+    if (old.removed > 0) log.info({ event: "local.old_database_removed", files: old.removed });
+    if (old.kept.length > 0) log.warn({ event: "local.old_database_kept", paths: old.kept, error: old.error });
+    // Before the working SQLite appears in .local/, so that git never offers it for a commit (ADR-025).
+    await ensureGitignore(config.dataDir);
+  }
   const path = databasePath(config);
   const db = openDatabase(path);
   const applied = applyMigrations(db, migrationsFolder);

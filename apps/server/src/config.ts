@@ -109,9 +109,12 @@ export function loadConfig(env: Env = process.env): Config {
   };
 }
 
-/** The shared mode keeps the database in DATA_DIR; the local mode keeps it in DATA_DIR/.local/, which git ignores (ADR-025). */
+/**
+ * The shared mode keeps the database in DATA_DIR; the local mode keeps it in DATA_DIR/.local/, which git ignores
+ * (ADR-025). The local name has to differ from the one servers up to 0.2.0 used there: see removeOldDatabase.
+ */
 export function databasePath(config: Pick<Config, "mode" | "dataDir">): string {
   return config.mode === "local"
-    ? join(config.dataDir, ".local", "wild-thread.sqlite")
+    ? join(config.dataDir, ".local", "work.sqlite")
     : join(config.dataDir, "wild-thread.sqlite");
 }

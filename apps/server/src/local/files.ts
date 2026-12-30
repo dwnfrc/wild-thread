@@ -1,7 +1,7 @@
 // The local mode's files in DATA_DIR (02-01, section 6, "ローカルのコメントのファイル"; ADR-025): where they go, the
 // bytes the server writes, and the checks at start-up. Paths here are relative to DATA_DIR with "/" separators.
 import { lstatSync } from "node:fs";
-import { lstat, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readdir, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import {
   type Anchor,
@@ -14,7 +14,7 @@ import {
   ThreadFile,
 } from "@wild-thread/contract";
 import type { z } from "zod";
-import type { Config } from "../config";
+import { type Config, databasePath } from "../config";
 
 export const projectFilePath = "project.json";
 const gitignoreFilePath = ".gitignore";
@@ -25,8 +25,14 @@ export const threadFilePath = (threadId: string) => `${threadDir(threadId)}/thre
 export const commentFilePath = (threadId: string, id: string) => `${threadDir(threadId)}/comments/${id}.json`;
 export const eventFilePath = (threadId: string, id: string) => `${threadDir(threadId)}/events/${id}.json`;
 
+/** The folder of this PC's working SQLite. */
+const workDir = ".local";
+
+/** The working SQLite as servers up to 0.2.0 named it, with its WAL files. */
+const oldDatabaseFiles = ["wild-thread.sqlite", "wild-thread.sqlite-wal", "wild-thread.sqlite-shm"];
+
 /** The lines the server keeps in .wild-thread/.gitignore: the working SQLite and files being written. */
-const gitignoreLines = [".local/", "*.tmp"];
+const gitignoreLines = [`${workDir}/`, "*.tmp"];
 
 /**
  * Two spaces, keys in the order the object was built, and a final newline. The same content comes out byte for byte
@@ -130,8 +136,10 @@ export function fileWriter(dataDir: string): FileWriter {
 /**
  * Creates .gitignore with the server's lines when there is none, or adds the lines it lacks; lines people added stay.
  * Keeps the working SQLite and temporary files out of the repository. Throws, so that the server does not start, when
- * .gitignore is a symbolic link or not a file: following a link would copy what it points to into the repository,
- * and replacing it could leave .local/ unignored.
+ * .gitignore is a symbolic link or not a file: following a link would copy what it points to into the repository.
+ *
+ * .local/ also ignores itself: the server keeps running while git switches to a branch that has no
+ * .wild-thread/.gitignore, and there git would offer the working SQLite for a commit.
  */
 export async function ensureGitignore(dataDir: string): Promise<void> {
   const path = join(dataDir, gitignoreFilePath);
@@ -145,6 +153,10 @@ export async function ensureGitignore(dataDir: string): Promise<void> {
   if (kind === "other") {
     throw new Error(`${path} is a symbolic link or not a file; make it a regular file (ADR-025)`);
   }
+  // Written only when it is missing or differs: a server that was set up before still has to start on a full disk.
+  const inner = join(dataDir, workDir, gitignoreFilePath);
+  const isFile = lstatSync(inner, { throwIfNoEntry: false })?.isFile();
+  if (!isFile || (await readFile(inner, "utf8")) !== "*\n") await writeFileAtomic(inner, "*\n");
   const current = kind === "missing" ? null : await readFile(path, "utf8");
   if (current === null) {
     await writeFileAtomic(path, `${gitignoreLines.join("\n")}\n`);
@@ -155,6 +167,31 @@ export async function ensureGitignore(dataDir: string): Promise<void> {
   if (missing.length === 0) return;
   const separator = current === "" || current.endsWith("\n") ? "" : "\n";
   await writeFileAtomic(path, `${current}${separator}${missing.join("\n")}\n`);
+}
+
+/**
+ * Removes the working SQLite of servers up to 0.2.0. Some were committed by mistake: for others who switched to that
+ * branch, git replaced their own with it, and their comments were saved under the committer's name. Nothing in the
+ * file tells whose it is, so this server neither opens it nor takes the name over from it (ADR-025). With it gone, the
+ * next commit of .wild-thread/ takes a committed one out of the branch. Paths that cannot be removed come back in
+ * `kept` with the first error.
+ */
+export async function removeOldDatabase(dataDir: string): Promise<{ removed: number; kept: string[]; error: unknown }> {
+  let removed = 0;
+  const kept: string[] = [];
+  let error: unknown;
+  for (const name of oldDatabaseFiles) {
+    try {
+      // unlink removes a link itself, not what it points to, and leaves a folder.
+      await unlink(join(dataDir, workDir, name));
+      removed += 1;
+    } catch (cause) {
+      if ((cause as NodeJS.ErrnoException).code === "ENOENT") continue;
+      kept.push(`${workDir}/${name}`);
+      error ??= cause;
+    }
+  }
+  return { removed, kept, error };
 }
 
 /**
@@ -183,10 +220,14 @@ export function assertDataDirMatchesMode(config: Pick<Config, "mode" | "dataDir"
     );
   }
   // The working SQLite goes in .local/; through a link it would land outside, and git ignores ".local/" only as a folder.
-  const work = entry(".local");
+  const work = entry(workDir);
   if (work && !work.isDirectory()) {
-    throw new Error(`${join(config.dataDir, ".local")} is a symbolic link or a file; make it a folder or remove it`);
+    throw new Error(`${join(config.dataDir, workDir)} is a symbolic link or a file; make it a folder or remove it`);
   }
+  // The same goes for a link in place of the SQLite: git puts a committed one over the ignored file without asking.
+  const path = databasePath(config);
+  const database = lstatSync(path, { throwIfNoEntry: false });
+  if (database && !database.isFile()) throw new Error(`${path} is a symbolic link or not a file; remove it`);
 }
 
 /** Names in a folder; a folder that is not there has none. */

@@ -132,7 +132,62 @@ docker logs wild-thread 2>&1 | jq -c 'select(.agentKeyId != null) | {time, agent
 
 ### ローカルの作業用のデータを作り直す
 
-作業用の SQLite（`.wild-thread/.local/`）は、ファイルから作り直せる。サーバーを止め、`.wild-thread/.local/` を消して起動し、http://localhost:4310 で名前を入れてはじめる。スレッド、コメント、状態はファイルから戻る。戻らないのは、この PC のサイトの URL、位置の復元の結果、「対象が見つからない」になった日時（`lost_at`）。
+作業用の SQLite（`.wild-thread/.local/`）は、ファイルから作り直せる。サーバーを止め、`.wild-thread/.local/` を消して起動し、http://localhost:4310 で名前を入れてはじめる。スレッド、コメント、状態はファイルから戻る。戻らないのは、この PC のサイトの URL、位置の復元の結果、「対象が見つからない」になった日時（`lost_at`）。サイトの URL がない間は、コメント一覧の「ページで開く」が使えない。開発中のページにコメントするか、ページの一覧のパネルから管理画面のコメント一覧を開くと、そのページの URL が再び追加される。
+
+### 作業用の SQLite をコミットしてしまった（ローカル）
+
+**症状:** 次のどれか。
+- ほかの人のブランチに切り替えたあと、自分のコメントがほかの人の名前で保存される（0.2.0 以前か、`git add -f` を使ったとき）
+- `git pull`、`git merge`、`git rebase`、`git stash pop` で、`.wild-thread/.local/` のファイルがコンフリクトする
+- `git switch` などが、`.wild-thread/.local/` のファイルが上書きされるというエラーになる（0.2.0 以前か、`git add -f` を使ったとき）
+- `git status` に `.wild-thread/.local/` のファイルの削除が表示される。`git rebase` や `git pull --rebase` は、`You have unstaged changes` のエラーになる
+
+0.2.0 以前のサーバーを動かしたまま `.wild-thread/` のないブランチに切り替え、そこで `.wild-thread/` をコミットすると、作業用の SQLite（`wild-thread.sqlite`）もコミットされる。ほかの人がそのブランチに切り替えると、その人の SQLite が、コミットされた SQLite に置き換わる。0.2.1 以降のサーバーは、この SQLite を使わず、起動時に削除する（ADR-025）。0.2.1 以降の SQLite（`work.sqlite`）は git の対象にならないが、`git add -f` を使うとコミットされ、同じことが起きる。
+
+**対処:** git のコマンドは、`.wild-thread/` のあるフォルダで実行する。コメントは別のファイルにあるので失われない。`git add .wild-thread` がエラーになるブランチでは、`-f` を付けずに、リポジトリの `.gitignore` を変更して一緒にコミットする（`04_deployment-procedure.md` の4章の「ローカル」。ブランチごとに必要）。
+
+1. 全員が 0.2.1 以降に上げる（`04_deployment-procedure.md` の4章）。上げた PC では、`wild-thread.sqlite` がコミットされたブランチに切り替えても、自分の名前で保存される
+2. SQLite が残っているブランチを、全員がそれぞれの PC で調べる（ほかの人の PC にしかないブランチは表示されない）。ブランチの名前とファイルが表示されたら、そのブランチに残っている
+
+   ```bash
+   git fetch --prune
+   git for-each-ref --format='%(refname:short)' refs/heads refs/remotes | grep -vE '^origin(/HEAD)?$' | while read -r b; do
+     git ls-tree -r --name-only "$b" .wild-thread/.local | sed "s|^|$b: |"
+   done
+   ```
+
+3. `wild-thread.sqlite` だけが残っているブランチごとに、1人が切り替えて pull し、`docker restart wild-thread-local` を実行してから、`.wild-thread/` をコミットして push する。再起動すると SQLite が削除されるので、ブランチからも削除される。自分の PC にしかないブランチでは、pull と push は不要
+4. `work.sqlite` が残っているブランチでは、再起動しても削除されない。ブランチごとに、そのブランチが自分の PC にある人は全員、次のコマンドを実行する（リモートにだけあるブランチでは、1人が実行する）
+
+   ```bash
+   docker stop wild-thread-local
+   git restore --staged --worktree .wild-thread/.local
+   git switch <ブランチ>
+   git pull
+   git rm -rf --ignore-unmatch .wild-thread/.local
+   git commit -m "Remove the working database of wild-thread"
+   docker start wild-thread-local
+   ```
+
+   途中のコマンドは、ブランチの状態によってエラーになる（SQLite がすでに削除されている、リモートにブランチがないなど）。エラーになっても、最後まで実行する。終わったら http://localhost:4310 で名前を入力し、`git pull` のエラーが残っていれば解決して、リモートにあるブランチは push する
+5. 全員が終わったら、手順2のコマンドをもう一度実行する。何も表示されなければ完了
+
+0.2.1 以降に上げたあと、git のコマンドがエラーになったときは、次のようにする。
+
+- `.wild-thread/.local/` のファイルがコンフリクトした: `git rm -rf .wild-thread/.local` を実行してから、マージまたは rebase を完了する。rebase では、コンフリクトするたびに実行する。`git stash pop` のときは stash が残るので、内容を確認してから `git stash drop` で削除する。今の作業用の SQLite（`work.sqlite`）は、git の対象ではないので削除されない。ただし、`git add -f` でコミットされていた場合は、一緒に削除される。コンフリクトしたファイルに、名前が `work.sqlite` で始まるものがあれば、完了したあとで `docker restart wild-thread-local` を実行し、名前を入力する（再起動するまで、コメントがほかの人の名前で保存される）
+- `You have unstaged changes` と表示された: サーバーが起動時に SQLite を削除した変更が、コミットされていない。`.wild-thread/` をコミットしてから、同じコマンドをもう一度実行する。`git status` に、名前が `work.sqlite` で始まるファイルの変更が表示されたときは、コミットせずに手順4を行う
+
+ログに WARN の `event: "local.old_database_kept"` が出ているときは、`paths` のファイルを削除できていない。使われないファイルなので、起動しているサーバーの動作には影響しないが、ブランチには残る。`error` を確認し、手作業で削除する。続けて `server.start_failed` が出てコンテナが起動しないときは、`.wild-thread/.local/` に書き込む権限がない。`.wild-thread/` の持ち主と権限を修正して、起動し直す。
+
+ほかの人の名前で保存されたコメントは、対処のあともそのまま残る。修正する場合は、`.wild-thread/threads/` にあるコメントのファイルの `authorName` を書き換える。解決した人と未解決に戻した人の名前は、`events/` のファイルの `byName` にある。コミットされた SQLite も、git の履歴に残る。パスワードやキーは含まれないが、削除したコメントや、ほかのブランチのコメントの本文が含まれるので、公開のリポジトリでは誰でも読める。
+
+### `.wild-thread/` のファイルが原因で git のコマンドがエラーになる（ローカル）
+
+**症状:** `git switch`、`git merge`、`git pull` を実行すると、`untracked working tree files would be overwritten` というエラーになり、対象のファイルとして `.wild-thread/.gitignore` か `.wild-thread/project.json` が表示される。
+
+`.wild-thread/` のないブランチでは、サーバーの起動時（PC の再起動後の自動起動を含む）に `.gitignore` が、「はじめる」のときと、設定でプロジェクト名を変更したときに `project.json` が新しく作成される。切り替え先やマージ元のブランチにも同じファイルがあると、git は上書きを避けるために処理を中止する。
+
+**対処:** 表示されたファイルを削除して、同じコマンドをもう一度実行する。切り替え先やマージ元のブランチのファイルが使われる。今のブランチでサーバーを使い続ける場合は、削除する代わりに `.wild-thread/` をコミットする。内容が同じなら、マージしてもコンフリクトしない。
 
 ### ローカルで、ほかの PC やスマートフォンから開けない
 
@@ -148,9 +203,9 @@ docker logs wild-thread 2>&1 | jq -c 'select(.agentKeyId != null) | {time, agent
 
 ### 起動しない（データの置き場が動き方と合わない、リンクがある）
 
-**症状:** 起動直後にコンテナが止まり、ログの `server.start_failed` に、`DATA_DIR` が別の動き方のデータを持っている（`holds the local mode's comment files`、`holds a shared server's data`）、または `.local` か `.gitignore` がリンクだ（`symbolic link`）と出る。
+**症状:** 起動直後にコンテナが止まり、ログの `server.start_failed` に、`DATA_DIR` が別の動き方のデータを持っている（`holds the local mode's comment files`、`holds a shared server's data`）、または `.local`、`.local/work.sqlite`、`.gitignore` のどれかがリンクだ（`symbolic link`）と出る。
 
-**対処:** 共有のサーバーに `.wild-thread/` を、ローカルのサーバーに共有の `DATA_DIR` を渡していないかを確かめ、動き方に合う置き場で起動する（ADR-025）。`.wild-thread/.local` や `.wild-thread/.gitignore` がリンクなら、リンクを消して起動し直す（`.local/` はサーバーが作り直し、`.gitignore` はサーバーが作る）。
+**対処:** 共有のサーバーに `.wild-thread/` を、ローカルのサーバーに共有の `DATA_DIR` を渡していないかを確かめ、動き方に合う置き場で起動する（ADR-025）。`.wild-thread/` の `.local`、`.local/work.sqlite`、`.gitignore` がリンクなら、リンクを消して起動し直す（どれもサーバーが作り直す）。`.local/work.sqlite` のリンクを消したあと、`git status` に削除が表示されたら、起動する前にコミットする（コミットせずに起動すると、サーバーが作り直した SQLite が、次のコミットに含まれる）。
 
 ### 起動しない（secret が空）
 
@@ -227,7 +282,7 @@ docker inspect --format '{{json .State.Health}}' wild-thread | jq
    '
    ```
 
-どちらも SQLite を読むだけで開くので、動いているサーバーを止めなくてよい。ローカルのサーバーでは、コンテナ `wild-thread-local` の、PC ごとの作業用の SQLite（`/data/.local/wild-thread.sqlite`）を読む。位置の復元の結果と `lost_at` は PC ごとに SQLite だけに置くので（02-01 の ADR-025）、その PC で開いたページの分だけを数える。
+どちらも SQLite を読むだけで開くので、動いているサーバーを止めなくてよい。ローカルのサーバーでは、コンテナ `wild-thread-local` の、PC ごとの作業用の SQLite（`/data/.local/work.sqlite`）を読む。位置の復元の結果と `lost_at` は PC ごとに SQLite だけに置くので（02-01 の ADR-025）、その PC で開いたページの分だけを数える。
 
 ## 5. バックアップと復元
 

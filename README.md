@@ -63,9 +63,12 @@ docker run -d --name wild-thread-local \
   ghcr.io/dwnfrc/wild-thread:latest
 ```
 
-Open http://localhost:4310 and create the project with "Get started". Comments show only on pages opened at `localhost`, `127.0.0.1` or `[::1]`, such as `http://localhost:5173`. You do not have to add these pages under "Site URLs".
+Open http://localhost:4310 and create the project with "Get started". If your team already uses wild-thread in this repository, you enter only your name. If the page asks for the project name too, enter the one your team uses, because a different one causes a conflict in `project.json` when the branches are merged.
+
+Comments show only on pages opened at `localhost`, `127.0.0.1` or `[::1]`, such as `http://localhost:5173`. You do not have to add these pages under "Site URLs".
 
 - Commit `.wild-thread/` to share the comments. Until you do, `git clean -fd` and `git stash -u` remove them.
+- If your `.gitignore` excludes dotfiles (`.*`), add the lines `!.wild-thread/` and `!.wild-thread/.gitignore` below that line. Do not use `git add -f`. It also commits the server's working database, and other people's comments can then be saved under your name.
 - The files contain text and screenshots from your pages. In a public repository anyone can read them, and deleted ones stay in the git history.
 - Keep `127.0.0.1:` in `-p`. Without it, other machines can reach the server, and this mode has no sign-in.
 - For another repository, start another container with its own name and port (such as `-p 127.0.0.1:4311:4310`), and use the script tag or the npm package with that port in its pages. Otherwise their comments are saved in this repository. The Chrome extension connects to only one server.
@@ -80,9 +83,20 @@ docker pull ghcr.io/dwnfrc/wild-thread:latest
 docker stop wild-thread && docker rm wild-thread
 ```
 
-Then run the same `docker run` command again. In the local mode, commit `.wild-thread/` instead of making a backup, use the name `wild-thread-local`, and run the commands in the same folder as before.
+Then run the same `docker run` command again.
 
-Backups and going back to an earlier version are described in [docs/05_operation-runbook.md](docs/05_operation-runbook.md) and [docs/04_deployment-procedure.md](docs/04_deployment-procedure.md), and the other environment variables in [docs/03_dev-setup.md](docs/03_dev-setup.md), all in Japanese.
+In the local mode, use the name `wild-thread-local`, and run the commands (`mkdir -p .wild-thread` too) in the same folder as before. Instead of making a backup, commit `.wild-thread/` first, unless you upgrade from 0.2.0 or earlier.
+
+From 0.2.0 or earlier, commit `.wild-thread/` after the upgrade. A commit before it can include the old server's working database, which the new server deletes when it starts.
+
+1. Start the new container, open http://localhost:4310 and enter your name again. If the page also asks for the project name, enter the same one as on your other branches. Until you do this, wild-thread does not show on your pages. Your comments are kept. "Open page" in the comment list works again after you add a comment on a page, or open the list with ↗ at the top of a page's "Comments" panel.
+2. Commit `.wild-thread/`, without `git add -f` (see "Local" above). If git shows deleted files in `.wild-thread/.local/`, commit that too: someone had committed the database, and this takes it out of the branch.
+
+Everyone who works in the repository needs to upgrade. On a PC that stays on 0.2.0 or earlier, comments can still be saved under another person's name, and commenting can stop working after a pull and a restart.
+
+If git reports a conflict in `.wild-thread/.local/`, run `git rm -rf .wild-thread/.local`, finish the merge or rebase, and run `docker restart wild-thread-local`. If the page then asks for your name, enter it again. If git says "You have unstaged changes", commit `.wild-thread/` first.
+
+Backups, going back to an earlier version and removing a database that was committed with `git add -f` are described in [docs/05_operation-runbook.md](docs/05_operation-runbook.md) and [docs/04_deployment-procedure.md](docs/04_deployment-procedure.md), and the other environment variables in [docs/03_dev-setup.md](docs/03_dev-setup.md), all in Japanese.
 
 ## Show the comments on a page
 
