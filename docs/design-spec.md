@@ -197,6 +197,7 @@ Chrome 拡張:      インストール → 拡張機能の設定でサーバー�
 | 拡張機能の設定 | `extension-popup.html`。`extension-popup.png`、`extension-popup-dark.png` |
 | 一覧のパネル（ページ上） | `docs/features/mocks/20261215-2317_on-page-comment-list/` の `panel.html`。`panel-menu.png`、`panel-list.png`、`panel-thread.png`、`panel-thread-dark.png`、`panel-lost.png`、`panel-all.png`、`panel-filtered.png`、`panel-empty.png`、`panel-error.png`、`panel-loading.png`、`panel-list-mobile.png`、`panel-all-mobile-dark.png` |
 | 設定の「AI エージェント」、「AI」のタグ | `docs/features/mocks/20261230-0057_agent-access/` の `settings-agents.html`（`settings-agents.png`、`settings-agents-none.png`、`settings-agents-issued.png`、`settings-agents-usage.png`、`settings-agents-name-error.png`、`settings-agents-remove.png`、`settings-agents-issued-dark.png`、`settings-agents-issued-mobile.png`）と `thread-agent.html`（`thread-agent.png`、`thread-agent-dark.png`） |
+| favicon、拡張機能のアイコン | `docs/features/mocks/20261215-1725_favicon-and-extension-icon/` の `icons.html`。`icons.png`。合意したのは案1（藍に白い縁） |
 | 印の形 | 合意した印の形は `comment-list.html`、`settings.html`、`login.html` のもの。`overlay.html` と `extension-popup.html` の印は、直す前の形が残っている |
 | メニューの形 | 合意したメニューの形は、一覧のパネルのモックの `panel-menu.png`。`overlay.html` と `overlay-menu.png` のメニューは、直す前の形（「コメント一覧」に外向きの矢印）が残っている |
 | 方向性の比較（記録） | `direction/` の `ink-compare.png`（インクの色）、`mark-compare.png`・`mark-compare-2.png`（印）、`admin-list-*.png`（コメント一覧の3案）、`login-*.png`（ログインの3案）、`compare.html`（文言の対照表を含む） |
