@@ -28,13 +28,25 @@ afterEach(() => {
   stop = undefined;
   for (const root of document.querySelectorAll("wild-thread-root")) root.remove();
   history.replaceState(null, "", "/");
+  Reflect.deleteProperty(document, "prerendering");
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-async function start(send: Send) {
+async function start(send: Send, gone = () => false) {
   vi.spyOn(console, "warn").mockImplementation(() => {});
-  await runContent({ send, fonts: "chrome-extension://dynamic/fonts/", onInvalidated: (dispose) => (stop = dispose) });
+  const fonts = "chrome-extension://dynamic/fonts/";
+  await runContent({ send, fonts, gone, onInvalidated: (dispose) => (stop = dispose) });
+}
+
+/** A page Chrome loads ahead of a visit; the function returned shows it. */
+function prerender() {
+  const set = (value: boolean) => Object.defineProperty(document, "prerendering", { value, configurable: true });
+  set(true);
+  return () => {
+    set(false);
+    document.dispatchEvent(new Event("prerenderingchange"));
+  };
 }
 
 const roots = () => document.querySelectorAll("wild-thread-root");
@@ -55,6 +67,30 @@ describe("描くかどうか（02-01 の2章、3）", () => {
     await start(send);
     expect(asked).toEqual([]);
     expect(roots()).toHaveLength(1);
+  });
+
+  test("事前レンダリングされたページは、表示されてから background に聞いて描く", async () => {
+    const show = prerender();
+    const { send, asked } = fakeSend({ server, mode: "shared", reachable: true });
+    const started = start(send);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(asked).toEqual([]);
+    show();
+    await started;
+    expect(asked[0]).toEqual({ kind: "visit" });
+    expect(roots()).toHaveLength(1);
+  });
+
+  test("表示を待つ間に拡張機能が更新されるかオフになったページは、background に聞かずに終わる", async () => {
+    const show = prerender();
+    const { send, asked } = fakeSend({ server, mode: "shared", reachable: true });
+    let gone = false;
+    const started = start(send, () => gone);
+    gone = true;
+    show();
+    await started;
+    expect(asked).toEqual([]);
+    expect(roots()).toHaveLength(0);
   });
 
   test("描かないと答えたページには描かない", async () => {

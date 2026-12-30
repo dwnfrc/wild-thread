@@ -1,5 +1,12 @@
 import { describe, expect, test, vi } from "vitest";
-import { type BackgroundDeps, createBackground, type From, refreshAfter, refreshEmptyAfter } from "./background-core";
+import {
+  type BackgroundDeps,
+  createBackground,
+  type From,
+  fromOf,
+  refreshAfter,
+  refreshEmptyAfter,
+} from "./background-core";
 import { fromBase64, toBase64 } from "./messages";
 
 const server = "http://localhost:4310";
@@ -187,6 +194,26 @@ describe("ページを開いたとき（02-01 の2章、3）", () => {
 });
 
 describe("頼める相手", () => {
+  // The senders as Chrome gives them (Chrome 160).
+  const own = { id: "ebdmeajbnfgkeclbobifipolnaficofo", pages: "chrome-extension://ebdmeajbnfgkeclbobifipolnaficofo/" };
+  const page = { id: own.id, url: `${site}/pricing`, origin: site };
+
+  test("タブのページ、拡張機能のページ、まだタブに入っていないページを見分け、ほかには答えない", () => {
+    expect(fromOf({ ...page, frameId: 0, tab: { id: 3, windowId: 7 } }, own)).toEqual(tab(site));
+    expect(fromOf({ id: own.id, url: `${own.pages}popup.html`, origin: own.pages.slice(0, -1) }, own)).toEqual(popup);
+    expect(fromOf(page, own)).toEqual({ page: null });
+    expect(fromOf({ ...page, frameId: 5, tab: { id: 3, windowId: 7 } }, own)).toBeNull();
+    expect(fromOf({ ...page, id: "another-extension", frameId: 0, tab: { id: 3, windowId: 7 } }, own)).toBeNull();
+  });
+
+  test("まだタブに入っていないページ（ログイン画面の最初のページ）には、描かないと答え、ほかは受けない", async () => {
+    const { background, fetch, connected } = fake({ "/rpc/site/check": () => rpc(checkAnswer) });
+    connected();
+    expect(await background.handle({ kind: "visit" }, { page: null })).toBeNull();
+    await expect(background.handle({ kind: "signedIn" }, { page: null })).rejects.toThrow();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   test("描かないページ（* だけで当てはまるページを含む）からは、中継もログインも撮影も受けない", async () => {
     const { background, fetch, deps, connected } = fake({ "/rpc/auth/me": () => rpc({}) });
     connected();

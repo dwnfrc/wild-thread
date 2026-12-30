@@ -36,6 +36,11 @@ test.describe("Chrome 拡張", () => {
   let context: BrowserContext;
   let profile: string;
   const made: string[] = [];
+  /**
+   * What wild-thread wrote to the consoles of this browser's pages. The extension's lines show as its errors on
+   * chrome://extensions; the page's own script and the admin start theirs the same way.
+   */
+  const logged: string[] = [];
 
   test.beforeAll(async ({ request }) => {
     mode = await modeOf(request);
@@ -48,6 +53,13 @@ test.describe("Chrome 拡張", () => {
       args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
     });
     await stayLocal(context);
+    context.on("console", (message) => {
+      if (message.text().startsWith("[wild-thread]")) logged.push(`${message.page()?.url()}: ${message.text()}`);
+    });
+  });
+
+  test.afterEach(() => {
+    expect(logged.splice(0)).toEqual([]);
   });
 
   // Removed through this browser's admin session: the extension's sign-in window signed 加藤 (the owner, who may

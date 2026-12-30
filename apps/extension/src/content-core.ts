@@ -21,13 +21,31 @@ export type ContentDeps = {
   send: Send;
   /** chrome.runtime.getURL("/fonts/"): the extension's fonts, at the per-session address (use_dynamic_url). */
   fonts: string;
-  /** Called with the drawing's dispose when the extension goes away (an update, or turned off). */
+  /**
+   * Whether the extension has gone away (an update, or turned off): `send` fails from then on. It has to be asked,
+   * since WXT notices only then: onInvalidated does not report it.
+   */
+  gone: () => boolean;
+  /**
+   * Takes the drawing's dispose, which runs when a newer copy of this script starts on the page. When the extension
+   * goes away, the drawing stays until the page is reloaded.
+   */
   onInvalidated: (dispose: () => void) => void;
 };
 
 /** The page's own script or npm package draws here already (its root, not ours): the extension keeps out. */
 const pageDraws = (ours: Element | null) =>
   [...document.querySelectorAll("wild-thread-root")].some((root) => root !== ours);
+
+/**
+ * Resolves once the page is shown. Chrome loads some pages ahead of a visit (prerendering): until then such a page is
+ * not its tab's, so the background refuses it, and it may never be shown at all.
+ */
+function shown(): Promise<void> {
+  // Chrome only, so not in the DOM's types.
+  if (!(document as Document & { prerendering?: boolean }).prerendering) return Promise.resolve();
+  return new Promise((resolve) => document.addEventListener("prerenderingchange", () => resolve(), { once: true }));
+}
 
 /** fetch through the background, which adds the token: requests made here would carry the page's origin. */
 export function relayFetch(send: Send): typeof fetch {
@@ -65,6 +83,9 @@ function recheckOf(visit: Visit, server: string, mode: "shared" | "local"): "dra
 }
 
 export async function runContent(deps: ContentDeps): Promise<void> {
+  await shown();
+  // The page may have waited for minutes.
+  if (deps.gone()) return;
   if (isFilePage() || pageDraws(null)) return;
   // Read before asking anything, but taken off the URL only once the extension draws: on other pages (one matched only
   // through "*", say) the page's own script may still start later and need it (02-01 section 2, flow 3).

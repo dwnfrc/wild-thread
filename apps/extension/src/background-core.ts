@@ -38,8 +38,32 @@ export type BackgroundDeps = {
   capture: (windowId: number) => Promise<string>;
 };
 
-/** Who sent a message: one of the extension's own pages (the popup), or a content script in a tab's top frame. */
-export type From = { extension: true } | { page: { origin: string; tabId: number; windowId: number } };
+/**
+ * Who sent a message: one of the extension's own pages (the popup), or a content script in a tab's top frame. `page`
+ * is null for a page that is in no tab yet: Chrome loads the first page of a launchWebAuthFlow, of any extension, and
+ * runs content scripts in it before it opens the sign-in window with the page in its tab.
+ */
+export type From = { extension: true } | { page: { origin: string; tabId: number; windowId: number } | null };
+
+/** What is used of chrome.runtime's MessageSender. */
+export type Sender = {
+  id?: string;
+  url?: string;
+  origin?: string;
+  frameId?: number;
+  tab?: { id?: number; windowId: number };
+};
+
+/** Null for a sender that gets no answer. `own` is this extension: its ID and the address its pages start with. */
+export function fromOf(sender: Sender, own: { id: string; pages: string }): From | null {
+  if (sender.id !== own.id) return null;
+  // The popup's page, also when opened in a tab; content scripts never run in the extension's own pages.
+  if (sender.url?.startsWith(own.pages)) return { extension: true };
+  const tab = sender.tab;
+  if (!tab) return { page: null };
+  if (tab.id === undefined || sender.frameId !== 0 || !sender.origin) return null;
+  return { page: { origin: sender.origin, tabId: tab.id, windowId: tab.windowId } };
+}
 
 type Site = { mode: "shared" | "local"; siteUrls: string[] };
 type Token = { value: string; expiresAt: string };
@@ -262,9 +286,10 @@ export function createBackground(deps: BackgroundDeps) {
             throw new Error(`not for an extension page: ${message.kind}`);
         }
       }
-      if (message.kind === "visit") return visit(from.page.origin);
-      const server = await pageAllowed(from.page.origin);
-      if (server === null) throw new Error("not a page the extension draws on");
+      const page = from.page;
+      if (message.kind === "visit") return page && visit(page.origin);
+      const server = page && (await pageAllowed(page.origin));
+      if (!page || server === null) throw new Error("not a page the extension draws on");
       switch (message.kind) {
         case "fetch":
           return relay(server, message.request);
@@ -277,7 +302,7 @@ export function createBackground(deps: BackgroundDeps) {
         case "forgetToken":
           return setToken(message.server, null);
         case "capture":
-          return capture(from.page);
+          return capture(page);
         default:
           throw new Error(`not for a page: ${message.kind}`);
       }
