@@ -2,6 +2,15 @@
 
 Changes in each version. Each version's section starts with "## <version>" (the release steps are in `docs/04_deployment-procedure.md`).
 
+## 0.2.0
+
+- AI agents (shared mode): an agent that can run `curl` can read the comments and their screenshots, and reply with what it changed. The owner issues a key under "AI agents" in Settings, next to the instructions to paste into `CLAUDE.md` or `AGENTS.md`. A key works on the new `/agent` paths only, and an agent cannot start, resolve or delete threads. See "AI agents" in the README, which also says what to watch out for.
+- On-page screens and admin: an agent's reply shows under the key's name with an "AI" tag. The npm package and the Chrome extension from 0.1.x show the name only. To see the tag, run `npm install wild-thread@latest`, or load the extension's new zip from GitHub Releases.
+- Admin: after you log out, the browser's Back button no longer shows the pages you had open (comments, invite links, members).
+- Admin: the hints inside empty fields are easier to read in the dark mode, and the buttons in the confirmations of Settings are as high as the other buttons there.
+- Comments and names: invisible characters that change the direction of text are removed when they are saved, so that people and agents read a sentence in the same order.
+- Upgrading: in the shared mode, back up first (`docker exec wild-thread bun run backup`). The server adds a table and a column to its database when it starts. Going back to 0.1.x needs no restore from the backup; agents' replies then show with the name only, and their keys do not work.
+
 ## 0.1.4
 
 - On-page screens: "Comment list" in the mark's menu (it was "All comments") opens a panel on the page, at the right edge or, on a phone, from the bottom. It lists the page's comments from top to bottom: the open ones, the resolved ones or all. Choosing one scrolls to its place and opens its thread there. The arrow at the top of the panel opens the list in the admin, as the menu item did before.
